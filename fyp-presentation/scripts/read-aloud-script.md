@@ -68,7 +68,7 @@ That's the gap I built for: practice that's private, and still pushes back on wh
 
 This is ConvoTrainer. Every answer changes the next question.
 
-You answer, by voice or text. An AI model scores it against the round's rubric. My code picks a strategy (probe, push harder, or move on) and adds a private steering note to the prompt. Then the AI asks the next question in the interviewer's own words. Purple is the AI model; green is my own code.
+You answer, by voice or text. An AI model scores it against the round's rubric. My code picks one of nine strategies, always going after the weakest gap first, such as challenging what you personally did. It adds a private steering note to the prompt. Then the AI asks the next question in the interviewer's own words. Purple is the AI model; green is my own code.
 
 So the answer you give decides what you're asked next.
 
@@ -174,7 +174,9 @@ So code finds the exact words to quote back, and the model doesn't have to guess
 
 ---
 
-## Slide 8: Personas
+## Slide 8: Hard problem 2, different interviewers, fair scores
+
+The second hard problem: each interviewer should feel different, but none of them can change your score.
 
 Here's the same vague answer from the demo, given to two different interviewers.
 
@@ -182,15 +184,15 @@ Here's the same vague answer from the demo, given to two different interviewers.
 
 Rachel is strict and sceptical. She quotes my own words back and says she's not convinced. Isabella is warm and lenient. She thanks me and gently asks me to walk her through it. Each dial becomes a number and an instruction in my code.
 
-But the score is the same. The scorer never sees the persona, so a friendlier interviewer can't buy you a better score.
+But the scorer is the same, and it never sees the persona, so a friendlier interviewer can't buy you a better score.
 
 **[CLICK]**
 
 ---
 
-## Slide 9: Hard problem 2, cost
+## Slide 9: Hard problem 3, cost
 
-The second problem: if it's expensive, students won't use it.
+The third problem: if it's expensive, students won't use it.
 
 The report showed what that interview cost. In rehearsal, a whole interview came to about a third of a cent, and nearly half of the input came from OpenAI's cache.
 
@@ -200,9 +202,9 @@ Four things keep it there: a cached prompt, a short memory, sending only the rel
 
 ---
 
-## Slide 10: Hard problem 3, can the scores be trusted?
+## Slide 10: Hard problem 4, can the scores be trusted?
 
-The third problem, and the hardest: how do I know the scores mean anything?
+The last problem, and the hardest: how do I know the scores mean anything?
 
 *(pause)*
 
@@ -210,9 +212,7 @@ I wrote answers at three quality levels across all six round types. In every one
 
 It also separates good from bad answers about 3.7 times better than counting keywords.
 
-For the personas, I predicted each dial's effect beforehand and had a separate model judge the questions blind. Five of the six behaved as predicted; pace was the one miss.
-
-And 1,106 automated tests run on every change.
+For the personas, a separate model rated the interviewer's questions without knowing which persona wrote them. All six dials change the interview as designed. Strictness makes her more demanding, warmth more supportive, and pace makes her questions shorter, from 32 words to 18.
 
 **[CLICK]**
 

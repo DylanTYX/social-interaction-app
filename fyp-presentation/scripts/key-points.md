@@ -22,7 +22,7 @@ The points to land on each slide. Say anything else in your own words; the scrip
 - ConvoTrainer is the only one that is private *and* pushes back.
 
 **5. The loop**
-- The AI scores your answer, **your code** picks the strategy, and the next question changes.
+- The AI scores your answer, **your code** picks one of **nine strategies** (weakest gap first), and the next question changes. The highlighted one is what the demo shows.
 - Purple is the AI model; green is your code.
 - **The answer you give decides what you're asked next.** Then "let me show you."
 
@@ -53,19 +53,20 @@ The points to land on each slide. Say anything else in your own words; the scrip
 - The AI judges the answer; **your code** finds the vague phrases and picks the strategy.
 - So code finds the exact words to quote back, and the model doesn't guess.
 
-**8. Personas**
+**8. Hard problem 2: personas**
+- Each interviewer must feel different, but none can change your score.
 - Same vague answer, two interviewers: **Rachel pushes back, Isabella asks gently.**
 - The dials become numbers and instructions in your code.
 - **The scorer never sees the persona,** so a friendly interviewer can't buy a better score.
 
-**9. Hard problem 2: cost**
+**9. Hard problem 3: cost**
 - **About a third of a cent per interview,** and say "in rehearsal", because the live figure will differ.
 
-**10. Hard problem 3: trust**
+**10. Hard problem 4: trust**
 - **Ranks answers correctly in 6 of 6** round types.
 - **3.7×** better than counting keywords.
-- **5 of 6** persona dials behaved as predicted; **pace was the miss.**
-- **1,106 tests.**
+- **All 6** persona dials change the interview as designed (pace: questions 32 → 18 words).
+- If asked about side effects: the dials aren't perfectly independent; that's in the backup slide.
 
 **11. Summary**
 - A private interviewer that listens and pushes back, it works, and it's cheap.

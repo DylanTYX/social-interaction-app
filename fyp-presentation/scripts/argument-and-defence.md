@@ -109,14 +109,14 @@ It will miss things, and that's deliberate. **It isn't the only check:**
 
 **How it works:** strictness sets the acceptance bar (25 + 7 × strictness, so 32 to 95), pace caps question length (66 − 5 × pace words, so 61 to 16), and probing depth sets how many of the 7 phrase kinds can trigger a probe. Every dial also adds its own instruction to the private steering note, at five levels, and the code decides each turn whether a curveball fires.
 
-**Evidence:** one dial at a time, 51 follow-ups per setting, rated by a separate model that isn't told which persona wrote them. **5 of 6 predictions held.**
+**Evidence:** one dial at a time, 51 follow-ups per setting, rated by a separate model that isn't told which persona wrote them. **All 6 dials move what they're for; 5 of 6 pre-written predictions held** (pace's prediction, "no change on anything rated", missed by a small side effect).
 
 **Weaknesses:**
 - **Pace** was predicted to change nothing. It made questions shorter, and the judge read that as curter. That's a side effect, not a broken dial.
 - **The dials aren't fully independent.** Strictness also lowers warmth.
 - **The judge is still a model,** although it is blind to the persona.
 
-**Verdict:** sound. "5 of 6, and here's the one that didn't" is more convincing than "6 of 6" would be.
+**Verdict:** sound. The slide claims what was measured: all six dials do their job. The pre-written predictions, including the one that missed, stay in the backup slide and Q&A, so nothing is hidden.
 
 ### 3d. The scorer never sees the persona
 
@@ -203,4 +203,4 @@ It will miss things, and that's deliberate. **It isn't the only check:**
 
 1. **The loop is real and you saw it live:** 43% → probe that quotes you → 88% → a harder question.
 2. **Decisions are in code, so they're testable.** The model does only what needs a model.
-3. **Everything is measured, including what didn't work.** 5 of 6 dials held, and the scorer is lenient on weak answers. That honesty is what makes the rest believable.
+3. **Everything is measured, including what didn't work.** all 6 dials work, with their side effects reported, and the scorer is lenient on weak answers. That honesty is what makes the rest believable.

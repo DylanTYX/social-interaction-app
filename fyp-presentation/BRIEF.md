@@ -35,14 +35,14 @@ Three acts. Hard limit 20:00; target about 17:00.
 |---|---|---|---|
 | **1. Problem** | Why this matters: my story, the evidence, the gap | Cover + 3 slides | ~2:15 |
 | **2. Product** | What it is, then the live demo | 1 slide + demo | ~9:45 (demo 9:00) |
-| **3. Proof** | How it's built, three hard problems solved, what's shown and what isn't | 6 slides | ~4:30 |
+| **3. Proof** | How it's built, four hard problems solved, what's shown and what isn't | 6 slides | ~4:30 |
 | Buffer | Switching screens and the unexpected | — | ~3:00 |
 
 ## 5. Content rules
 
 1. **One point per slide, stated as the headline sentence.** One focal element per slide. At most about 30 words of body text.
 2. **Present tense only.** No history, no "used to", no before/after, no "after the migration". Past changes belong in the Q&A.
-3. **Engineering is framed as hard problems solved:** reliable follow-ups, cost, trustworthy scores.
+3. **Engineering is framed as hard problems solved:** reliable follow-ups, personas that feel different but score fairly, cost, trustworthy scores.
 4. **Personal contribution is said once,** out loud: "Everything you saw, I built."
 5. **No formulas, code or model names on main slides.** Plain English. Precision lives in the backups and the Q&A.
 6. **Every number is traceable** to `evidence/numbers.json`. Nothing is invented, rounded up or extrapolated.

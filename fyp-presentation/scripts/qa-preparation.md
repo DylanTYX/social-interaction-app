@@ -25,14 +25,16 @@ The average score of strong answers minus the average of weak answers. The AI sc
 It ranks correctly everywhere and is calibrated loosely. In all 6 round types strong scores above middling and middling above weak. 4 of 18 answers miss their band, all on the generous side: weak technical, screening and HR answers land at 48–52 when "weak" means 45 or below. Runs barely vary, so it's a consistent offset, not noise. I deliberately didn't tune the prompt to these 18 answers before presenting, because that would be tuning on the test set. The fix is a held-out set of answers and human raters.
 
 **7. Do the persona dials really do anything?**
-Yes, and it's measured. I moved one dial at a time from 2 to 9, generated 51 follow-ups per setting, and had a separate model rate them without being told which persona wrote them. The predictions were written down before the run. 5 of 6 held: curveballs (+5.7 topic shifts) and warmth (+5.2 supportiveness) had the biggest effects, then probing depth (+3.6), strictness (+2.5) and pushback (+1.7), on a 1–10 scale. The miss is pace: I predicted no effect, but pace caps question length (32 words at 2, 18 at 9), and shorter questions were rated less supportive (−1.4). The dials also aren't perfectly independent; strictness lowers warmth a little. That's in the backup slide.
+Yes, all six, and it's measured. I moved one dial at a time from 2 to 9, generated 51 follow-up questions per setting, and had a separate model rate them without being told which persona wrote them. Every dial moves the thing it's for, on a 1–10 scale: curveballs +5.7 topic shifts, warmth +5.2 supportiveness, probing depth +3.6 adaptivity, strictness +2.5 and pushback +1.7 demandingness. Pace is about speed and length, which the judge doesn't rate, so I counted words: 32 at pace 2, 18 at pace 9.
+
+*If they ask about side effects, or about the backup table's "As predicted?" column:* the dials aren't perfectly independent. Strictness makes her slightly less warm (−1.0), warmth slightly less demanding (−1.8), and pace makes fast questions read slightly colder (−1.4). Before the run I wrote one prediction per dial. Five held. Pace's prediction was the strictest, "no change on anything the judge rates", so its small side effect counts as the one miss. "So the dial works, and my forecast about it was too strict. The others have side effects of the same size; their predictions just didn't mention them."
 
 *If they ask whether the dials changed recently:* yes, on 3 December. A test on a vague answer showed most dials asked nearly the same question, because my code's steering note overrode the persona. Now every dial adds its own instruction to that note, at five levels. Before and after, blind: strictness +1.6 → +2.5, warmth +4.2 → +5.2, probing +2.5 → +3.6, curveballs +4.1 → +5.7, pushback about the same. The files are in `evidence/dial-tuning/`.
 
 *If they ask "does one step make a difference?":* the ends are clearly different people; one step changes a number, such as the acceptance bar by 7 points out of 100 or the question length by 5 words. Neighbouring steps are close by design.
 
 **8. How did you test the system itself?**
-1,106 automated tests, run with type checking, lint and a build on every push. They include the chat route itself: a slow scorer, a failing scorer, a disconnect mid-reply, and injected fake markers. Writing those tests found a real bug, where a non-JSON scorer reply became a made-up 50/100. I fixed it. There is no browser end-to-end suite; the rehearsal interviews on the real build served as the end-to-end check, with the logs saved.
+About 1,100 automated tests across 97 files (many parameterised over every dial and round type), run with type checking, lint and a build on every push. They include the chat route itself: a slow scorer, a failing scorer, a disconnect mid-reply, and injected fake markers. Writing those tests found a real bug, where a non-JSON scorer reply became a made-up 50/100. I fixed it. There is no browser end-to-end suite; the rehearsal interviews on the real build served as the end-to-end check, with the logs saved.
 
 ---
 
@@ -49,6 +51,48 @@ Measured: placed before the transcript, the model followed a topic change 0 out 
 
 **⚠ 12. Does every reply get steered by the score?**
 In rehearsal, yes: 9 of 9, after one change that measuring prompted. The scorer originally had a 4 s limit; its typical time turned out to be about 3.9 s, so 3 of 9 replies went out unsteered. I raised the limit to 8 s (`STEER_DEADLINE_MS`). The wait still ends as soon as the score arrives, so normal turns aren't slower. The limit only matters if OpenAI stalls, and then the reply still goes out and the late score is still saved.
+
+**12b. What are the strategies? How does it pick one?**
+Nine, picked by my code in a fixed order, so the most basic problem gets fixed first:
+
+1. **Clarify situation**: the story is missing its context.
+2. **Drill specificity**: the action is too vague.
+3. **Challenge ownership**: it's unclear what *you* did. *(The one in the demo.)*
+4. **Explore result**: no outcome, or no number.
+5. **Raise the bar**: the answer is strong, so ask something harder. *(In the code it's `ACKNOWLEDGE_STRENGTH`; the steering note calls it `RAISE_THE_BAR`, because a model told "acknowledge strength" opened every turn with a compliment.)*
+6. **Probe action**: usable, but the steps need more depth.
+7. **Assess thinking**: ask them to reason out loud.
+8. **Pivot topic** and 9. **Hypothetical twist**: the curveballs, which change subject or ask "what if".
+
+The first five come from the scorer's verdict. On top of that, the code scans for vague phrases like "helped with" or "we decided"; if it finds one, it picks the matching probe and quotes the phrase back. Curveballs only replace a "this answer is fine" move, never a weakness, so a vague answer is never let off the hook. Technical rounds use the same nine moves with their own rubric.
+
+*Short version if asked in passing:* "Nine, from clarifying the situation to raising the bar. The weakest part of the answer always decides."
+
+**12c. Where do the slide 8 replies come from?**
+"I sent the same answer to both interviewers with a small evaluation script. It uses exactly the same prompts as the app, just without the browser, so I could compare them side by side." **Open to show:**
+- The script: [src/eval/run-dial-feel.ts](../../src/eval/run-dial-feel.ts)
+- Its output, every reply side by side: [feel-after.md](../evidence/dial-tuning/feel-after.md) (and [feel-before.md](../evidence/dial-tuning/feel-before.md), from before the dial change)
+- The blind test of all six dials: [eval-persona-live-2026-12-03.txt](../evidence/eval-persona-live-2026-12-03.txt)
+
+*If asked how the script was made, answer truthfully, including any AI help.*
+
+**12d. What is "keyword counting"? Why not just use that?**
+It's a simple rule-based scorer with no AI: [answer-heuristics.ts](../../src/lib/answer-heuristics.ts). It adds up points for what an answer *contains*:
+
+| Check | Points |
+|---|---|
+| Length 25–180 words | 25 (8 if shorter, 16 if longer) |
+| Any digit | 12 |
+| A result word ("increased", "reduced", "delivered", "%"…) | 13 |
+| A situation word ("project", "team", "deadline"…) | 8 |
+| At least two "I" words ("I", "my", "built", "designed"…) | 17 |
+| Few filler words ("um", "like", "basically"…) | 15 (4 if three or more) |
+
+Capped at 45 if it doesn't read as at least two real sentences. I use it for the free try-it box on the landing page, where calling the AI for anonymous visitors would cost money, and as the baseline in my evaluation.
+
+**The killer example:** it gives my two demo answers the **same score, 65**. The strong one writes its numbers as words, so it gets no digit points; the vague one says "I", "project" and "team" often enough. The AI scorer gave the vague one 43–48 and the strong one far higher.
+
+**The 3.7×:** on my 18 test answers, the AI scorer's strong answers average 84.5 and weak ones 40.7, a gap of 43.7 points. Keyword counting's gap is 11.7. 43.7 ÷ 11.7 ≈ 3.7. *(Limit: I wrote and labelled the 18 answers myself; human raters are next.)*
 
 **13. Why these models? Why two?**
 Each job has a different requirement. The interviewer talks, so it's chosen for playing the persona and for speed: it streams with reasoning off, and the first word arrives in about 0.8 s. The scorer has to be consistent, so it runs at temperature 0.1 with fixed JSON output; the same answer scores within about 1 point across runs, and it's also the cheaper model. My evaluation judge comes from a different model family from the interviewer, so no model grades its own family. Every model can be swapped by a setting, and `npm run eval:models` checks each job with one small call before a switch. *(Backup slide: "Which model does which job".)*

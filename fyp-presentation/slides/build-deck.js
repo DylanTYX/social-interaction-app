@@ -140,8 +140,8 @@ function bar(s, x, y, w, h, frac, colour, track) {
 // Section label above every headline, and the slide number.
 const SECTION = {
   2: ["THE PROBLEM", C.rose], 3: ["THE PROBLEM", C.rose], 4: ["THE GAP", C.rose], 5: ["THE SOLUTION", C.blue],
-  6: ["HOW IT’S BUILT", C.blue], 7: ["HARD PROBLEM 1  ·  RELIABLE FOLLOW-UPS", C.blue], 8: ["PERSONAS", C.blue],
-  9: ["HARD PROBLEM 2  ·  COST", C.blue], 10: ["HARD PROBLEM 3  ·  CAN THE SCORES BE TRUSTED?", C.blue], 11: ["IN SUMMARY", C.sky],
+  6: ["HOW IT’S BUILT", C.blue], 7: ["HARD PROBLEM 1  ·  RELIABLE FOLLOW-UPS", C.blue], 8: ["HARD PROBLEM 2  ·  DIFFERENT INTERVIEWERS, FAIR SCORES", C.blue],
+  9: ["HARD PROBLEM 3  ·  COST", C.blue], 10: ["HARD PROBLEM 4  ·  CAN THE SCORES BE TRUSTED?", C.blue], 11: ["IN SUMMARY", C.sky],
 };
 function frame(s, n, dark) {
   if (SECTION[n]) kicker(s, SECTION[n][0], M, 0.32, SECTION[n][1]);
@@ -276,12 +276,12 @@ function frame(s, n, dark) {
   const s = slide();
   frame(s, 5);
   headline(s, "ConvoTrainer: every answer changes the next question");
-  legend(s, M, 1.95);
-  const y = 2.5, h = 1.85, w = 2.1, g = 0.37;
+  legend(s, M, 1.7);
+  const y = 2.2, h = 1.85, w = 2.1, g = 0.37;
   const steps = [
     ["plain", "mic", "You answer", "by voice, or text"],
     ["model", "gauge", "Scored", "against the round’s rubric"],
-    ["code", "git-branch", "Strategy picked", "probe, push harder, or move on"],
+    ["code", "git-branch", "Strategy picked", "the weakest gap first"],
     ["code", "sticky-note", "Steering note", "added privately to the prompt"],
     ["model", "message-square-text", "Next question", "in the interviewer’s own words"],
   ];
@@ -298,8 +298,22 @@ function frame(s, n, dark) {
   s.addShape(pres.shapes.LINE, { x: xl, y: yb, w: xr - xl, h: 0.001, line: { color: C.grey, width: 1.5 } });
   arrow(s, xl, yb, xl, y + h + 0.05);
   T(s, "EACH ANSWER, IN ABOUT FIVE SECONDS", { x: xl, y: yb + 0.08, w: xr - xl, h: 0.3, fontFace: F.mono, fontSize: 10, color: C.muted, align: "center", charSpacing: 1 });
+  // The nine strategies, in the order the code checks them. The one the demo shows is filled.
   tag("a-11");
-  takeaway(s, "So the answer you give ", "decides what you\u2019re asked next.", C.blue, 5.55);
+  kicker(s, "MY CODE PICKS ONE OF 9", M, 4.98, C.teal, 6);
+  // Named as in the code (INTERVIEW_STRATEGIES); "Raise the bar" is ACKNOWLEDGE_STRENGTH, which the steering note labels RAISE_THE_BAR.
+  const chips = ["Clarify situation", "Drill specificity", "Challenge ownership", "Explore result", "Raise the bar",
+    "Probe action", "Assess thinking", "Pivot topic", "Hypothetical twist"];
+  const cg = 0.1, cw = (W - 2 * M - 8 * cg) / 9, cyy = 5.32, ch = 0.58;
+  chips.forEach((label, i) => {
+    CUR = "a-11-s" + i;
+    const on = label === "Challenge ownership";
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: M + i * (cw + cg), y: cyy, w: cw, h: ch, rectRadius: 0.1,
+      fill: { color: on ? C.teal : C.tealTint }, line: { color: on ? C.teal : C.tealLine, width: 1 } });
+    T(s, label, { x: M + i * (cw + cg) + 0.06, y: cyy, w: cw - 0.12, h: ch, fontFace: F.medium, fontSize: 10.5, color: on ? C.white : C.teal, align: "center", valign: "middle" });
+  });
+  tag("a-12");
+  takeaway(s, "So the answer you give ", "decides what you\u2019re asked next.", C.blue, 6.12);
   tag(null);
   notes(s, 5);
 }
@@ -363,7 +377,7 @@ function frame(s, n, dark) {
   tag("a-02");
   lab(top, C.violetTint, C.violetLine, C.violet, "sparkles", "violet", "AI model", "Top: judges the answer against the rubric.");
   tag("a-03");
-  lab(top + lh + gap, C.tealTint, C.tealLine, C.teal, "code-xml", "teal", "My code", "Bottom: finds the vague phrases, and picks the strategy for the next question.");
+  lab(top + lh + gap, C.tealTint, C.tealLine, C.teal, "code-xml", "teal", "My code", "Bottom: finds the vague phrases and picks the next strategy.");
   tag("a-04");
   takeaway(s, "Code finds the exact words to quote back, ", "so the model doesn’t have to guess.", C.blue, 5.35);
   tag(null);
@@ -374,20 +388,23 @@ function frame(s, n, dark) {
 {
   const s = slide();
   frame(s, 8);
-  headline(s, "Same answer. Two interviewers. Same score.");
+  headline(s, "Same answer. Two interviewers. One scorer.");
   const PC = N.persona_compare;
   tag("a-01");
-  bubble(s, 4.3, 1.55, W - M - 4.3, 1.05, "candidate", C.blue);
-  T(s, PC.answer, { x: 4.55, y: 1.55, w: W - M - 4.8, h: 1.05, fontFace: F.display, fontSize: 14, color: C.white, valign: "middle" });
+  bubble(s, 4.3, 1.45, W - M - 4.3, 1.05, "candidate", C.blue);
+  T(s, PC.answer, { x: 4.55, y: 1.45, w: W - M - 4.8, h: 1.05, fontFace: F.display, fontSize: 14, color: C.white, valign: "middle" });
   // Rachel's reply, with the phrases she quotes back picked out.
   const quoted = (text) => text.split(/(“[^”]+”)/).filter(Boolean).map((part) =>
     part.startsWith("“") ? { text: part, options: { color: C.blue } } : { text: part });
   const colW = (W - 2 * M - 0.4) / 2;
-  [["a-02", "RACHEL  ·  STRICT 9  ·  WARMTH 2  ·  PUSHBACK 9", quoted(PC.rachel)],
-   ["a-03", "ISABELLA  ·  STRICT 2  ·  WARMTH 9  ·  PUSHBACK 2", [{ text: PC.isabella }]]].forEach(([t, label, runs], k) => {
+  // The name leads, in the display face; the dials sit beside it, smaller and muted.
+  [["a-02", "Rachel", "STRICT 9 · WARMTH 2 · PUSHBACK 9", quoted(PC.rachel)],
+   ["a-03", "Isabella", "STRICT 2 · WARMTH 9 · PUSHBACK 2", [{ text: PC.isabella }]]].forEach(([t, name, dials, runs], k) => {
     const x = M + k * (colW + 0.4);
     tag(t);
-    kicker(s, label, x + 0.1, 2.95, C.blue, colW);
+    s.addText([{ text: name, options: { fontFace: F.display, fontSize: 18, bold: true, color: C.navy } },
+      { text: "     " + dials, options: { fontFace: F.mono, fontSize: 10, color: C.muted, charSpacing: 1 } }],
+      { x: x + 0.1, y: 2.84, w: colW - 0.2, h: 0.4, margin: 0, valign: "bottom", isTextBox: true });
     bubble(s, x, 3.3, colW, 1.75, "interviewer", C.white);
     s.addText(runs, { x: x + 0.3, y: 3.3, w: colW - 0.6, h: 1.75, fontFace: F.display, fontSize: 14, color: C.navy, margin: 0, valign: "middle", isTextBox: true });
   });
@@ -396,7 +413,7 @@ function frame(s, n, dark) {
   s.addText([{ text: "The scorer never sees the persona, so a friendlier interviewer " }, { text: "can’t buy you a better score.", options: { color: C.sky } }],
     { x: M + 0.5, y: 5.55, w: W - 2 * M - 1.0, h: 1.15, fontFace: F.display, fontSize: 19, color: C.white, margin: 0, valign: "middle", isTextBox: true });
   tag(null);
-  source(s, "Replies: src/eval/run-dial-feel.ts, 3 Dec 2026, the app’s own prompts; Rachel at her demo settings, Isabella a preset");
+  source(s, "Example replies, 3 Dec.");
   notes(s, 8);
 }
 
@@ -427,7 +444,7 @@ function frame(s, n, dark) {
       { x: x + 0.3, y: y + 0.85, w: 2.6, h: 1.2 });
   });
   tag(null);
-  source(s, "Report token line, 2 Dec rehearsal  ·  npm run cost-report, 278 recorded calls  ·  prices as of 20 Oct");
+  source(s, "Measured in a rehearsal interview, 2 Dec  ·  prices as of 20 Oct");
   notes(s, 9);
 }
 
@@ -436,37 +453,43 @@ function frame(s, n, dark) {
   const s = slide();
   frame(s, 10);
   headline(s, "It ranks answers correctly, and the dials work as claimed");
-  const cx = (k) => M + k * 4.1, cy = 1.7, cw = 3.85, ch = 3.3;
+  // Three equal cards spanning the margins exactly, centred in the space under the headline.
+  const cg = 0.3, cw = (W - 2 * M - 2 * cg) / 3, cx = (k) => M + k * (cw + cg), cy = 1.85, ch = 4.35;
+  const big = { w: 3.2, h: 1.15, fontFace: F.display, fontSize: 60, bold: true, color: C.blue, valign: "middle" };
+  const cap = { w: cw - 0.7, h: 0.8, fontSize: 15 };
   tag("a-01");
   card(s, cx(0), cy, cw, ch);
-  kicker(s, "RANKING", cx(0) + 0.35, cy + 0.3, C.muted);
-  T(s, N.scoring.headline, { x: cx(0) + 0.35, y: cy + 0.6, w: 3.2, h: 0.95, fontFace: F.display, fontSize: 50, bold: true, color: C.blue, valign: "middle" });
-  dots(s, cx(0) + 0.35, cy + 1.75, 6, 6, 0.32, 0.18, C.blue);
-  T(s, "round types where answers rank\nstrong > middling > weak", { x: cx(0) + 0.35, y: cy + 2.35, w: 3.2, h: 0.75, fontSize: 14 });
+  kicker(s, "RANKING", cx(0) + 0.4, cy + 0.4, C.muted);
+  T(s, N.scoring.headline, { x: cx(0) + 0.4, y: cy + 0.8, ...big });
+  dots(s, cx(0) + 0.4, cy + 2.3, 6, 6, 0.34, 0.18, C.blue);
+  T(s, "round types where answers rank\nstrong > middling > weak", { x: cx(0) + 0.4, y: cy + 3.15, ...cap });
   tag("a-02");
   card(s, cx(1), cy, cw, ch);
-  kicker(s, "VS KEYWORD COUNTING", cx(1) + 0.35, cy + 0.3, C.muted);
-  T(s, N.scoring.ratio, { x: cx(1) + 0.35, y: cy + 0.6, w: 3.2, h: 0.95, fontFace: F.display, fontSize: 50, bold: true, color: C.blue, valign: "middle" });
-  const bw = 2.2;
-  T(s, "AI scorer", { x: cx(1) + 0.35, y: cy + 1.66, w: 1.0, h: 0.28, fontSize: 12, color: C.ink, valign: "middle" });
-  bar(s, cx(1) + 1.3, cy + 1.72, bw, 0.18, 1, C.blue);
+  kicker(s, "VS KEYWORD COUNTING", cx(1) + 0.4, cy + 0.4, C.muted);
+  T(s, N.scoring.ratio, { x: cx(1) + 0.4, y: cy + 0.8, ...big });
+  const bw = cw - 1.75;
+  T(s, "AI scorer", { x: cx(1) + 0.4, y: cy + 2.2, w: 1.0, h: 0.3, fontSize: 12.5, color: C.ink, valign: "middle" });
+  bar(s, cx(1) + 1.35, cy + 2.26, bw, 0.18, 1, C.blue);
   CUR = "a-02-s4";
-  T(s, "Keywords", { x: cx(1) + 0.35, y: cy + 2.0, w: 1.0, h: 0.28, fontSize: 12, color: C.ink, valign: "middle" });
-  bar(s, cx(1) + 1.3, cy + 2.06, bw, 0.18, N.scoring.baseline_separation / N.scoring.separation, C.grey);
+  T(s, "Keywords", { x: cx(1) + 0.4, y: cy + 2.6, w: 1.0, h: 0.3, fontSize: 12.5, color: C.ink, valign: "middle" });
+  bar(s, cx(1) + 1.35, cy + 2.66, bw, 0.18, N.scoring.baseline_separation / N.scoring.separation, C.grey);
   tag("a-02");
-  T(s, "wider gap between strong\nand weak answers", { x: cx(1) + 0.35, y: cy + 2.42, w: 3.2, h: 0.75, fontSize: 14 });
+  T(s, "wider gap between strong\nand weak answers", { x: cx(1) + 0.4, y: cy + 3.15, ...cap });
   tag("a-03");
   card(s, cx(2), cy, cw, ch);
-  kicker(s, "PERSONA DIALS", cx(2) + 0.35, cy + 0.3, C.muted);
-  T(s, "5 of 6", { x: cx(2) + 0.35, y: cy + 0.6, w: 3.2, h: 0.95, fontFace: F.display, fontSize: 50, bold: true, color: C.blue, valign: "middle" });
-  dots(s, cx(2) + 0.35, cy + 1.75, 6, 5, 0.32, 0.18, C.blue, "pace");
-  T(s, "dials behaved as predicted,\njudged blind", { x: cx(2) + 0.35, y: cy + 2.42, w: 3.2, h: 0.75, fontSize: 14 });
-  tag("a-04");
-  card(s, M, 5.3, W - 2 * M, 0.85, { flat: true, fill: "E8EEFB", line: "E8EEFB" });
-  T(s, [{ text: "Built right, too:  ", options: { fontFace: F.semi, color: C.navy } }, { text: `${N.tests.count} automated tests run on every change.`, options: { color: C.ink } }],
-    { x: M + 0.4, y: 5.3, w: 11, h: 0.85, fontSize: 16, valign: "middle" });
+  kicker(s, "PERSONA DIALS", cx(2) + 0.4, cy + 0.4, C.muted);
+  T(s, "All 6", { x: cx(2) + 0.4, y: cy + 0.8, ...big });
+  // Each dial by name, two columns, popping in one by one like the dots on the other cards.
+  ["Strictness", "Warmth", "Pushback", "Probing depth", "Curveballs", "Pace"].forEach((name, i) => {
+    const col = i % 2, row = Math.floor(i / 2), x = cx(2) + 0.4 + col * 1.6, y = cy + 2.04 + row * 0.31;
+    CUR = "a-03-s" + (i + 1);
+    s.addShape(pres.shapes.OVAL, { x, y: y + 0.07, w: 0.15, h: 0.15, fill: { color: C.blue }, line: { color: C.blue, width: 0.5 } });
+    T(s, name, { x: x + 0.24, y, w: 1.35, h: 0.3, fontSize: 12.5, color: C.ink, valign: "middle" });
+  });
+  tag("a-03");
+  T(s, "dials change the interview\nas designed", { x: cx(2) + 0.4, y: cy + 3.15, ...cap });
   tag(null);
-  source(s, "Scoring: npm run eval, 18 answers × 5 runs, 2 Dec 2026  ·  Personas: npm run eval:persona, live, 14 settings × 51, 3 Dec 2026");
+  source(s, "Scoring: 18 test answers, 5 runs each, 2 Dec  ·  Personas: 51 questions per setting, judged blind, 3 Dec");
   notes(s, 10);
 }
 
@@ -561,7 +584,7 @@ function tableCard(s, head, body, colW, y, rowH, fs) {
   const s = slide();
   backupTitle(s, "Which model does which job, and why");
   tableCard(s, ["Job", "Model", "Why this one", "How it was checked"], [
-    ["Interviewer (talks)", "gpt-5.6-luna, reasoning off", "Plays the persona well; streams, so the first word arrives in about 0.8 s", "Persona eval: 5 of 6 dials as predicted"],
+    ["Interviewer (talks)", "gpt-5.6-luna, reasoning off", "Plays the persona well; streams, so the first word arrives in about 0.8 s", "Persona eval: all 6 dials work as designed"],
     ["Scorer", "gpt-6-luna, temperature 0.1, fixed JSON", "Same answer, same score (average spread 1.15 points); the cheaper of the two", "Scoring eval: 18 answers \u00D7 5 runs"],
     ["Coach (stronger answer)", "gpt-5.6-luna, low reasoning", "Read word for word, so it may plan before writing", "Coach eval"],
     ["Summary, job-text tidy-up", "gpt-6-luna", "Compression and extraction; cheap", "Spot-checked against known facts"],

@@ -57,7 +57,7 @@ soffice --headless --convert-to pdf --outdir ../renders ConvoTrainer-FYP-Present
 | 5.2 s median wait, scorer 3.9 s, first word 0.78 s, score in hand for 9 of 9 replies (8 s limit) | `[turn-timing]` lines in `evidence/server-2026-12-02-steer8s.log` and `evidence/server-2026-12-02.log` |
 | About $0.003 per interview | Report page token line, 2 Dec rehearsal |
 | 46% cached, about 30% saved | `evidence/cost-report-2026-12-02.txt` |
-| Persona dials: 5 of 6 predictions held | `evidence/eval-persona-live-2026-12-03.txt` |
+| Persona dials: all 6 work as designed (5 of 6 pre-written predictions held) | `evidence/eval-persona-live-2026-12-03.txt`; pace length in its "what the follow-ups looked like" section |
 | Slide 8 replies (Rachel vs Isabella) | `evidence/dial-tuning/feel-after.md` (`src/eval/run-dial-feel.ts`) |
 
 ## Honesty rules for the day

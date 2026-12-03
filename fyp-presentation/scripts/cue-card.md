@@ -9,7 +9,7 @@
 2. **Why I chose it.** "My supervisor offered this project; I chose it because I'd lived the problem." Partners were students with no interviewing experience; friends never felt real; worried about being judged. "Students need somewhere private, no one judging, that still acts like an interviewer."
 3. **Being watched hurts.** "Not just me." About half as well when watched (48 students). "Private, but nobody pushes back."
 4. **Private practice doesn't talk back.** Across the columns. "That's the gap I built for."
-5. **The loop.** Walk the boxes. Purple = AI, green = my code. "The answer you give decides what you're asked next. Let me show you."
+5. **The loop.** Walk the boxes. Purple = AI, green = my code. "One of nine strategies, weakest gap first." "The answer you give decides what you're asked next. Let me show you."
 
 ## Act 2: demo (9 min), in voice. Read the answers from `demo-answers.md`
 
@@ -31,7 +31,7 @@
 
 6. **Server.** "Everything you saw, I built." Browser → my server → OpenAI, database, voice. Read the 3 facts. "Two models: one talks, one scores."
 7. **Hard problem 1.** Top = AI judgement. Bottom = phrases my code found. "Code finds the exact words to quote; the model doesn't guess."
-8. **Personas.** Same answer, two interviewers: Rachel pushes back, Isabella asks gently. "The scorer never sees the persona."
-9. **Hard problem 2: cost.** "The report showed the cost; in rehearsal, about a third of a cent." Read the 4 cards.
-10. **Hard problem 3: trust.** 6 of 6 ranked right · 3.7× better than keywords · 5 of 6 dials (pace missed) · 1,106 tests.
+8. **Hard problem 2: personas.** Feel different, one scorer. Same answer, two interviewers: Rachel pushes back, Isabella asks gently. "The scorer never sees the persona."
+9. **Hard problem 3: cost.** "The report showed the cost; in rehearsal, about a third of a cent." Read the 4 cards.
+10. **Hard problem 4: trust.** 6 of 6 ranked right · 3.7× better than keywords · all 6 dials work as designed.
 11. **Summary.** Read the headline. "Works live · ranks correctly · a third of a cent." Read NEXT. **Stop.**

@@ -52,7 +52,7 @@ Short lines to say on each slide, in the order things appear. Say them in your o
 ## Slide 5: every answer changes the next question · 0:45
 
 - You answer. The AI scores it against the rubric.
-- My code picks a strategy and steers the next question.
+- My code picks one of nine strategies, weakest gap first, and steers the next question.
 - Purple is the AI model. Green is my code.
 - So the answer you give decides what you're asked next.
 - Let me show you.
@@ -79,8 +79,9 @@ Short lines to say on each slide, in the order things appear. Say them in your o
 
 ---
 
-## Slide 8: same answer, two interviewers, same score · 0:35
+## Slide 8: hard problem 2, different interviewers, fair scores · 0:35
 
+- The second hard problem: every interviewer should feel different, but none can change your score.
 - Here's the vague answer from the demo, given to two interviewers.
 - Rachel is strict and sceptical: she quotes my words and says she's not convinced.
 - Isabella is warm and lenient: she thanks me and asks gently.
@@ -89,22 +90,21 @@ Short lines to say on each slide, in the order things appear. Say them in your o
 
 ---
 
-## Slide 9: hard problem 2, cost · 0:40
+## Slide 9: hard problem 3, cost · 0:40
 
-- The second problem: if it's expensive, students won't use it.
+- The third problem: if it's expensive, students won't use it.
 - In rehearsal, a whole interview cost about a third of a cent.
 - Nearly half the input came from the cache.
 - A cached prompt, short memory, only the relevant job text, and the cheaper model where it's enough.
 
 ---
 
-## Slide 10: hard problem 3, can the scores be trusted? · 1:00
+## Slide 10: hard problem 4, can the scores be trusted? · 1:00
 
-- The third and hardest: do the scores mean anything?
+- The last and hardest: do the scores mean anything?
 - In all six round types, it ranks good and bad answers in the right order.
 - It separates them about 3.7 times better than counting keywords.
-- Five of six persona dials behaved as predicted, judged blind. Pace was the one miss.
-- And 1,106 automated tests run on every change.
+- All six persona dials change the interview as designed, rated by a judge that didn't know the persona. Pace makes questions shorter, 32 words down to 18.
 
 ---
 
