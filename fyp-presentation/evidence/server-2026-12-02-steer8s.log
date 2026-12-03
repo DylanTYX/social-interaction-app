@@ -1,0 +1,21 @@
+
+> social-interaction-app@0.1.0 start
+> next start
+
+▲ Next.js 16.3.4
+- Local:         http://localhost:3000
+- Network:       http://192.168.0.10:3000
+✓ Ready in 167ms
+✓ Running next.config.ts took 24ms
+[turn-timing] session=0e9bce7c-8d31-49db-99f6-2f142503a86a round=behavioral blocking=1783ms total=5245ms retrieval=478ms* interviewer_ttft=1305ms* interviewer_total=2251ms coverage=1667ms (* = before first token)
+[turn-timing] session=0e9bce7c-8d31-49db-99f6-2f142503a86a round=behavioral blocking=5089ms total=7500ms retrieval=376ms* analysis=3942ms steer_wait=3939ms* interviewer_ttft=774ms* interviewer_total=1328ms coverage=953ms (* = before first token)
+[turn-timing] session=0e9bce7c-8d31-49db-99f6-2f142503a86a round=behavioral blocking=5336ms total=7082ms retrieval=485ms* analysis=4064ms steer_wait=4064ms* interviewer_ttft=787ms* interviewer_total=1384ms coverage=288ms (* = before first token)
+[turn-timing] session=0e9bce7c-8d31-49db-99f6-2f142503a86a round=behavioral blocking=4973ms total=8673ms retrieval=385ms* analysis=3787ms steer_wait=3786ms* interviewer_ttft=802ms* interviewer_total=1484ms summary=1743ms coverage=339ms (* = before first token)
+[turn-timing] session=46b8d4cf-c6bd-48d9-9ea2-08a7e19f07bd round=behavioral blocking=1347ms total=3032ms retrieval=289ms* interviewer_ttft=1058ms* interviewer_total=2019ms coverage=218ms (* = before first token)
+[turn-timing] session=46b8d4cf-c6bd-48d9-9ea2-08a7e19f07bd round=behavioral blocking=4740ms total=7033ms retrieval=525ms* analysis=3445ms steer_wait=3437ms* interviewer_ttft=778ms* interviewer_total=1440ms coverage=791ms (* = before first token)
+[turn-timing] session=46b8d4cf-c6bd-48d9-9ea2-08a7e19f07bd round=behavioral blocking=6782ms total=9109ms retrieval=374ms* analysis=5633ms steer_wait=5630ms* interviewer_ttft=778ms* interviewer_total=1699ms coverage=226ms (* = before first token)
+[turn-timing] session=46b8d4cf-c6bd-48d9-9ea2-08a7e19f07bd round=behavioral blocking=4764ms total=8643ms retrieval=337ms* analysis=3691ms steer_wait=3690ms* interviewer_ttft=737ms* interviewer_total=1427ms summary=1929ms coverage=262ms (* = before first token)
+[turn-timing] session=d85f5a93-5dd1-4a84-b811-ad7c9e0ccd89 round=behavioral blocking=1467ms total=3504ms retrieval=357ms* interviewer_ttft=1110ms* interviewer_total=2087ms coverage=246ms (* = before first token)
+[turn-timing] session=d85f5a93-5dd1-4a84-b811-ad7c9e0ccd89 round=behavioral blocking=5185ms total=7736ms retrieval=478ms* analysis=3918ms steer_wait=3915ms* interviewer_ttft=792ms* interviewer_total=1618ms coverage=792ms (* = before first token)
+[turn-timing] session=d85f5a93-5dd1-4a84-b811-ad7c9e0ccd89 round=behavioral blocking=5246ms total=7196ms retrieval=261ms* analysis=4201ms steer_wait=4200ms* interviewer_ttft=785ms* interviewer_total=1718ms coverage=218ms (* = before first token)
+[turn-timing] session=d85f5a93-5dd1-4a84-b811-ad7c9e0ccd89 round=behavioral blocking=5298ms total=8986ms retrieval=308ms* analysis=4279ms steer_wait=4278ms* interviewer_ttft=712ms* interviewer_total=1373ms summary=1979ms coverage=341ms (* = before first token)

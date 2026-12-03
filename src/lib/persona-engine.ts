@@ -14,7 +14,7 @@ export type Unpredictability = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 /**
  * Session-level questioning archetype — Layer 3 of the four-layer interviewer
- * (docs/INTERVIEWER.md). Each style is one prompt paragraph (how the
+ * design. Each style is one prompt paragraph (how the
  * interviewer sounds) plus a move-weight profile in the decision engine (which
  * follow-up moves it favours). Six ship; the other research archetypes map
  * elsewhere — systematic is the engine itself, coaching is the drills coach,
@@ -249,7 +249,9 @@ export function acknowledgementWords(warmth: number): number {
   // at the bottom of this dial that `unchallengedAllowed` fixes at the ends of
   // pushback. Eleven words at the top is a sentence, which is the most a rule
   // forbidding praise can honestly allow.
-  return Math.round((safe - 1) * 1.2);
+  // 0 at 1, 18 at 10: widened from 0-11 so the warmest interviewer can spend
+  // a full reassuring sentence on the person.
+  return Math.round((safe - 1) * 2);
 }
 
 /**
@@ -264,7 +266,10 @@ export function acknowledgementWords(warmth: number): number {
  */
 export function acceptanceBar(strictness: number): number {
   const safe = Math.max(1, Math.min(10, Number.isFinite(strictness) ? strictness : 5));
-  return 40 + 5 * safe;
+  // 32 at 1, 95 at 10. Widened from 45-90 so the ends of the dial are far
+  // apart: a 48/100 answer now clears the most lenient bar and falls well
+  // short of the strictest.
+  return 25 + 7 * safe;
 }
 
 /** Concrete specifics an answer must carry before this interviewer moves on. */
@@ -308,7 +313,7 @@ function buildStandardsProfile(strictness: number, warmth: number): string {
   const warmthDirective =
     allowance === 0
       ? "Do not acknowledge, thank or soften. Put the question directly."
-      : `Before the question you may spend at most ${allowance} words acknowledging that they answered — no praise, no assessment.`;
+      : `Before the question you may spend up to ${allowance} word${allowance === 1 ? "" : "s"} on the person rather than the answer: thank them, put them at ease or tell them there is no rush. Never say whether the answer was good.`;
 
   const reAsks = reAskAllowance(strictness);
   return [
@@ -337,7 +342,7 @@ export function followupsBeforeMoving(probingDepth: number): number {
  * consumer was `probeTierLimit` in the decision engine, which decides whether a
  * hedged phrase is worth quoting back; the interviewer itself was never told
  * that it was supposed to be a deep prober or a shallow one. That is a thin
- * place for what `INTERVIEWER.md` calls the control knob for the failure mode
+ * place for the control knob for the failure mode
  * this whole design exists to beat — default LLM interviewers deepen on 4.9% of
  * turns — so the dial now says so in words as well as deciding in code.
  *
@@ -380,10 +385,14 @@ function buildPaceProfile(pace: Pace): string {
   return `${band.replace(/^Pace: ([^.]+)\./, `Pace: $1 (${pace}/10).`)} Keep your next question to at most ${paceWordBudget(pace)} words.`;
 }
 
-/** Words allowed in one question at this pace: 57 at 1, 30 at 10. */
+/**
+ * Words allowed in one question at this pace: 61 at 1, 16 at 10. Widened from
+ * 57-30 so a fast interviewer is audibly quicker; the friendly opener warmth
+ * allows is counted separately (see the pace line in `persona-delivery.ts`).
+ */
 export function paceWordBudget(pace: number): number {
   const safe = Number.isFinite(pace) ? pace : 5;
-  return 60 - 3 * Math.max(1, Math.min(10, Math.round(safe)));
+  return 66 - 5 * Math.max(1, Math.min(10, Math.round(safe)));
 }
 
 
@@ -422,7 +431,7 @@ function buildPushbackProfile(pushback: Pushback): string {
  * become distinct — without claiming a granularity one question can't carry.
  * Every rung is one question, because the standing rules forbid stacking them.
  */
-const PUSHBACK_DIRECTIVES = [
+export const PUSHBACK_DIRECTIVES = [
   "Take their account at face value this turn; do not contest a claim.",
   "Question a claim only where the answer is plainly inconsistent with itself.",
   "Build your question around one claim of theirs you are not yet convinced by.",
@@ -551,7 +560,7 @@ export function generatePersonaPrompt(config: PersonaConfig): string {
     // demonym, which is stereotyping regardless of intent, and would make the
     // interviewer's behaviour depend on a variable the app cannot measure or
     // justify. Behaviour comes from the dials below, which are explicit,
-    // controllable and testable. See docs/DEMO.md.
+    // controllable and testable.
     NATIONALITY_IS_BACKGROUND,
     communicationProfile,
     styleExpression,
@@ -577,6 +586,16 @@ export function generatePersonaPrompt(config: PersonaConfig): string {
  * are written characters, so choosing their voice is part of writing them. It
  * used to be absent on all six, and an absent preference takes the locale's
  * first voice — which made Marcus Johnson and Lars Petersen speak as women.
+ *
+ * Every dial sits on 2, 5 or 9, and each preset has at least two at an end.
+ * They used to cluster between 4 and 9 — strictness was 6 to 9 on all six — so
+ * two presets differed by a few steps of dials whose whole 2-to-9 range moves a
+ * blind judge's rating by half a point to four points.
+ * Users said they could not tell them apart, and the arithmetic agreed. 2, 5
+ * and 9 are also the three settings the live experiment measures, so every
+ * preset is built only from settings that have been tested. Accounts seeded
+ * before this keep their copies until `PREVIOUS_PRESET_DIALS` in
+ * `db/personas.ts` updates any the user has not edited.
  */
 export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
   "sarah chen": {
@@ -586,15 +605,15 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
     industry: "Big Tech",
     seniority: "Senior Product Manager",
     communicationStyle: "direct",
-    strictness: 8,
-    warmth: 6,
-    pace: 8,
-    pushback: 8,
-    probingDepth: 8,
-    unpredictability: 6,
+    strictness: 5,
+    warmth: 5,
+    pace: 2,
+    pushback: 5,
+    probingDepth: 9,
+    unpredictability: 2,
     questioningStyle: "deep_dive",
     yearsExperience: 12,
-    personalityTraits: ["analytical", "ambitious", "impatient with vagueness"],
+    personalityTraits: ["analytical", "thorough", "impatient with vagueness"],
     boundaries: [
       "hand-wavy explanations",
       "lack of data",
@@ -614,19 +633,15 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
     industry: "Finance",
     seniority: "VP of Operations",
     communicationStyle: "diplomatic",
-    strictness: 7,
-    warmth: 7,
-    pace: 5,
-    pushback: 6,
-    probingDepth: 6,
+    strictness: 2,
+    warmth: 5,
+    pace: 9,
+    pushback: 2,
+    probingDepth: 2,
     unpredictability: 5,
     questioningStyle: "conversational",
     yearsExperience: 18,
-    personalityTraits: [
-      "strategic thinker",
-      "relationship-focused",
-      "pragmatic",
-    ],
+    personalityTraits: ["big-picture", "relationship-focused", "pragmatic"],
     boundaries: [
       "ignored stakeholders",
       "ignored risk management",
@@ -642,10 +657,9 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
   // Was Yuki Tanaka, Japanese. Japanese has no voice that speaks accented
   // English — every one auditioned rebuilt the words out of Japanese sounds —
   // so a Japanese preset could only ever speak neutral English. Replaced rather
-  // than deleted, with every dial, trait and role unchanged: this is the strict
-  // half of the demo's contrasting pair, and the numbers quoted from it
-  // (7/10 against Isabella's 5/10) depend only on those. Existing libraries are
-  // migrated by `RETIRED_PRESETS` in `db/personas.ts`.
+  // than deleted, with every trait and role unchanged: this is the strict half
+  // of the demo's contrasting pair. Existing libraries are migrated by
+  // `RETIRED_PRESETS` in `db/personas.ts`.
   "aisyah rahman": {
     name: "Aisyah Rahman",
     nationality: "Singaporean",
@@ -654,11 +668,11 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
     seniority: "Plant Director",
     communicationStyle: "analytical",
     strictness: 9,
-    warmth: 4,
-    pace: 4,
+    warmth: 2,
+    pace: 5,
     pushback: 9,
     probingDepth: 9,
-    unpredictability: 6,
+    unpredictability: 5,
     questioningStyle: "bar_raiser",
     yearsExperience: 20,
     personalityTraits: ["perfectionistic", "detail-oriented", "methodical"],
@@ -677,12 +691,12 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
     industry: "Consulting",
     seniority: "Managing Partner",
     communicationStyle: "collaborative",
-    strictness: 7,
-    warmth: 8,
-    pace: 4,
+    strictness: 9,
+    warmth: 9,
+    pace: 5,
     pushback: 5,
-    probingDepth: 7,
-    unpredictability: 4,
+    probingDepth: 5,
+    unpredictability: 2,
     questioningStyle: "socratic",
     yearsExperience: 16,
     personalityTraits: ["mentor-oriented", "empathetic", "growth-focused"],
@@ -705,12 +719,12 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
     industry: "Renewable Energy",
     seniority: "CTO",
     communicationStyle: "direct",
-    strictness: 8,
-    warmth: 5,
-    pace: 7,
-    pushback: 8,
-    probingDepth: 7,
-    unpredictability: 8,
+    strictness: 5,
+    warmth: 2,
+    pace: 9,
+    pushback: 9,
+    probingDepth: 2,
+    unpredictability: 9,
     questioningStyle: "stress",
     yearsExperience: 14,
     personalityTraits: ["systems-thinking", "candid", "no-nonsense"],
@@ -733,12 +747,12 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
     industry: "Marketing",
     seniority: "Chief Marketing Officer",
     communicationStyle: "diplomatic",
-    strictness: 6,
+    strictness: 2,
     warmth: 9,
-    pace: 6,
-    pushback: 4,
-    probingDepth: 4,
-    unpredictability: 3,
+    pace: 2,
+    pushback: 2,
+    probingDepth: 5,
+    unpredictability: 2,
     questioningStyle: "supportive",
     yearsExperience: 13,
     personalityTraits: ["creative", "persuasive", "people-focused"],

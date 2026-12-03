@@ -1,0 +1,120 @@
+{
+  "date": "2 Dec 2026",
+  "latency": {
+    "retrieval_s": 0.35,
+    "scorer_s": 3.9,
+    "ttft_s": 0.78,
+    "blocking_median_s": 5.2,
+    "n_scored": 9,
+    "scorer_over_limit": "0 of 9",
+    "unscored_turn_median_s": 1.4,
+    "coach_s": "about 12 (n = 2)",
+    "source": "evidence/server-2026-12-02-steer8s.log, [turn-timing] lines, 3 rehearsal interviews with STEER_DEADLINE_MS=8000. Earlier, with the 4 s default, 3 of 9 turns went out unsteered (evidence/server-2026-12-02.log).",
+    "limit_s": 8,
+    "worst_s": 6.8
+  },
+  "cost": {
+    "demo_interview": "≈ $0.003",
+    "demo_interview_label": "a whole 5-minute interview with 3 scored answers (18,000 tokens), as the report shows it",
+    "cached_share": "46%",
+    "cached_label": "of input tokens came from OpenAI's cache, cutting the bill by about 30%",
+    "source": "Report page token line (2 Dec rehearsal); npm run cost-report over all recorded usage, 278 calls (evidence/cost-report-2026-12-02.txt). Prices as of 20 Oct.",
+    "notes": "cost-report covers 10 sessions, mostly on the older models; caching saved $0.0302 of $0.0992."
+  },
+  "tests": {
+    "count": "1,106",
+    "label": "automated tests, all passing, run on every push"
+  },
+  "scoring": {
+    "band_accuracy": "77.8%",
+    "band_label": "of answers in their expected band, against 55.6% for keyword counting. Strong > middling > weak in all 6 round types",
+    "separation": 43.7,
+    "baseline_separation": 11.7,
+    "technical_band": "33%",
+    "by_round": [
+      [
+        "Behavioural",
+        100
+      ],
+      [
+        "System design",
+        100
+      ],
+      [
+        "CS fundamentals",
+        100
+      ],
+      [
+        "HR",
+        67
+      ],
+      [
+        "Screening",
+        50
+      ],
+      [
+        "Technical SWE",
+        33
+      ]
+    ],
+    "backup_note": "18 hand-written answers, each written to sit in a known band, scored 5 times each (14 of 18 in band). Within every round type the order is right: strong above middling above weak. All 4 misses are too generous: weak technical, screening and HR answers score 48–52 against a ceiling of 45, and a middling technical answer scores 76 against 72. Scores barely vary between runs (average spread 1.15 points), so this is calibration, not noise. The bands are my own labels; human raters are the next step.",
+    "source": "npm run eval -- --runs=5 on 2 Dec 2026, current prompt and models (evidence/eval-scoring-2026-12-02.txt)",
+    "headline": "6 of 6",
+    "headline_label": "round types where the scorer ranks strong > middling > weak (2–5 test answers each)",
+    "ratio": "3.7×"
+  },
+  "persona": {
+    "line": "each dial moved 2 → 9 on its own, 51 follow-ups per setting, rated by a judge never told the persona. 5 of the 6 dials changed the interview exactly as predicted beforehand.",
+    "rows": [
+      [
+        "Strictness",
+        "Demandingness",
+        "+2.5",
+        "[2.1, 2.9]",
+        "Yes"
+      ],
+      [
+        "Warmth",
+        "Supportiveness",
+        "+5.2",
+        "[5.0, 5.4]",
+        "Yes"
+      ],
+      [
+        "Pushback",
+        "Demandingness",
+        "+1.7",
+        "[1.3, 2.1]",
+        "Yes"
+      ],
+      [
+        "Probing depth",
+        "Adaptivity",
+        "+3.6",
+        "[2.6, 4.6]",
+        "Yes"
+      ],
+      [
+        "Curveballs",
+        "Topic shifts",
+        "+5.7",
+        "[4.7, 6.5]",
+        "Yes"
+      ],
+      [
+        "Pace",
+        "No effect expected",
+        "−1.4 supportiveness",
+        "[−1.7, −1.0]",
+        "No: shorter (32 → 18 words) but curter"
+      ]
+    ],
+    "source": "npm run eval:persona -- --live --runs=51 on 3 Dec 2026, after the dial-tuning change: 14 settings × 51 follow-ups, blind judge (evidence/eval-persona-live-2026-12-03.txt). Cost $0.19. Before the change (2 Dec): strictness +1.6, warmth +4.2, pushback +1.5, probing +2.5, curveballs +4.1, pace −1.1; see evidence/dial-tuning/."
+  },
+  "persona_compare": {
+    "answer": "I was involved in a project where our team moved part of the payments system to a new database. We decided to do the migration over a weekend and I helped with the testing. It went pretty well overall and it made things significantly faster.",
+    "rachel": "You said “was involved in” and “helped with the testing.” What testing tasks did you personally own, what measured result supports “significantly faster,” and how did your work make the migration safe? I’m not convinced yet by either claim without your specific actions and evidence.",
+    "isabella": "Thank you. Take a moment if you need to recall the details. Could you walk me through the testing you did for that database migration?",
+    "source": "script src/eval/run-dial-feel.ts on 3 Dec 2026: demo Answer 1, one real scorer verdict (48/100), production steering path and standing rules; Rachel = demo settings, Isabella = preset (evidence/dial-tuning/feel-after.md). Answer shown is the second half of Answer 1."
+  }
+}

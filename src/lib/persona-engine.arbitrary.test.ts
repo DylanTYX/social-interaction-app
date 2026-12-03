@@ -99,24 +99,23 @@ describe("a persona built from arbitrary dials", () => {
   });
 
   it("always leaves room to ask the question after acknowledging", () => {
-    // The tightest combination in the whole space is the fastest pace against
-    // the warmest greeting: the budget shrinks as the acknowledgement grows.
-    // If those ever cross, the interviewer is told to spend its whole allowance
-    // on hello.
-    let worst = Number.POSITIVE_INFINITY;
-    for (const pace of VALUES) {
-      for (const warmth of VALUES) {
-        worst = Math.min(worst, paceWordBudget(pace) - acknowledgementWords(warmth));
-      }
+    // The friendly opener is counted separately from the question (the pace
+    // line says so), so warmth can never eat the question's budget. What must
+    // hold is that even the fastest pace leaves a real question, and that the
+    // warmest opener stays shorter than the slowest question.
+    let tightest = Number.POSITIVE_INFINITY;
+    for (const pace of VALUES) tightest = Math.min(tightest, paceWordBudget(pace));
+    expect(tightest).toBeGreaterThanOrEqual(15);
+    for (const warmth of VALUES) {
+      expect(acknowledgementWords(warmth)).toBeLessThan(paceWordBudget(1));
     }
-    expect(worst).toBeGreaterThanOrEqual(15);
   });
 
   it("lets the private notes override the interviewer's own inclination", () => {
     // Probing depth tells the interviewer to stay on an answer. The decision
     // engine sometimes tells it to pivot away. Without this clause the two are
     // a flat contradiction, and the measured consequence was that the pivot
-    // never happened — see docs/PERSONA-EVAL.md.
+    // never happened.
     for (const probingDepth of VALUES) {
       const prompt = generatePersonaPrompt({ ...BASE, probingDepth });
       expect(prompt, `probingDepth ${probingDepth}`).toContain(

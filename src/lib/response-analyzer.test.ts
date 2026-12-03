@@ -64,11 +64,11 @@ describe("sanitizeNotes", () => {
  * The claim is that nobody scores better by choosing a kinder interviewer:
  * `analyzeResponse` has no persona parameter, so it cannot know which one
  * asked. A signature is evidence only until someone adds an argument, and
- * `REQUIREMENTS.md` N2 cited exactly that signature. This makes the invariant
+ * The requirements cited exactly that signature. This makes the invariant
  * executable — it fails the moment persona text reaches the analyzer, by any
  * route, including a persona-flavoured question being passed through.
  *
- * `docs/PERSONA-EVAL.md` reports the other half: the persona does change the
+ * The persona evaluation reports the other half: the persona does change the
  * *questions*, which is why the difficulty band is shown next to a score.
  */
 describe("analyzeResponse is persona-blind", () => {
@@ -83,7 +83,9 @@ describe("analyzeResponse is persona-blind", () => {
       return {
         ok: true,
         json: async () => ({
-          choices: [{ message: { content: "{}" } }],
+          // A score is the minimum the analyzer accepts as a verdict; these
+          // tests are about the request, so the reply is the smallest valid one.
+          choices: [{ message: { content: '{"overallScore":70}' } }],
         }),
       } as unknown as Response;
     };
@@ -158,5 +160,50 @@ describe("analyzeResponse is persona-blind", () => {
     for (const body of bodies) {
       expect(JSON.parse(body).prompt_cache_key).toBe("analyzer:technical_swe");
     }
+  });
+});
+
+/**
+ * An answer the model did not judge stays unscored.
+ *
+ * `jsonrepair` accepts plain text without throwing, so a refusal used to parse
+ * as an array, prose as a string, and `{}` as an empty verdict. All of them
+ * then took the neutral defaults and became a real-looking 50/100 that was
+ * saved, averaged, and fed into the next question's steering.
+ */
+describe("analyzeResponse refuses a reply with no score", () => {
+  async function analyzeWithReply(content: string) {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      ({
+        ok: true,
+        json: async () => ({
+          choices: [{ message: { content }, finish_reason: "stop" }],
+        }),
+      }) as unknown as Response) as typeof fetch;
+    try {
+      return await analyzeResponse("I led the migration.", "Tell me about a project.", "test-key", {
+        roundType: "behavioral",
+      });
+    } finally {
+      globalThis.fetch = original;
+    }
+  }
+
+  it.each([
+    ["a refusal in prose", "Sorry, I cannot score that."],
+    ["prose that jsonrepair turns into a string", "not json at all"],
+    ["an empty object", "{}"],
+    ["a score given as a string", '{"overallScore":"72"}'],
+    ["a null score", '{"overallScore":null}'],
+    ["a JSON array", "[1, 2, 3]"],
+  ])("throws on %s instead of inventing 50", async (_label, content) => {
+    await expect(analyzeWithReply(content)).rejects.toThrow(/no numeric overallScore/);
+  });
+
+  it("keeps a real score, and still defaults the fields the model left out", async () => {
+    const result = await analyzeWithReply('{"overallScore":72}');
+    expect(result.overallScore).toBe(72);
+    expect(result.omittedFields?.length).toBeGreaterThan(0);
   });
 });

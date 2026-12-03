@@ -1,0 +1,30 @@
+
+> social-interaction-app@0.1.0 start
+> next start
+
+▲ Next.js 16.3.4
+- Local:         http://localhost:3000
+- Network:       http://192.168.0.10:3000
+✓ Ready in 92ms
+✓ Running next.config.ts took 17ms
+[turn-timing] session=d5bd11e3-74b7-4836-805c-c8fbe9f6f26d round=behavioral blocking=1395ms total=3856ms retrieval=350ms* interviewer_ttft=1045ms* interviewer_total=1985ms coverage=803ms (* = before first token)
+[POST /api/sessions/[id]/activity] ref=f2b8a07a Error: aborted
+    at ignore-listed frames {
+  code: 'ECONNRESET'
+}
+[turn-timing] session=8c61a36d-d09e-4c04-a644-50f9ad5e9c4d round=behavioral blocking=1469ms total=3560ms retrieval=288ms* interviewer_ttft=1181ms* interviewer_total=2219ms coverage=467ms (* = before first token)
+[turn-timing] session=625a3346-3ebb-4135-b5b0-b93a57698aa2 round=behavioral blocking=1453ms total=3810ms retrieval=405ms* interviewer_ttft=1048ms* interviewer_total=2292ms coverage=241ms (* = before first token)
+[turn-timing] session=625a3346-3ebb-4135-b5b0-b93a57698aa2 round=behavioral blocking=1375ms total=3744ms retrieval=331ms* interviewer_ttft=1044ms* interviewer_total=1753ms coverage=556ms (* = before first token)
+[turn-timing] session=625a3346-3ebb-4135-b5b0-b93a57698aa2 round=behavioral blocking=5041ms total=7111ms retrieval=325ms* analysis=3970ms steer_wait=3965ms* interviewer_ttft=751ms* interviewer_total=1766ms coverage=261ms (* = before first token)
+[turn-timing] session=eba34792-915f-4990-80ca-28d67ed71580 round=behavioral blocking=1341ms total=3693ms retrieval=298ms* interviewer_ttft=1043ms* interviewer_total=2222ms coverage=504ms (* = before first token)
+[turn-timing] session=eba34792-915f-4990-80ca-28d67ed71580 round=behavioral blocking=4714ms total=7339ms retrieval=353ms* analysis=3595ms steer_wait=3591ms* interviewer_ttft=770ms* interviewer_total=1570ms coverage=837ms (* = before first token)
+[turn-timing] session=18b7b6c0-7924-4e9e-b4d6-be50090f5605 round=behavioral blocking=1445ms total=3964ms retrieval=249ms* interviewer_ttft=1196ms* interviewer_total=2473ms coverage=632ms (* = before first token)
+[turn-timing] session=18b7b6c0-7924-4e9e-b4d6-be50090f5605 round=behavioral blocking=4754ms total=6818ms retrieval=330ms* analysis=3692ms steer_wait=3683ms* interviewer_ttft=741ms* interviewer_total=1212ms coverage=827ms (* = before first token)
+[turn-timing] session=18b7b6c0-7924-4e9e-b4d6-be50090f5605 round=behavioral blocking=4936ms total=6923ms retrieval=376ms* analysis=3734ms steer_wait=3734ms* interviewer_ttft=826ms* interviewer_total=1563ms coverage=213ms (* = before first token)
+[turn-timing] session=18b7b6c0-7924-4e9e-b4d6-be50090f5605 round=behavioral blocking=4815ms total=8884ms retrieval=260ms* analysis=3788ms steer_wait=3787ms* interviewer_ttft=768ms* interviewer_total=1615ms summary=2219ms coverage=271ms (* = before first token)
+[turn-timing] session=9afdb124-b9f8-4189-bdb2-58fc9ea92a4a round=behavioral blocking=1546ms total=4189ms retrieval=323ms* interviewer_ttft=1223ms* interviewer_total=2331ms coverage=886ms (* = before first token)
+[turn-timing] session=9afdb124-b9f8-4189-bdb2-58fc9ea92a4a round=behavioral blocking=5213ms total=7869ms retrieval=402ms* analysis=4003ms steer_wait=3998ms* interviewer_ttft=813ms* interviewer_total=1768ms coverage=842ms (* = before first token)
+[turn-timing] session=9afdb124-b9f8-4189-bdb2-58fc9ea92a4a round=behavioral blocking=5431ms total=7858ms retrieval=381ms* steer_wait=4001ms* analysis=4017ms interviewer_ttft=1049ms* interviewer_total=1663ms coverage=710ms (* = before first token)
+[turn-timing] session=93fe53d2-5125-4e04-afd8-5df90c4c9cea round=behavioral blocking=1695ms total=3993ms retrieval=430ms* interviewer_ttft=1265ms* interviewer_total=2327ms coverage=626ms (* = before first token)
+[turn-timing] session=93fe53d2-5125-4e04-afd8-5df90c4c9cea round=behavioral blocking=4841ms total=6663ms retrieval=560ms* analysis=3561ms steer_wait=3558ms* interviewer_ttft=723ms* interviewer_total=1292ms coverage=390ms (* = before first token)
+[turn-timing] session=93fe53d2-5125-4e04-afd8-5df90c4c9cea round=behavioral blocking=5340ms total=7078ms retrieval=344ms* steer_wait=4000ms* analysis=4474ms interviewer_ttft=996ms* interviewer_total=1516ms coverage=346ms (* = before first token)

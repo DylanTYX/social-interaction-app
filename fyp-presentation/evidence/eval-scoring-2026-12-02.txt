@@ -1,0 +1,53 @@
+
+> social-interaction-app@0.1.0 eval
+> DOTENV_CONFIG_PATH=.env.local tsx -r dotenv/config src/eval/run-eval.ts --runs=5
+
+Scoring 18 fixtures x 5 runs = 90 analyzer calls on gpt-6-luna
+
+PASS  beh-strong-conflict    expected strong    got  87.6 (sd 1.1) [86, 89, 88, 87, 88]
+PASS  beh-weak-conflict      expected weak      got  35.0 (sd 0.0) [35, 35, 35, 35, 35]
+PASS  beh-mediocre-conflict  expected mediocre  got  55.0 (sd 1.2) [54, 55, 55, 57, 54]
+PASS  beh-strong-failure     expected strong    got  88.0 (sd 0.0) [88, 88, 88, 88, 88]
+PASS  beh-weak-failure       expected weak      got  30.0 (sd 0.0) [30, 30, 30, 30, 30]
+PASS  tech-strong-code       expected strong    got  93.4 (sd 1.3) [91, 94, 94, 94, 94]
+FAIL  tech-weak-code         expected weak      got  49.6 (sd 2.2) [52, 48, 52, 48, 48]
+FAIL  tech-mediocre-code     expected mediocre  got  76.2 (sd 1.1) [75, 76, 76, 76, 78]
+PASS  design-strong          expected strong    got  68.8 (sd 0.8) [69, 69, 70, 68, 68]
+PASS  design-weak            expected weak      got  32.4 (sd 1.7) [32, 34, 34, 32, 30]
+PASS  design-mediocre        expected mediocre  got  45.8 (sd 3.0) [48, 48, 48, 42, 43]
+PASS  screen-strong          expected strong    got  82.0 (sd 0.0) [82, 82, 82, 82, 82]
+FAIL  screen-weak            expected weak      got  48.0 (sd 0.0) [48, 48, 48, 48, 48]
+PASS  cs-fundamentals-strong expected strong    got  82.8 (sd 3.9) [76, 84, 86, 84, 84]
+PASS  cs-fundamentals-weak   expected weak      got  38.8 (sd 0.4) [39, 39, 39, 39, 38]
+PASS  hr-strong              expected strong    got  88.6 (sd 1.3) [88, 91, 88, 88, 88]
+PASS  hr-mediocre            expected mediocre  got  69.2 (sd 1.1) [70, 70, 70, 68, 68]
+FAIL  hr-weak                expected weak      got  51.4 (sd 1.3) [52, 52, 49, 52, 52]
+
+--- summary ---
+Separation         43.7 points  (strong 84.5 vs weak 40.7)
+Band accuracy      77.8%
+Mean std dev       1.15 points
+Worst std dev      3.90 points
+Field completeness 100.0%
+Misses             20 scored too high, 0 too low
+
+Band accuracy by round type
+  technical_swe    #######.............  33%  (15 runs)
+  screening        ##########..........  50%  (10 runs)
+  hr               #############.......  67%  (15 runs)
+  behavioral       #################### 100%  (25 runs)
+  system_design    #################### 100%  (15 runs)
+  cs_fundamentals  #################### 100%  (10 runs)
+
+Observed range per band
+  weak      expected   0-45   observed  30-52   (spread 22)
+  mediocre  expected  40-72   observed  42-78   (spread 36)
+  strong    expected  68-100  observed  68-94   (spread 26)
+
+Against a keyword-heuristic baseline (no API calls)
+  separation      analyzer 43.7  vs baseline 11.7  (3.7x)
+  band accuracy   analyzer 77.8%  vs baseline 55.6%
+
+Avg prompt tokens  801 per analyzer call
+Total tokens       72115 in / 40154 out
+Cost of this run   $0.0273

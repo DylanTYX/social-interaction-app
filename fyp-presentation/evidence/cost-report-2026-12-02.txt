@@ -1,0 +1,34 @@
+
+> social-interaction-app@0.1.0 cost-report
+> DOTENV_CONFIG_PATH=.env.local tsx -r dotenv/config src/eval/run-cost-report.ts
+
+
+278 calls across 10 sessions
+Prices checked 2026-10-20 — re-check before quoting.
+
+call site       calls   avg in  avg cached  avg out       cost   cache
+------------------------------------------------------------------------
+interviewer      131    2084        1062       68    $0.0526     51%
+analyzer          23    1133         351      369  $0.007966     31%
+coach              9     571           0      421  $0.006279      0%
+summary           14     318           0      145  $0.001863      0%
+embedding        101     139           0        0  $0.000281      0%
+
+--- totals ---
+Tokens             322650 in / 23154 out
+Cached             147123 (45.6% of input)
+Cost               $0.0689
+  per session      $0.006894
+  per turn         $0.000526  (131 interviewer calls)
+
+--- what caching saved ---
+Billed             $0.0689
+Without caching    $0.0992
+Saved              $0.0302
+
+--- by model ---
+  gpt-4o-mini                   45 calls  $0.0102
+  text-embedding-3-small       101 calls  $0.000281
+  gpt-5-mini                   114 calls  $0.0489
+  gpt-5.6-luna                  12 calls  $0.007317
+  gpt-6-luna                     6 calls  $0.002199

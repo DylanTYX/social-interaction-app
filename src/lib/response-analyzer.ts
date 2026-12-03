@@ -17,15 +17,15 @@ import {
   detectBehavioralSignals,
   type LanguageSignals,
 } from "@/lib/text-metrics";
+import { ANALYZER_MODEL } from "@/lib/models";
 import { isTechnicalRound } from "@/lib/round-types";
 
 /**
  * Scoring should be near-deterministic so the same answer doesn't swing
- * between, say, 68 and 81 across runs. We also default to the cheaper model
- * because the analyzer runs on every substantive turn; both are overridable
- * via env so quality/cost can be tuned without a code change.
+ * between, say, 68 and 81 across runs. The model is the cheaper one because
+ * the analyzer runs on every substantive turn (why that one: models.ts); the
+ * temperature applies on every generation that accepts one.
  */
-const ANALYZER_MODEL = process.env.ANALYZER_MODEL ?? "gpt-4o-mini";
 const ANALYZER_TEMPERATURE = 0.1;
 const ANALYZER_MAX_TOKENS = 900;
 /** Second attempt when the first is cut off. See the retry in `analyzeResponse`. */
@@ -308,8 +308,8 @@ Include at least one genuine strength when present. Keep strengths and gaps bala
    * scaffold is the cached prefix keyed by round type. Uniform for every
    * persona — this is marking, and marking is persona-blind.
    *
-   * The instruction encodes the evidence-not-claims rule from
-   * docs/INTERVIEWER.md: diffuse wording is a cap only while unevidenced, and
+   * The instruction encodes the evidence-not-claims rule:
+   * diffuse wording is a cap only while unevidenced, and
    * ownership verbs alone are claims, not evidence.
    */
   const signalBlock = (() => {
@@ -538,6 +538,34 @@ export async function analyzeResponse(
       );
     }
 
+    /**
+     * Parsing is not enough: there must be a score to keep.
+     *
+     * `jsonrepair` accepts plain text without throwing. A refusal such as
+     * "Sorry, I cannot score that." becomes an array, other prose becomes a
+     * string, and `{}` parses as it is. Each of those used to fall through to
+     * the neutral defaults below, which made it a real-looking 50/100. That
+     * score was saved, counted in the session average, and put into the
+     * interviewer's next prompt as "their last answer scored 50/100".
+     *
+     * An answer the model did not judge is unscored, exactly as when the call
+     * fails outright: the route already saves the turn without an analysis
+     * and streams the reply unsteered. The other fields keep their neutral
+     * defaults, because a verdict with a score and a missing note is still a
+     * verdict.
+     */
+    if (
+      typeof analysisData !== "object" ||
+      analysisData === null ||
+      Array.isArray(analysisData) ||
+      typeof analysisData.overallScore !== "number" ||
+      !Number.isFinite(analysisData.overallScore)
+    ) {
+      throw new Error(
+        `Analyzer response has no numeric overallScore (${rawAnalysis.length} chars); treating the answer as unscored.`,
+      );
+    }
+
     // Six fields are no longer asked of the model — they are counts, and the
     // model was neither cheap nor reliable at counting. Merged in here so the
     // shape callers consume is unchanged. See `text-metrics.ts`.
@@ -554,15 +582,10 @@ export async function analyzeResponse(
     ).map(([parent, leaf]) => `${parent}.${leaf}`);
 
     return {
-      // Neutral rather than raw. A model that omits `overallScore` used to
-      // reach `buildSteeringBlock`, which interpolates it into the interviewer's
-      // next prompt — producing the literal sentence "The candidate's last
-      // answer scored NaN/100".
-      overallScore:
-        typeof analysisData.overallScore === "number" &&
-        Number.isFinite(analysisData.overallScore)
-          ? analysisData.overallScore
-          : 50,
+      // Checked above: a reply without a finite numeric score never gets here.
+      // It used to be defaulted to 50 at this point, which is how an unjudged
+      // answer became a real-looking score.
+      overallScore: analysisData.overallScore,
       roundType,
       // `starAnalysis` was the one judged object passed straight through while
       // its three siblings below were defaulted. That asymmetry was load-

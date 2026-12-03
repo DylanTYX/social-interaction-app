@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alex Tan - Resume</title>
+<style>
+  @page { size: A4; margin: 14mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; color: #111; font-size: 10.2pt; line-height: 1.38; margin: 0; }
+  h1 { font-size: 20pt; margin: 0 0 2px; letter-spacing: 0.2px; }
+  .contact { color: #333; font-size: 9.6pt; margin-bottom: 10px; }
+  h2 { font-size: 10.5pt; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid #222; padding-bottom: 2px; margin: 12px 0 6px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .row .left { font-weight: bold; }
+  .row .right { color: #333; font-size: 9.6pt; white-space: nowrap; }
+  .sub { font-style: italic; color: #222; margin-bottom: 2px; }
+  ul { margin: 2px 0 8px 16px; padding: 0; }
+  li { margin: 1px 0; }
+  .skills div { margin: 2px 0; }
+  .skills b { display: inline-block; min-width: 92px; }
+</style>
+</head>
+<body>
+  <h1>Alex Tan</h1>
+  <div class="contact">Singapore &nbsp;·&nbsp; alex.tan@example.com &nbsp;·&nbsp; Available from July 2027</div>
+
+  <h2>Education</h2>
+  <div class="row"><span class="left">Nanyang Technological University, Computer Science (Honours)</span><span class="right">Aug 2023 – May 2027 (expected)</span></div>
+  <div class="sub">Final year. Relevant courses: Data Structures and Algorithms, Database Systems, Operating Systems, Computer Networks, Software Engineering, Distributed Systems</div>
+
+  <h2>Experience</h2>
+  <div class="row"><span class="left">Software Engineering Intern, Fernhill Payments</span><span class="right">May 2026 – Aug 2026</span></div>
+  <div class="sub">Seed-stage payments startup, 12 engineers. Backend team, TypeScript and PostgreSQL.</div>
+  <ul>
+    <li>Owned the card payment retry service. Traced duplicate and failed retries to a missing idempotency key and a fixed retry interval; added idempotency keys and exponential backoff with jitter, cutting failed retries from about 4% to under 1% of attempts.</li>
+    <li>Split a 2,000-line refactor of the refunds module into four reviewable pull requests behind a feature flag; median review time fell from two days to half a day, with no rollback.</li>
+    <li>Fixed a flaky integration suite that failed about 1 in 5 CI builds by isolating a shared clock and randomising test ports; documented the fix for the team.</li>
+    <li>Joined the on-call shadow rota for four weeks and wrote two incident follow-up notes.</li>
+  </ul>
+
+  <div class="row"><span class="left">Teaching Assistant, Data Structures and Algorithms</span><span class="right">Jan 2026 – Apr 2026</span></div>
+  <ul>
+    <li>Ran a weekly lab for 24 first-year students; wrote practice problems on trees and graph search.</li>
+  </ul>
+
+  <h2>Projects</h2>
+  <div class="row"><span class="left">Volunteer Shift Scheduler (capstone)</span><span class="right">Aug 2025 – Apr 2026</span></div>
+  <ul>
+    <li>Web app for a community food-distribution group to publish shifts and swap them; used weekly by about 60 volunteers.</li>
+    <li>Built the swap-approval flow and a PostgreSQL schema with constraints that prevent double-booking. Next.js, TypeScript, Docker.</li>
+  </ul>
+
+  <div class="row"><span class="left">Campus Hackathon, 2nd place of 14 teams</span><span class="right">Mar 2025</span></div>
+  <ul>
+    <li>Built a bus-arrival notifier in 24 hours with two teammates; I wrote the polling backend and the alert scheduler in Python.</li>
+  </ul>
+
+  <h2>Skills</h2>
+  <div class="skills">
+    <div><b>Languages</b> Python, TypeScript, Java, SQL</div>
+    <div><b>Backend</b> Node.js, PostgreSQL, REST APIs, message queues (basic)</div>
+    <div><b>Tools</b> Docker, Git, GitHub Actions (CI/CD), Linux</div>
+  </div>
+</body>
+</html>

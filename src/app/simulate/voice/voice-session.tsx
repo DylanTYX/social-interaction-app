@@ -1,7 +1,7 @@
 "use client";
 
 import type { DeliveryMetrics } from "@/lib/speech-metrics";
-import { paceToRatePercent } from "@/lib/speech-voices";
+import { paceToRatePercent, voiceStyleFor } from "@/lib/speech-voices";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -64,15 +64,21 @@ import {
   useInterviewSessionBootstrap,
 } from "@/hooks/use-interview-session-bootstrap";
 import {
-  extractSpeakableSentences,
+  extractSpeakableOutsideCode,
   getSpeechService,
   STOP_LISTENING_TIMEOUT_MS,
 } from "@/lib/speech-service";
 import { resolveVoiceForPersona } from "@/lib/persona-voice";
 import { useSpeechAnswer } from "@/hooks/use-speech-answer";
 import { CodeInput } from "@/components/chat/code-input";
+import { ProblemCard } from "@/components/chat/problem-card";
+import { latestProblemStatement } from "@/lib/problem-statement";
 import { ChoiceChip } from "@/components/ui/choice-chip";
-import { DEFAULT_CODE_LANGUAGE, type CodeLanguage } from "@/lib/code-answer";
+import {
+  CODE_ANSWER_TIME_LIMIT_SECONDS,
+  DEFAULT_CODE_LANGUAGE,
+  type CodeLanguage,
+} from "@/lib/code-answer";
 import { ROUND_TYPE_SPECS, supportsCodeEditor } from "@/lib/round-types";
 import { readJson, apiErrorFrom } from "@/lib/api/fetch-json";
 import { consumeChatStream } from "@/lib/chat-stream";
@@ -192,6 +198,13 @@ function VoiceSimulateInner() {
   });
 
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
+  // The problem the interviewer last set, pinned above the editor while code
+  // is being written — by then the message that set it has usually scrolled
+  // away under the follow-ups.
+  const currentProblem = useMemo(
+    () => latestProblemStatement(messages),
+    [messages],
+  );
   const [error, setError] = useState<string | null>(null);
   /**
    * Set while the opening greeting is being fetched again after a failure.
@@ -294,8 +307,6 @@ function VoiceSimulateInner() {
    * way to practise at all; and when playback fails the app tells them the
    * question is on screen, which has to be true. So it is a switch, and a
    * failure flips it on. The whole transcript is in the report afterwards.
-   *
-   * See docs/DESIGN-DECISIONS.md §16.
    */
   const [transcriptShown, setTranscriptShown] = useState(false);
   /**
@@ -594,9 +605,13 @@ function VoiceSimulateInner() {
 
     const speechService = speechServiceRef.current;
     // `flush: true` because the whole message is already in hand — there is no
-    // partial tail to carry, unlike the streaming path.
-    const { sentences } = extractSpeakableSentences(message, { flush: true });
-    const utterances = sentences.length > 0 ? sentences : [message.trim()];
+    // partial tail to carry, unlike the streaming path. Fenced code is left
+    // out: it is on screen, and read aloud it is brackets and commas.
+    const { sentences: utterances } = extractSpeakableOutsideCode(message, {
+      flush: true,
+    });
+    // A message that is nothing but a written problem has nothing to say.
+    if (utterances.length === 0) return true;
 
     playbackFailedRef.current = false;
     setAudioIssue(null);
@@ -609,6 +624,9 @@ function VoiceSimulateInner() {
         utterances.map((sentence) =>
           speechService.speakQueued(sentence, resolvedVoiceUri, {
             ratePercent: paceToRatePercent(activePersonaConfig.pace),
+            style:
+              voiceStyleFor(resolvedVoiceUri, activePersonaConfig.warmth) ??
+              undefined,
           }),
         ),
       );
@@ -1045,6 +1063,10 @@ function VoiceSimulateInner() {
       const ttsEnabled = Boolean(voiceConfigRef.current?.ttsEnabled);
       const prosody = {
         ratePercent: paceToRatePercent(activePersonaConfig.pace),
+        // Fixed per persona, so the greeting and every reply share one tone.
+        style:
+          voiceStyleFor(resolvedVoiceUri, activePersonaConfig.warmth) ??
+          undefined,
       };
       // Cleared per turn; the onPlaybackError bridge and the per-sentence
       // synthesis .catch below both set it, so by the time playback drains
@@ -1062,7 +1084,7 @@ function VoiceSimulateInner() {
 
       const enqueueSentences = (flush: boolean) => {
         if (!ttsEnabled) return;
-        const { sentences, rest } = extractSpeakableSentences(ttsBuffer, {
+        const { sentences, rest } = extractSpeakableOutsideCode(ttsBuffer, {
           flush,
           /**
            * Nothing is held back before the first word is out.
@@ -1666,15 +1688,23 @@ function VoiceSimulateInner() {
             )}
 
             {isWritingCode ? (
-              <CodeInput
-                key={`code-${messages.length}`}
-                language={codeLanguage}
-                onLanguageChange={setCodeLanguage}
-                onSend={(answer) => void handleSendCode(answer)}
-                disabled={isSending || turn.stage === "report"}
-                timeLimitSeconds={RESPONSE_TIME_LIMIT_SECONDS}
-                timeoutFallbackMessage={NO_RESPONSE_MESSAGE}
-              />
+              <div className="space-y-3">
+                {currentProblem && (
+                  <ProblemCard
+                    problem={currentProblem}
+                    className="max-h-48 overflow-y-auto"
+                  />
+                )}
+                <CodeInput
+                  key={`code-${messages.length}`}
+                  language={codeLanguage}
+                  onLanguageChange={setCodeLanguage}
+                  onSend={(answer) => void handleSendCode(answer)}
+                  disabled={isSending || turn.stage === "report"}
+                  timeLimitSeconds={CODE_ANSWER_TIME_LIMIT_SECONDS}
+                  timeoutFallbackMessage={NO_RESPONSE_MESSAGE}
+                />
+              </div>
             ) : (
               <VoiceInput
                 isRecording={speech.isRecording}

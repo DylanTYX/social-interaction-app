@@ -18,8 +18,11 @@ In [Supabase Dashboard](https://supabase.com/dashboard) → your project → **S
 1. `supabase/migrations/0001_schema.sql` — tables, constraints, indexes, triggers
 2. `supabase/migrations/0002_security.sql` — row-level security and table privileges
 3. `supabase/migrations/0003_functions.sql` — the functions the app calls
+4. `supabase/migrations/0004_usage_rows_read_only.sql` — stops a signed-in user editing or deleting their own usage rows
 
-That is the whole database, and all three are needed. Without `0003` the app
+That is the whole database. The first three are needed for the app to run; the
+fourth is a security tightening the app does not depend on, so it can be applied
+before or after a deploy. Without `0003` the app
 deploys cleanly, then fails the moment anyone sends a message: every interview
 turn goes through `append_interview_turn`. Each file is safe to run twice.
 
@@ -95,7 +98,11 @@ Add these for **Production** (and **Preview** if family will test preview URLs):
 
 Optional model overrides (leave unset unless you want to change models):
 
-- `INTERVIEWER_MODEL`, `INTERVIEWER_OPENING_MODEL`, `ANALYZER_MODEL`, `COACH_MODEL`
+- `INTERVIEWER_MODEL`, `COACH_MODEL`, `ANALYZER_MODEL`, `SUMMARY_MODEL`,
+  `JD_CLEAN_MODEL` — the defaults (`gpt-5.6-luna` for the interviewer and coach,
+  `gpt-6-luna` for the rest) and the retirement dates of the models they
+  replaced are in `src/lib/models.ts`. Run `npm run eval:models` after changing
+  one; it needs `OPENAI_API_KEY` and costs about a tenth of a cent.
 
 **Tip:** Copy values from your local `.env.local` — never commit that file.
 
@@ -163,7 +170,7 @@ If step 3–4 fail: almost always **Supabase redirect URLs** or missing env vars
 
 ## Cost reminder (Hobby)
 
-| Service       | Typical UAT cost                                        |
+| Service       | Typical cost                                            |
 | ------------- | ------------------------------------------------------- |
 | Vercel Hobby  | $0                                                      |
 | Supabase Free | $0 within limits                                        |
@@ -195,4 +202,3 @@ CLI is optional; the GitHub dashboard flow above is enough.
 - [ ] Production deploy green
 - [ ] Supabase Site URL + Redirect URLs updated
 - [ ] Smoke test: register → dashboard → one text interview → report
-- [ ] UAT handout updated with live URL (`docs/UAT-tester-handout.md`)

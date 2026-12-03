@@ -75,7 +75,7 @@ describe("two personas produce different instructions", () => {
     expect(a).toContain("high expectations");
     expect(b).not.toContain("high expectations");
     expect(a).toContain("Pushback: high");
-    expect(b).toContain("Pushback: light");
+    expect(b).toContain("Pushback: minimal");
   });
 });
 
@@ -122,8 +122,8 @@ describe("the dial thresholds", () => {
       )?.[1],
     );
     expect(new Set(budgets).size).toBe(10);
-    expect(budgets[0]).toBe("57");
-    expect(budgets[9]).toBe("30");
+    expect(budgets[0]).toBe("61");
+    expect(budgets[9]).toBe("16");
   });
 
   it("scales how many claims pushback contests", () => {

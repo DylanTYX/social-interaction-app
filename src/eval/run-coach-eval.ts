@@ -1,5 +1,5 @@
 /**
- * Coaching quality harness. Full method and limitations: `docs/COACHING.md`.
+ * Coaching quality harness.
  *
  *   npm run eval:coach                    # deterministic only, free, offline
  *   npm run eval:coach -- --live          # + coach and analyzer calls
@@ -20,7 +20,7 @@
  *
  * **The judge is not independent.** It scores against the same rubric string
  * the coach is instructed with, and shares the leniency toward fluent-but-wrong
- * answers that `docs/EVALUATION.md` records. That is why the word-count and
+ * answers that the scoring evaluation found. That is why the word-count and
  * correlation rows sit in the headline: read uplift beside them, never alone.
  *
  * `--live` costs money and needs OPENAI_API_KEY. The `UsageCollector` is
@@ -30,10 +30,10 @@
 
 import {
   buildCoachSystemPrompt,
-  COACH_MODEL,
   requestCoaching,
   type CoachCallResult,
 } from "@/lib/coach-prompt";
+import { COACH_MODEL, JUDGE_MODEL, judgeWarning } from "@/lib/models";
 import { analyzeResponse } from "@/lib/response-analyzer";
 import { scoreAnswerHeuristically } from "@/lib/answer-heuristics";
 import {
@@ -63,7 +63,6 @@ import {
 import { isTechnicalRound, rubricCriteria } from "@/lib/round-types";
 
 const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const JUDGE_MODEL = process.env.JUDGE_MODEL ?? "gpt-4o-mini";
 
 // ---------------------------------------------------------------------------
 // Deterministic layer — no API calls, byte-identical on every run
@@ -329,7 +328,10 @@ const FABRICATION_JUDGE = [
   "Rephrasing, tightening and restructuring are NOT unsupported claims.",
   "Naming something the candidate should have measured is NOT an unsupported claim,",
   "as long as no value is asserted for it.",
-  'Return ONLY {"unsupportedClaims": string[], "count": number}.',
+  // The literal word "JSON" is required: these requests set response_format
+  // json_object, which OpenAI rejects with a 400 unless some message asks for
+  // JSON in so many words. Without it every fixture failed at the judge.
+  'Reply with JSON only: {"unsupportedClaims": string[], "count": number}.',
 ].join("\n");
 
 const TIP_MATCH_JUDGE = [
@@ -337,14 +339,14 @@ const TIP_MATCH_JUDGE = [
   "For each set independently, count how many of the listed gaps that set addresses.",
   "A gap is addressed if a tip would plausibly lead the candidate to fix it.",
   "Judge the sets independently. They come from different sources and either may be better.",
-  'Return ONLY {"aCovered": number, "bCovered": number, "totalGaps": number}.',
+  'Reply with JSON only: {"aCovered": number, "bCovered": number, "totalGaps": number}.',
 ].join("\n");
 
 const RUBRIC_RECOVERY_JUDGE = [
   "You are given coaching feedback on an interview answer.",
   "Decide which ONE kind of interview round the coaching was written for.",
-  "Options: screening, behavioral, hr, technical_swe, system_design, case.",
-  'Return ONLY {"roundType": string, "confidence": number}.',
+  "Options: screening, behavioral, hr, technical_swe, system_design, cs_fundamentals.",
+  'Reply with JSON only: {"roundType": string, "confidence": number}.',
 ].join("\n");
 
 interface FixtureOutcome {
@@ -766,6 +768,10 @@ async function liveReport(
   );
 
   if (errors.length) {
+    // A run with failed calls measured fewer samples than it claims, so it must
+    // not exit 0: on 20 Oct 2026 a run whose credit ran out mid-way printed
+    // "n/a" for every figure and still reported success.
+    process.exitCode = 1;
     console.log(`\n  ${errors.length} errors:`);
     for (const error of errors.slice(0, 5)) console.log(`    ${error}`);
   }
@@ -810,6 +816,8 @@ async function main() {
     process.exitCode = 1;
     return;
   }
+  const warning = judgeWarning(COACH_MODEL, "coach");
+  if (warning) console.warn(warning);
 
   const all: AnyFixture[] = [...FIXTURES, ...COACH_FIXTURES];
   const fixtures = only
