@@ -13,15 +13,47 @@ would make this a question bank with a report.
 **Trade-off.** Every turn has an extra model call on its critical path. A
 four-second deadline limits the wait.
 
+### Levels with descriptions, averaged by code
+
+**Decision.** The model gives each criterion a level from 1 to 5 against a written
+description. Code averages them. Scores are shown out of 5.
+**Why.** In the scoring evaluation the model was too generous when it chose a
+total from 0 to 100, most of all on code. A description says what each level
+means, and a formula treats every answer the same way.
+**Trade-off.** An average hides which part was weak, so the parts are always shown
+with it. The new marks have not been measured with live models yet.
+
 ### Code picks the move, the model writes the sentence
 
-**Decision.** A deterministic engine chooses the strategy. The model only words
-it.
+**Decision.** Deterministic code chooses the next move. The model only words it.
 **Why.** Rules can be tested, repeated and explained in the report. A model
 asked to do both would drift.
-**Trade-off.** The engine handles only the cases it was written for.
+**Trade-off.** The code handles only the cases it was written for.
 
-### The steering note goes last
+### A topic has a limit
+
+**Decision.** Follow-ups on one topic stop at one, two or three, set by a dial.
+**Why.** Left alone, the interviewer could stay on one weak story for the whole
+interview.
+**Trade-off.** An unfinished point can be left behind.
+
+### Four dials with three levels
+
+**Decision.** Warmth, challenge, follow-ups and surprises, each low, medium or
+high.
+**Why.** The first six dials overlapped, one had no useful effect, and nobody
+could tell a 6 from a 7. Each level now has a sentence that says what you will
+notice.
+**Trade-off.** Less fine control.
+
+### The app decides when the interview ends
+
+**Decision.** The interview has a set number of questions, and follow-ups count.
+**Why.** You can see how much is left, and it always ends with a goodbye and a
+report.
+**Trade-off.** It can end on a topic that has just opened.
+
+### The private note goes last
 
 **Decision.** The instruction for this turn is the final message in the prompt.
 **Why.** Earlier in the prompt, the model tended to continue the conversation
@@ -33,9 +65,8 @@ and ignore it.
 **Decision.** The scorer receives no persona information.
 **Why.** Otherwise a warm interviewer could raise the score, and it would
 measure the interviewer and not the candidate.
-**Trade-off.** Strict interviewers still ask harder questions, so scores from
-different interviewers are not equal. The report shows how demanding the
-interviewer was.
+**Trade-off.** Demanding interviewers still ask harder questions, so scores from
+different interviewers are not equal. Progress says so when they change.
 
 ### Countable things are counted in code
 
@@ -71,13 +102,44 @@ answers. Delivery can also sway how listeners judge content, so the two are kept
 apart.
 **Trade-off.** Someone who pauses for longer than 4 seconds is cut off.
 
-### The question is spoken, not shown
+### The question is spoken and shown
 
-**Decision.** Voice mode hides the interviewer's words by default.
-**Why.** Real interviews have no subtitles, and reading while listening to the
-same words adds load.
-**Trade-off.** Some people need the text, so one button shows it, and it appears
-by itself if audio fails. Coding problems are always shown.
+**Decision.** Voice mode shows the interviewer's words, and one button hides them.
+**Why.** Some people need the text, and a beginner who misses a question has
+nothing to go on. It is also there when audio fails.
+**Trade-off.** Real interviews have no subtitles, and reading while listening to
+the same words adds load.
+
+## Setup and feedback
+
+### Setup asks three questions
+
+**Decision.** Role, type and level. The level fills in the interviewer, the length
+and the tips.
+**Why.** The first version had four steps and many fields, most of which a
+beginner could not answer.
+**Trade-off.** An advanced user opens a dialog to reach the dials.
+
+### Tips only when they are wanted
+
+**Decision.** A tip follows each answer at the Guided level, and is off at the
+others. The confidence and relevance meters beside the chat were removed.
+**Why.** Quick feedback suits beginners and gets in the way of others. The meters
+drew attention away from the answer.
+**Trade-off.** At the higher levels nothing is said until the end.
+
+### You rate yourself first
+
+**Decision.** The finish screen asks how it went before showing the score. The
+rating stays in the browser.
+**Why.** It is a moment to reflect, and the report can compare the two.
+**Trade-off.** One extra tap, which can be skipped.
+
+### No average across types
+
+**Decision.** Scores are averaged within one type of interview only.
+**Why.** A coding score and a screening score are marked on different things.
+**Trade-off.** There is no single number for "how am I doing".
 
 ## Rounds and loops
 
@@ -96,7 +158,7 @@ only to rounds of the same family, at most four from each round.
 a coding question, and it would be paid for on every turn.
 **Trade-off.** A similar question could still appear across families.
 
-### Competency coverage restarts each round
+### Topics covered restart each round
 
 **Decision.** Coverage is not merged between rounds.
 **Why.** Merging would mark everything as covered early and switch off the
@@ -182,6 +244,9 @@ server is a security risk.
 **Trade-off.** Results are read from files, not in the app.
 
 ## Sources
+
+Research on marking, dials and feedback is in
+[Evidence](../research/evidence.md).
 
 The papers were cited without access to the originals. Check them before quoting.
 

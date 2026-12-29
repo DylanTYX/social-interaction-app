@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { paceToRatePercent } from "@/modules/speech/domain/speech-voices";
-
 import {
   appendUniqueTranscript,
   extractSpeakableOutsideCode,
@@ -219,18 +217,5 @@ describe("appendUniqueTranscript", () => {
     expect(appendUniqueTranscript("", "hello")).toBe("hello");
     expect(appendUniqueTranscript("hello", "")).toBe("hello");
     expect(appendUniqueTranscript("hello", "   ")).toBe("hello");
-  });
-});
-
-describe("paceToRatePercent", () => {
-  it("maps the persona pace dial onto an SSML rate delta", () => {
-    expect(paceToRatePercent(5)).toBe(0);
-    expect(paceToRatePercent(1)).toBe(-20);
-    expect(paceToRatePercent(10)).toBe(25);
-  });
-
-  it("falls back to neutral for a missing or non-finite dial", () => {
-    expect(paceToRatePercent(undefined)).toBe(0);
-    expect(paceToRatePercent(Number.NaN)).toBe(0);
   });
 });

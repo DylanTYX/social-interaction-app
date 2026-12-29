@@ -3,9 +3,11 @@ import {
   DEFAULT_VOICE_URI,
   resolveKnownVoice,
   type SpeechVoiceOption,
+  warmVoiceStyle,
 } from "@/modules/speech/domain/speech-voices";
 
-import type { PersonaVoiceGender } from "./persona-engine";
+import type { DialLevel } from "./dials";
+import type { PersonaConfig, PersonaVoiceGender } from "./persona-engine";
 
 type VoiceResolutionSource = "nationality" | "default";
 
@@ -181,6 +183,24 @@ export function resolveVoiceForPersona(input: {
   };
 }
 
+/** Percent faster or slower than the voice's own rate. */
+const SPEAKING_RATES: Record<DialLevel, number> = {
+  low: -15,
+  medium: 0,
+  high: 15,
+};
+
+/** How an interviewer's words are spoken. */
+export function voiceDelivery(
+  { speakingSpeed, warmth }: Pick<PersonaConfig, "speakingSpeed" | "warmth">,
+  voiceUri: string,
+): { ratePercent: number; style: string | undefined } {
+  return {
+    ratePercent: SPEAKING_RATES[speakingSpeed ?? "medium"],
+    style: warmth === "high" ? warmVoiceStyle(voiceUri) : undefined,
+  };
+}
+
 /** One sentence for the setup screen saying what the candidate will hear. */
 export function describeResolvedVoice(
   resolved: ResolvedVoice,
@@ -207,27 +227,4 @@ export function describeResolvedVoice(
     case "no-voice-for-gender":
       return `No ${demonym} accent voice matches the chosen voice — ${who} uses neutral English (${shortLabel}).`;
   }
-}
-
-/** The card-sized version of `describeResolvedVoice`. */
-export function describeVoiceBriefly(
-  resolved: ResolvedVoice,
-  nationality: string | null | undefined,
-  voiceGender: PersonaVoiceGender | undefined,
-): string {
-  const genderLabel =
-    voiceGender === "female"
-      ? "Female"
-      : voiceGender === "male"
-        ? "Male"
-        : null;
-
-  if (resolved.reason === null) {
-    const demonym = nationality?.trim() || "Accented";
-    return genderLabel
-      ? `${demonym} accent · ${genderLabel}`
-      : `${demonym} accent`;
-  }
-
-  return "Neutral English";
 }

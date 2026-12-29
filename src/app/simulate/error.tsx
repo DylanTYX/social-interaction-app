@@ -15,8 +15,8 @@ export default function SimulateError({
       error={error}
       reset={reset}
       title="Something went wrong here"
-      description="Your interview is saved. Every answer is written to the server as you go, and the session link in your address bar picks up where you left off."
-      exit={{ label: "Go to sessions", href: "/dashboard/sessions" }}
+      description="Your interview is saved. Every answer is stored as you go, so you can carry on from where you left off."
+      exit={{ label: "Past interviews", href: "/dashboard/sessions" }}
       className="min-h-dvh bg-muted/50"
     />
   );

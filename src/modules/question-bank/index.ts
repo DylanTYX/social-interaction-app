@@ -60,18 +60,16 @@ export function getCategoryMeta(category: DrillCategory): DrillCategoryMeta {
   return DRILL_CATEGORIES.find((c) => c.id === category) ?? DRILL_CATEGORIES[0];
 }
 
-export function exampleQuestionForRoundType(
+/** The topic to drill after a round of this type. */
+export function drillCategoryForRoundType(
   roundType: InterviewRoundType,
-  seed = 0,
-): string | null {
-  const categories = DRILL_CATEGORIES.filter(
-    (category) => category.roundType === roundType,
-  ).map((category) => category.id);
+): DrillCategory {
+  return (
+    DRILL_CATEGORIES.find((category) => category.roundType === roundType) ??
+    DRILL_CATEGORIES[0]
+  ).id;
+}
 
-  const pool = DRILL_QUESTIONS.filter((question) =>
-    categories.includes(question.category),
-  );
-
-  if (pool.length === 0) return null;
-  return pool[Math.abs(seed) % pool.length].prompt;
+export function isDrillCategory(value: unknown): value is DrillCategory {
+  return DRILL_CATEGORIES.some(({ id }) => id === value);
 }

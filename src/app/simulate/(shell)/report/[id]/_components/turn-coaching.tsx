@@ -17,7 +17,7 @@ import {
 import { readJson } from "@/shared/lib/fetch-json";
 import { toUserMessage } from "@/shared/lib/user-facing-error";
 
-/** Coaching for one answer in the transcript, fetched when first opened. */
+/** Coaching for one answer, fetched when first opened. */
 export function TurnCoaching({
   question,
   answer,
@@ -61,7 +61,7 @@ export function TurnCoaching({
       });
       setResult(await readJson<SuggestedAnswerResult>(response));
     } catch (err) {
-      setError(toUserMessage(err, "Could not generate a stronger answer."));
+      setError(toUserMessage(err, "Could not write a stronger version."));
     } finally {
       setLoading(false);
     }
@@ -74,26 +74,26 @@ export function TurnCoaching({
         setOpen(next);
         if (next && !result && !loading) void load();
       }}
-      className="mt-1.5 w-full max-w-2xl"
+      className="print:hidden"
     >
       <CollapsibleTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-7 text-xs">
+        <Button variant="outline" size="sm">
           <Lightbulb />
-          {open ? "Hide coaching" : "See a stronger answer"}
+          {open ? "Hide the stronger version" : "See a stronger version"}
         </Button>
       </CollapsibleTrigger>
 
-      <CollapsibleContent className="mt-2 space-y-3 border-t border-border pt-3">
+      <CollapsibleContent className="mt-4 space-y-3">
         {loading && (
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2
               className="h-3.5 w-3.5 animate-spin text-primary"
               aria-hidden
             />
-            Coaching this answer…
+            Rewriting your answer…
           </p>
         )}
-        {error && <InlineError className="text-xs">{error}</InlineError>}
+        {error && <InlineError>{error}</InlineError>}
         {result && <CoachingResult result={result} />}
       </CollapsibleContent>
     </Collapsible>

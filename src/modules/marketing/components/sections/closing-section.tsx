@@ -23,10 +23,10 @@ export function ClosingSection() {
             <span className="block">
               Your next interview is a conversation.
             </span>
-            <span className="block">Practice it like one.</span>
+            <span className="block">Practise it like one.</span>
           </SectionTitle>
           <p className="max-w-[46ch] text-base leading-relaxed text-sidebar-foreground">
-            Describe the role, pick a round or build a loop, and start talking.
+            Say what job you want, pick a level, and start talking.
           </p>
           <Button
             size="lg"

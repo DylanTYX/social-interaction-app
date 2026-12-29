@@ -25,13 +25,16 @@ describe("personaConfigEquals", () => {
     expect(personaConfigEquals(aisyah, { ...aisyah })).toBe(true);
     expect(
       personaConfigEquals(
-        { ...aisyah, pace: undefined, questioningStyle: undefined },
-        { ...aisyah, pace: 5, questioningStyle: "conversational" },
+        { ...aisyah, speakingSpeed: undefined },
+        { ...aisyah, speakingSpeed: "medium" },
       ),
     ).toBe(true);
   });
 
-  it("notices a change to years, traits or voice gender", () => {
+  it("notices a change to a dial, years, traits or voice gender", () => {
+    expect(personaConfigEquals(aisyah, { ...aisyah, warmth: "high" })).toBe(
+      false,
+    );
     expect(
       personaConfigEquals(aisyah, {
         ...aisyah,

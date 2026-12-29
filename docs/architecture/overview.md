@@ -42,24 +42,24 @@ The trade-off is that all features deploy together and share one process.
 
 ## Modules
 
-| Module          | Responsibility                                                        |
-| --------------- | --------------------------------------------------------------------- |
-| `rounds`        | The six round types, their rubrics, lengths and loop configuration    |
-| `assessment`    | Scoring answers, text metrics, competencies, report insights          |
-| `speech`        | Recognition, synthesis, silence detection, voices, delivery metrics   |
-| `personas`      | Interviewer profiles, the six dials, prompt text, voice selection     |
-| `sessions`      | Saved interviews: storage, listing, tagging, resuming                 |
-| `documents`     | Job descriptions and resumes: upload, PDF text, chunking, retrieval   |
-| `question-bank` | Drill topics and questions                                            |
-| `interview`     | Setup, the live interview, the decision engine, steering, loop briefs |
-| `coaching`      | Suggested answers, rewrites and tips                                  |
-| `reports`       | Report components for a round and a loop                              |
-| `progress`      | Analytics, goals and practice recommendations                         |
-| `usage`         | Token usage and cost                                                  |
-| `onboarding`    | First-run dialog, dashboard tour and guides                           |
-| `marketing`     | Landing page components                                               |
-| `auth`          | Sign-in form parts, safe error wording, safe redirects                |
-| `shell`         | Sidebar, mobile bar and command palette                               |
+| Module          | Responsibility                                                       |
+| --------------- | -------------------------------------------------------------------- |
+| `rounds`        | The six round types, their rubrics, lengths and loop configuration   |
+| `assessment`    | Criteria, marking answers, text metrics, competencies, score display |
+| `speech`        | Recognition, synthesis, silence detection, voices, delivery metrics  |
+| `personas`      | Interviewer profiles, the four dials, prompt text, voice selection   |
+| `sessions`      | Saved interviews: setup, levels, storage, tagging, resuming          |
+| `documents`     | Job descriptions and resumes: upload, PDF text, chunking, retrieval  |
+| `question-bank` | Drill topics and questions                                           |
+| `interview`     | Setup, the live interview, the next move, private notes, loop briefs |
+| `coaching`      | Suggested answers, rewrites and tips                                 |
+| `reports`       | Report components for a round and a loop                             |
+| `progress`      | Scores over time, goals and what to practise next                    |
+| `usage`         | Token usage and cost                                                 |
+| `onboarding`    | The tour and the guides on the Help page                             |
+| `marketing`     | Landing page components                                              |
+| `auth`          | Sign-in form parts, safe error wording, safe redirects               |
+| `shell`         | Navigation on laptop and phone, and the command palette              |
 
 ### Allowed dependencies
 
@@ -87,6 +87,7 @@ flowchart TD
   reports --> assessment
   reports --> rounds
   progress --> sessions
+  progress --> personas
   progress --> assessment
   progress --> rounds
   progress --> speech
@@ -96,6 +97,7 @@ flowchart TD
   coaching --> speech
   marketing --> assessment
   marketing --> interview
+  marketing --> reports
   marketing --> rounds
   documents --> sessions
   sessions --> personas
@@ -174,20 +176,17 @@ sequenceDiagram
   participant R as /api/chat
   participant D as Postgres
   participant A as Scorer model
-  participant E as Decision engine
+  participant E as Next move (code)
   participant I as Interviewer model
 
   B->>R: answer
-  R->>D: load session, recent messages, last signal
-  par
-    R->>D: retrieve job description chunks
-  and
-    R->>A: score the answer
-  end
-  A-->>R: scores, strengths, gaps
-  R->>E: score + persona + session state
-  E-->>R: strategy, focus, difficulty
-  R->>I: prompt, with the steering note last
+  R->>D: load session, messages, earlier moves
+  R->>D: retrieve job description chunks
+  R->>A: score the answer against them
+  A-->>R: levels, strengths, gaps
+  R->>E: levels + dials + earlier moves
+  E-->>R: the next move
+  R->>I: prompt, with the private note last
   I-->>B: next question, streamed
   R->>D: save messages and score in one transaction
   R->>D: update summary, coverage and usage
@@ -195,27 +194,28 @@ sequenceDiagram
 
 1. **Validate.** The answer must be 10,000 characters or fewer, and the session
    must still be open.
-2. **Load.** The session, a short window of recent messages and the previous
-   turn's signals. Older messages are represented by a rolling summary.
+2. **Load.** The session, its messages and the earlier moves. The app counts the
+   questions answered and works out whether this was the last.
 3. **Retrieve.** A short job description is sent whole. A longer one is searched
    for the four closest chunks. The resume is always sent whole.
-4. **Score.** A small model scores the answer. Trivial replies such as "ready"
-   are skipped.
-5. **Decide.** The decision engine picks a strategy. It is deterministic code.
+4. **Mark.** A small model gives the answer a level on each criterion, and code
+   averages them. A non-answer, such as "ready", is skipped and asked again once.
+5. **Decide.** Deterministic code picks the next move. After the last answer, the
+   interviewer closes instead.
 6. **Generate.** The prompt is ordered stable parts first, so the provider can
-   cache them, and the steering note last, so it is followed.
+   cache them, and the private note last, so it is followed.
 7. **Stream.** The reply is sent as server-sent events: `start`, `delta`, `done`
    or `error`.
 8. **Save.** `append_interview_turn` writes both messages, the score and the
    session progress atomically.
-9. **Finish.** Refresh the summary when due, update competency coverage, and
-   record token usage.
+9. **Finish.** Refresh the summary when due, update the topics covered in a
+   behavioural round, and record token usage.
 
 ### When something is slow or fails
 
 | Step             | Limit | What happens                                                           |
 | ---------------- | ----- | ---------------------------------------------------------------------- |
-| Scoring          | 4 s   | The question goes out unsteered                                        |
+| Scoring          | 4 s   | The question goes out without a chosen move                            |
 | Retrieval        | 3 s   | The turn continues without job description excerpts                    |
 | Late score       | 3 s   | After the reply, wait this long before saving without it               |
 | Malformed scores | -     | Repair the JSON, retry once if cut off, else leave the answer unscored |

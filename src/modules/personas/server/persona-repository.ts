@@ -4,6 +4,7 @@ import {
   type PersonaConfig,
   PRESET_PERSONAS,
 } from "@/modules/personas/domain/persona-engine";
+import { readStoredPersona } from "@/modules/personas/domain/persona-schema";
 
 type PersonaKind = "preset" | "user";
 
@@ -15,7 +16,7 @@ export interface PersonaRecord {
   updatedAt: string;
 }
 
-interface PersonaRow {
+export interface PersonaRow {
   id: string;
   kind: PersonaKind;
   name: string;
@@ -30,7 +31,7 @@ function rowToRecord(row: PersonaRow): PersonaRecord {
     id: row.id,
     kind: row.kind,
     name: row.name,
-    config: row.config,
+    config: readStoredPersona(row.config),
     updatedAt: row.updated_at,
   };
 }
@@ -60,9 +61,9 @@ function isUniqueViolation(error: unknown): boolean {
   );
 }
 
-async function selectPersonas(
+async function selectPersonaRows(
   supabase: SupabaseClient,
-): Promise<PersonaRecord[]> {
+): Promise<PersonaRow[]> {
   const { data, error } = await supabase
     .from("personas")
     .select(PERSONA_COLUMNS)
@@ -70,7 +71,7 @@ async function selectPersonas(
     .limit(200);
 
   if (error) throw error;
-  return (data ?? []).map((row) => rowToRecord(row as PersonaRow));
+  return (data ?? []) as PersonaRow[];
 }
 
 /** Old preset names, mapped to the preset that replaces each. */
@@ -79,130 +80,110 @@ export const RETIRED_PRESETS: Readonly<Record<string, string>> = {
 };
 
 /**
- * The dials and traits presets used to ship with. A stored preset that still
- * matches was never edited, so it can be moved to the current ones.
+ * The 1-10 settings presets shipped with before the dials had levels. A stored
+ * preset that still matches was never edited, so it can take the new levels.
  */
-export const PREVIOUS_PRESET_DIALS: Readonly<
-  Record<
-    string,
-    {
-      dials: readonly [number, number, number, number, number, number];
-      traits?: readonly string[];
-    }
-  >
+export const LEGACY_PRESET_DIALS: Readonly<
+  Record<string, ReadonlyArray<readonly number[]>>
 > = {
   // strictness, warmth, pace, pushback, probingDepth, unpredictability
-  "Sarah Chen": {
-    dials: [8, 6, 8, 8, 8, 6],
-    traits: ["analytical", "ambitious", "impatient with vagueness"],
-  },
-  "Marcus Johnson": {
-    dials: [7, 7, 5, 6, 6, 5],
-    traits: ["strategic thinker", "relationship-focused", "pragmatic"],
-  },
-  "Aisyah Rahman": { dials: [9, 4, 4, 9, 9, 6] },
-  "Priya Sharma": { dials: [7, 8, 4, 5, 7, 4] },
-  "Lars Petersen": { dials: [8, 5, 7, 8, 7, 8] },
-  "Isabella Rodriguez": { dials: [6, 9, 6, 4, 4, 3] },
+  "Sarah Chen": [
+    [8, 6, 8, 8, 8, 6],
+    [5, 5, 2, 5, 9, 2],
+  ],
+  "Marcus Johnson": [
+    [7, 7, 5, 6, 6, 5],
+    [2, 5, 9, 2, 2, 5],
+  ],
+  "Aisyah Rahman": [
+    [9, 4, 4, 9, 9, 6],
+    [9, 2, 5, 9, 9, 5],
+  ],
+  "Priya Sharma": [
+    [7, 8, 4, 5, 7, 4],
+    [9, 9, 5, 5, 5, 2],
+  ],
+  "Lars Petersen": [
+    [8, 5, 7, 8, 7, 8],
+    [5, 2, 9, 9, 2, 9],
+  ],
+  "Isabella Rodriguez": [
+    [6, 9, 6, 4, 4, 3],
+    [2, 9, 2, 2, 5, 2],
+  ],
 };
 
-const DIAL_ORDER = [
+const LEGACY_DIAL_ORDER = [
   "strictness",
   "warmth",
   "pace",
   "pushback",
   "probingDepth",
   "unpredictability",
-] as const;
+];
 
-function sameList(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((value, i) => value === b[i]);
+function isUneditedLegacyPreset({ name, config }: PersonaRow): boolean {
+  const stored = config as unknown as Record<string, unknown>;
+  return (LEGACY_PRESET_DIALS[name] ?? []).some((dials) =>
+    LEGACY_DIAL_ORDER.every((key, i) => stored[key] === dials[i]),
+  );
 }
 
 export interface PresetMaintenance {
-  /** Retired preset rows rewritten as their replacement, keeping the row id. */
-  replace: Array<{ id: string; name: string; config: PersonaConfig }>;
-  /** Unedited preset rows, moved to the current dials. */
-  refreshDials: Array<{ id: string; config: PersonaConfig }>;
-  /** Retired preset rows whose replacement is already in the library. */
+  /** Rows to rewrite; the id is kept because sessions refer to it. */
+  update: Array<{ id: string; name: string; config: PersonaConfig }>;
+  /** Retired presets whose replacement is already in the library. */
   remove: string[];
-  /** Shipped preset rows saved before presets carried a voice gender. */
-  backfillVoice: Array<{ id: string; config: PersonaConfig }>;
 }
 
 export function planPresetMaintenance(
-  existing: readonly PersonaRecord[],
+  existing: readonly PersonaRow[],
 ): PresetMaintenance {
-  const plan: PresetMaintenance = {
-    replace: [],
-    refreshDials: [],
-    remove: [],
-    backfillVoice: [],
-  };
-  const presetNames = new Set(
-    existing.filter((row) => row.kind === "preset").map((row) => row.name),
-  );
+  const plan: PresetMaintenance = { update: [], remove: [] };
+  const presets = existing.filter((row) => row.kind === "preset");
+  const names = new Set(presets.map((row) => row.name));
   const shippedByName = new Map(
     Object.values(PRESET_PERSONAS).map((config) => [config.name, config]),
   );
 
-  for (const row of existing) {
-    if (row.kind !== "preset") continue;
-
-    const replacementKey = RETIRED_PRESETS[row.name];
-    if (replacementKey) {
-      const replacement = PRESET_PERSONAS[replacementKey];
-      if (!replacement) continue;
-      if (presetNames.has(replacement.name)) {
-        plan.remove.push(row.id);
+  for (const row of presets) {
+    const { id, name } = row;
+    const replacement = PRESET_PERSONAS[RETIRED_PRESETS[name] ?? ""];
+    if (replacement) {
+      if (names.has(replacement.name)) {
+        plan.remove.push(id);
       } else {
-        plan.replace.push({
-          id: row.id,
+        plan.update.push({
+          id,
           name: replacement.name,
           config: replacement,
         });
-        presetNames.add(replacement.name);
+        names.add(replacement.name);
       }
       continue;
     }
 
-    const shipped = shippedByName.get(row.name);
-    let config = row.config;
-    let refreshed = false;
-    const previous = PREVIOUS_PRESET_DIALS[row.name];
-    if (
-      shipped &&
-      previous &&
-      DIAL_ORDER.every(
-        (dial, i) => (row.config[dial] ?? 5) === previous.dials[i],
-      )
-    ) {
-      config = {
+    const shipped = shippedByName.get(name);
+    if (!shipped) continue;
+    const unedited = isUneditedLegacyPreset(row);
+    if (!unedited && row.config.voiceGender !== undefined) continue;
+
+    const config = readStoredPersona(row.config);
+    plan.update.push({
+      id,
+      name,
+      config: {
         ...config,
-        strictness: shipped.strictness,
-        warmth: shipped.warmth,
-        pace: shipped.pace,
-        pushback: shipped.pushback,
-        probingDepth: shipped.probingDepth,
-        unpredictability: shipped.unpredictability,
-      };
-      if (
-        previous.traits &&
-        sameList(row.config.personalityTraits, previous.traits)
-      ) {
-        config.personalityTraits = [...shipped.personalityTraits];
-      }
-      refreshed = true;
-    }
-    if (shipped?.voiceGender && config.voiceGender === undefined) {
-      config = { ...config, voiceGender: shipped.voiceGender };
-      // A row that needs both fixes gets one write, with the dial refresh.
-      if (!refreshed) {
-        plan.backfillVoice.push({ id: row.id, config });
-        continue;
-      }
-    }
-    if (refreshed) plan.refreshDials.push({ id: row.id, config });
+        voiceGender: config.voiceGender ?? shipped.voiceGender,
+        ...(unedited && {
+          warmth: shipped.warmth,
+          challenge: shipped.challenge,
+          followUps: shipped.followUps,
+          surprises: shipped.surprises,
+          speakingSpeed: shipped.speakingSpeed,
+        }),
+      },
+    });
   }
 
   return plan;
@@ -210,35 +191,21 @@ export function planPresetMaintenance(
 
 async function maintainPresets(
   supabase: SupabaseClient,
-  existing: PersonaRecord[],
-): Promise<PersonaRecord[]> {
+  existing: PersonaRow[],
+): Promise<PersonaRow[]> {
   const plan = planPresetMaintenance(existing);
-  if (
-    plan.replace.length === 0 &&
-    plan.refreshDials.length === 0 &&
-    plan.remove.length === 0 &&
-    plan.backfillVoice.length === 0
-  ) {
-    return existing;
-  }
+  if (plan.update.length === 0 && plan.remove.length === 0) return existing;
 
   try {
-    for (const row of plan.replace) {
+    for (const { id, name, config } of plan.update) {
       const { error } = await supabase
         .from("personas")
-        .update({ name: row.name, config: row.config })
-        .eq("id", row.id);
+        .update({ name, config })
+        .eq("id", id);
       if (error) throw error;
     }
     for (const id of plan.remove) {
       const { error } = await supabase.from("personas").delete().eq("id", id);
-      if (error) throw error;
-    }
-    for (const row of [...plan.refreshDials, ...plan.backfillVoice]) {
-      const { error } = await supabase
-        .from("personas")
-        .update({ config: row.config })
-        .eq("id", row.id);
       if (error) throw error;
     }
   } catch (error) {
@@ -247,7 +214,7 @@ async function maintainPresets(
     return existing;
   }
 
-  return selectPersonas(supabase);
+  return selectPersonaRows(supabase);
 }
 
 /** The user's persona library, seeded with the presets on first use. */
@@ -255,9 +222,9 @@ export async function listPersonas(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<PersonaRecord[]> {
-  const existing = await selectPersonas(supabase);
+  const existing = await selectPersonaRows(supabase);
   if (existing.length > 0) {
-    return maintainPresets(supabase, existing);
+    return (await maintainPresets(supabase, existing)).map(rowToRecord);
   }
 
   const { error: seedError } = await supabase
@@ -267,7 +234,7 @@ export async function listPersonas(
   if (seedError && !isUniqueViolation(seedError)) throw seedError;
 
   // Re-read even on a conflict, which means another request seeded them.
-  return selectPersonas(supabase);
+  return (await selectPersonaRows(supabase)).map(rowToRecord);
 }
 
 export async function createPersona(
@@ -343,5 +310,5 @@ export async function resetPersonaPresets(
     .not("name", "in", `(${seedRows.map((row) => `"${row.name}"`).join(",")})`);
   if (pruneError) throw pruneError;
 
-  return selectPersonas(supabase);
+  return (await selectPersonaRows(supabase)).map(rowToRecord);
 }

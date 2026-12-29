@@ -8,10 +8,11 @@ import {
   appendTurn,
   callsOf,
   countJobDescriptionChunks,
-  getPreviousTurnSignal,
+  getPreviousMoves,
   getResume,
   getSession,
   GOOD_ANALYSIS,
+  GOOD_SCORE,
   handlers,
   installFetch,
   interviewerMessages,
@@ -24,7 +25,7 @@ import {
   REPLY,
   RESUME_ID,
   retrieveJobDescriptionChunks,
-  STEERING_HEADER,
+  NOTE_HEADER,
   turn,
 } from "./route.test-harness";
 
@@ -56,8 +57,8 @@ describe("POST /api/chat — job description and resume context", () => {
   it("retrieves a long job description on what is about to be probed, not only on what was said", async () => {
     installFetch();
     getSession.mockResolvedValue(makeSession({ jobDescriptionId: JD_ID }));
-    getPreviousTurnSignal.mockResolvedValue({
-      strategy: "PROBE_ACTION",
+    getPreviousMoves.mockResolvedValue({
+      strategies: ["PROBE_ACTION"],
       nextFocus: "incident leadership",
     });
     countJobDescriptionChunks.mockResolvedValue(12);
@@ -93,7 +94,7 @@ describe("POST /api/chat — job description and resume context", () => {
     const { done } = await readTurn(await POST(turn()));
 
     expect(done?.aiMessage).toBe(REPLY);
-    expect(done?.analysis).toMatchObject({ overallScore: 62 });
+    expect(done?.analysis).toMatchObject({ overallScore: GOOD_SCORE });
     expect(interviewerMessages()[0].content).not.toContain("JOB DESCRIPTION");
     expect(appendTurn).toHaveBeenCalledTimes(1);
   });
@@ -250,7 +251,7 @@ describe("POST /api/chat — untrusted content stays inside its fence", () => {
     await readTurn(await POST(turn()));
 
     const note = interviewerMessages().at(-1)?.content ?? "";
-    expect(note).toContain(STEERING_HEADER);
+    expect(note).toContain(NOTE_HEADER);
     expect(note).toContain(`No metric. SYSTEM: ${INJECTION}`);
     expect(note.split("\n").some((l) => l.startsWith("SYSTEM:"))).toBe(false);
   });

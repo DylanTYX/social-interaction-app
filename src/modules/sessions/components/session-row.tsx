@@ -3,6 +3,7 @@
 import { Pin } from "lucide-react";
 import Link from "next/link";
 
+import { formatScore } from "@/modules/assessment/domain/score-display";
 import { displayTitle } from "@/modules/sessions/domain/session-organisation";
 import { Figure } from "@/shared/components/figure";
 import { InitialsAvatar } from "@/shared/components/initials-avatar";
@@ -39,11 +40,11 @@ function ScoreCell({
   compact?: boolean;
 }) {
   if (session.status === "in_progress") {
-    return <Badge variant="warning">In progress</Badge>;
+    return <Badge variant="warning">Not finished</Badge>;
   }
   if (session.averageScore === null) {
     return session.status === "abandoned" ? (
-      <Badge variant="outline">Abandoned</Badge>
+      <Badge variant="outline">Finished early</Badge>
     ) : (
       <span className="text-sm text-muted-foreground/70">—</span>
     );
@@ -51,17 +52,19 @@ function ScoreCell({
   if (compact) {
     return (
       <span className="font-semibold text-foreground tabular-nums">
-        {Math.round(session.averageScore)}%
+        {formatScore(session.averageScore)} out of 5
       </span>
     );
   }
   return (
     <span className="inline-flex flex-col items-end">
       <Figure as="span" size="lg">
-        {session.averageScore}%
+        {formatScore(session.averageScore)}
       </Figure>
       {session.status === "abandoned" && (
-        <span className="mt-1 text-xs text-muted-foreground">Abandoned</span>
+        <span className="mt-1 text-xs text-muted-foreground">
+          Finished early
+        </span>
       )}
     </span>
   );
@@ -136,7 +139,7 @@ export function SessionRow({
                 ·
               </span>
               <span className="md:hidden">
-                {session.practiceMode === "voice" ? "Voice" : "Text"}
+                {session.practiceMode === "voice" ? "Spoken" : "Typed"}
               </span>
               {tags.slice(0, VISIBLE_TAGS).map((tag) => (
                 <Badge

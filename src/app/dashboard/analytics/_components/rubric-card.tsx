@@ -1,6 +1,7 @@
-import { DimensionRadar } from "@/modules/assessment/components/dimension-radar";
+import { CriterionList } from "@/modules/assessment/components/criterion-list";
+import { NotEnoughData } from "@/modules/progress/components/not-enough-data";
 import {
-  type CriterionAverage,
+  type CriterionProgress,
   MIN_ANSWERS_TO_COMPARE,
   MIN_ANSWERS_TO_NAME_WEAKEST,
   type RoundBreakdown,
@@ -8,118 +9,46 @@ import {
 import type { UseRubricBreakdown } from "@/modules/progress/hooks/use-rubric-breakdown";
 import {
   type InterviewRoundType,
-  ROUND_TYPE_LABELS,
+  roundTypeInText,
 } from "@/modules/rounds/domain/interview-rounds";
-import { isTechnicalRound } from "@/modules/rounds/domain/round-types";
 import { ErrorStateCard } from "@/shared/components/error-state-card";
-import { PANEL_LABEL } from "@/shared/components/page-header";
-import { ProgressBar } from "@/shared/components/progress-bar";
 import { SectionCard } from "@/shared/components/section-card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
 
-import { NotEnoughData } from "./not-enough-data";
-
-/** "+1.2", "−0.8" out of 10, or "No change". */
-function formatTenthsChange(change: number): string {
-  if (change === 0) return "No change";
-  return change > 0
-    ? `+${change.toFixed(1)}`
-    : `−${Math.abs(change).toFixed(1)}`;
-}
-
-function describeRubric(
-  label: string,
-  breakdown: RoundBreakdown | undefined,
-): string {
+function describe(breakdown: RoundBreakdown | undefined): string {
   if (breakdown?.weakest) {
-    return `${breakdown.weakest.label} is your weakest part: ${breakdown.weakest.advice}.`;
+    const { label, advice } = breakdown.weakest;
+    return `“${label}” is your lowest. Next time, ${advice}.`;
   }
-  if (breakdown && breakdown.answers > 0) {
-    return `Across ${breakdown.answers} ${label} answer${breakdown.answers === 1 ? "" : "s"}. Your weakest part is named once you have ${MIN_ANSWERS_TO_NAME_WEAKEST} answers and one part is clearly lowest.`;
-  }
-  return `No scored ${label} answers yet.`;
+  return `Your lowest part is named after ${MIN_ANSWERS_TO_NAME_WEAKEST} answers, once one is clearly behind.`;
 }
 
-function RubricRadar({
-  criteria,
-  comparing,
-}: {
-  criteria: CriterionAverage[];
-  comparing: boolean;
-}) {
+function describeMissed({
+  missed,
+  answers,
+}: CriterionProgress): string | undefined {
+  if (missed === 0) return undefined;
+  return `Missing or thin in ${missed} of ${answers} answer${answers === 1 ? "" : "s"}`;
+}
+
+function Change({ change }: { change: number | null }) {
+  if (change === null || change === 0) {
+    return <span className="text-muted-foreground">{change ?? "—"}</span>;
+  }
   return (
-    <div>
-      <DimensionRadar
-        axes={criteria.map(({ label, average }) => ({ label, value: average }))}
-        earlier={
-          comparing ? criteria.map((criterion) => criterion.earlier) : null
-        }
-        className="mx-auto h-auto w-full max-w-96"
-      />
-      {comparing && (
-        <ul className="mt-1 flex justify-center gap-x-5 text-xs text-muted-foreground">
-          <li className="flex items-center gap-1.5">
-            <span className="h-0.5 w-4 rounded-full bg-primary" aria-hidden />
-            All answers
-          </li>
-          <li className="flex items-center gap-1.5">
-            <span
-              className="h-0 w-4 border-t-[1.5px] border-dashed border-input"
-              aria-hidden
-            />
-            Older half
-          </li>
-        </ul>
+    <span
+      className={cn(
+        change > 0 ? "text-success-emphasis" : "text-warning-emphasis",
       )}
-    </div>
+    >
+      {change > 0 ? "+" : "−"}
+      {Math.abs(change).toFixed(1)}
+    </span>
   );
 }
 
-const COLUMNS =
-  "grid grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)_2.5rem_4rem] items-center gap-x-4";
-
-function CriterionRow({
-  criterion: { label, average, change },
-  isWeakest,
-}: {
-  criterion: CriterionAverage;
-  isWeakest: boolean;
-}) {
-  return (
-    <li className={cn(COLUMNS, "py-2.5")}>
-      <span className="truncate text-sm font-medium text-foreground">
-        {label}
-      </span>
-      <ProgressBar
-        percent={average * 10}
-        tone={isWeakest ? "warning" : "primary"}
-      />
-      <span
-        className={cn(
-          "text-right font-display text-base font-bold tabular-nums",
-          isWeakest ? "text-warning-emphasis" : "text-navy",
-        )}
-      >
-        {average.toFixed(1)}
-      </span>
-      <span
-        className={cn(
-          "text-right text-xs tabular-nums",
-          !change
-            ? "text-muted-foreground/70"
-            : change > 0
-              ? "text-success-emphasis"
-              : "text-warning-emphasis",
-        )}
-      >
-        {change === null ? "—" : formatTenthsChange(change)}
-      </span>
-    </li>
-  );
-}
-
-/** The rubric for one round type: its shape as a radar, its numbers as a list. */
+/** The parts of the score for one round type, and what keeps being missed. */
 export function RubricCard({
   type,
   breakdown,
@@ -131,65 +60,64 @@ export function RubricCard({
   status: UseRubricBreakdown["status"];
   onRetry: () => void;
 }) {
-  const label = ROUND_TYPE_LABELS[type];
-  const criteria = breakdown?.criteria ?? [];
-  const comparing = criteria.some((criterion) => criterion.change !== null);
+  const label = roundTypeInText(type);
 
   const renderBody = () => {
     if (status === "loading") return <Skeleton className="h-64 rounded-xl" />;
     if (status === "error") {
       return (
-        <ErrorStateCard
-          title="Couldn't load your answer scores"
-          onRetry={onRetry}
-        />
+        <ErrorStateCard title="Couldn't load your marks" onRetry={onRetry} />
       );
     }
-    if (!breakdown || criteria.length === 0) {
+    if (!breakdown || breakdown.criteria.length === 0) {
       return (
         <NotEnoughData>
-          Answer a few {label} questions to see which part of the rubric needs
-          work.
+          Answer a few {label} questions to see which part needs work.
         </NotEnoughData>
       );
     }
+    const { criteria, weakest, answers, notes } = breakdown;
+    const isComparing = criteria.some(({ change }) => change !== null);
     return (
-      <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-        <RubricRadar criteria={criteria} comparing={comparing} />
+      <div className="space-y-6">
         <div>
-          <div className={cn(COLUMNS, "pb-2")}>
-            <span className={PANEL_LABEL}>Part</span>
-            <span className={PANEL_LABEL}>Average /10</span>
-            <span />
-            <span className={cn(PANEL_LABEL, "text-right")}>Change</span>
-          </div>
-          <ul className="divide-y divide-border border-t border-border">
-            {criteria.map((criterion) => (
-              <CriterionRow
-                key={criterion.key}
-                criterion={criterion}
-                isWeakest={breakdown.weakest?.key === criterion.key}
-              />
-            ))}
-          </ul>
-          <p className="mt-3 text-xs text-muted-foreground">
-            {comparing
-              ? `Your last ${breakdown.answers} ${label} answers. Change compares the newer half with the older half.`
-              : `Your last ${breakdown.answers} ${label} answer${breakdown.answers === 1 ? "" : "s"}. Change appears once you have ${MIN_ANSWERS_TO_COMPARE}.`}
+          <CriterionList
+            criteria={criteria.map((criterion) => ({
+              ...criterion,
+              note: describeMissed(criterion),
+              detail: isComparing ? (
+                <Change change={criterion.change} />
+              ) : undefined,
+            }))}
+            weakestKey={weakest?.key}
+          />
+          <p className="mt-3 text-sm text-muted-foreground">
+            From your last {answers} answer{answers === 1 ? "" : "s"}.{" "}
+            {isComparing
+              ? "The change is your newer half against your older half."
+              : `Changes appear after ${MIN_ANSWERS_TO_COMPARE}.`}
           </p>
         </div>
+        {notes.length > 0 && (
+          <div>
+            <h3 className="font-medium text-foreground">
+              Noted in your latest answers
+            </h3>
+            <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm text-muted-foreground marker:text-input">
+              {notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     );
   };
 
   return (
     <SectionCard
-      title={isTechnicalRound(type) ? "Technical rubric" : "STAR structure"}
-      description={
-        status === "ready"
-          ? describeRubric(label, breakdown)
-          : `How your ${label} answers score on each part of the rubric.`
-      }
+      title="What your scores are made of"
+      description={status === "ready" ? describe(breakdown) : undefined}
     >
       {renderBody()}
     </SectionCard>

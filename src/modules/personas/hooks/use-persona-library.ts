@@ -53,7 +53,9 @@ export function usePersonaLibrary(): UsePersonaLibrary {
         setLibrary((current) => [created, ...current]);
         return created;
       } catch (err) {
-        setError(toUserMessage(err, "Couldn't save the persona. Try again."));
+        setError(
+          toUserMessage(err, "Couldn't save the interviewer. Try again."),
+        );
         return null;
       }
     },
@@ -69,7 +71,9 @@ export function usePersonaLibrary(): UsePersonaLibrary {
         );
         return updated;
       } catch (err) {
-        setError(toUserMessage(err, "Couldn't update the persona. Try again."));
+        setError(
+          toUserMessage(err, "Couldn't update the interviewer. Try again."),
+        );
         return null;
       }
     },
@@ -84,7 +88,7 @@ export function usePersonaLibrary(): UsePersonaLibrary {
         return copy;
       } catch (err) {
         setError(
-          toUserMessage(err, "Couldn't duplicate the persona. Try again."),
+          toUserMessage(err, "Couldn't duplicate the interviewer. Try again."),
         );
         return null;
       }
@@ -99,7 +103,9 @@ export function usePersonaLibrary(): UsePersonaLibrary {
         setLibrary((current) => current.filter((entry) => entry.id !== id));
         return true;
       } catch (err) {
-        setError(toUserMessage(err, "Couldn't delete the persona. Try again."));
+        setError(
+          toUserMessage(err, "Couldn't delete the interviewer. Try again."),
+        );
         return false;
       }
     },

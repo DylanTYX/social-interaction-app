@@ -1,32 +1,21 @@
 "use client";
 
-import { Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { use } from "react";
 
+import { formatScore } from "@/modules/assessment/domain/score-display";
 import { ReportLoadError } from "@/modules/reports/components/report-load-error";
 import { RoundProgression } from "@/modules/reports/components/round-progression";
+import { ROUND_TYPE_LABELS } from "@/modules/rounds/domain/interview-rounds";
 import { PageContainer, PageHeader } from "@/shared/components/page-header";
 import { SectionCard } from "@/shared/components/section-card";
 import { StatTile } from "@/shared/components/stat-tile";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { formatScore } from "@/shared/lib/format";
 import { CONTENT_ENTER } from "@/shared/lib/motion";
 
 import { LoopRoundReport } from "./_components/loop-round-report";
 import { useLoopReport } from "./_hooks/use-loop-report";
 
-function LoopChange({ delta }: { delta: number | null }) {
-  if (delta === null) return "—";
-  const Icon = delta > 0 ? TrendingUp : delta < 0 ? TrendingDown : Minus;
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <Icon className="h-5 w-5 text-muted-foreground/70" aria-hidden />
-      {delta > 0 ? `+${delta}` : delta}
-    </span>
-  );
-}
-
-/** Every round of a loop on one page: totals, the trend, and each round. */
+/** Every round of a full day on one page: totals, the trend, and each round. */
 export default function LoopReportPage({
   params,
 }: {
@@ -38,7 +27,7 @@ export default function LoopReportPage({
   if (!report && !error) {
     return (
       <PageContainer>
-        <PageHeader title="Interview loop report" />
+        <PageHeader title="Your full day" />
         <Skeleton className="h-40 rounded-xl" />
       </PageContainer>
     );
@@ -47,10 +36,10 @@ export default function LoopReportPage({
   if (error || !report || report.rounds.length === 0) {
     return (
       <PageContainer>
-        <PageHeader title="Interview loop report" />
+        <PageHeader title="Your full day" />
         <ReportLoadError
-          title="Couldn't load this loop"
-          description={error ?? "This loop has no rounds to report on yet."}
+          title="Couldn't load this day"
+          description={error ?? "There are no rounds to report on yet."}
         />
       </PageContainer>
     );
@@ -61,33 +50,33 @@ export default function LoopReportPage({
   return (
     <PageContainer className={CONTENT_ENTER}>
       <PageHeader
-        title="Interview loop report"
-        description={`${totals.roundsCompleted} of ${totals.roundsTotal} rounds complete`}
+        title="Your full day"
+        description={`${totals.roundsCompleted} of ${totals.roundsTotal} rounds done`}
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatTile
           label="Average score"
           value={formatScore(totals.averageScore)}
-        />
-        <StatTile
-          label="Change across loop"
-          value={<LoopChange delta={totals.delta} />}
+          caption="Out of 5"
         />
         <StatTile label="Answers" value={totals.totalTurns} />
         <StatTile
-          label="Interview time"
+          label="Time"
           value={totals.totalMinutes ? `${totals.totalMinutes} min` : "—"}
         />
       </div>
 
       <SectionCard
-        title="Progression across rounds"
-        description="Each round is scored independently against its own rubric, so compare the shape of the trend rather than the absolute values."
+        title="Round by round"
+        description="Each type of round is marked on different things, so small differences between them mean little."
       >
         <RoundProgression
           points={rounds.map((round) => ({
-            label: round.title ?? `Round ${round.roundIndex + 1}`,
+            label:
+              (round.roundType && ROUND_TYPE_LABELS[round.roundType]) ??
+              round.title ??
+              `Round ${round.roundIndex + 1}`,
             score: round.averageScore,
           }))}
         />

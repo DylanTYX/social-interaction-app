@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { RoundTag } from "@/modules/rounds/components/round-tag";
+import { formatScore } from "@/modules/assessment/domain/score-display";
+import { ROUND_TYPE_LABELS } from "@/modules/rounds/domain/interview-rounds";
 import { Figure } from "@/shared/components/figure";
 import { PANEL_LABEL } from "@/shared/components/page-header";
 import { Badge } from "@/shared/components/ui/badge";
@@ -11,14 +12,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
-import { formatScore } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 
 import type { LoopRound } from "../_hooks/use-loop-report";
 
 const STATUS_LABEL: Record<string, string> = {
   in_progress: "In progress",
-  abandoned: "Abandoned",
+  abandoned: "Finished early",
 };
 
 function ThemeList({
@@ -43,7 +43,7 @@ function ThemeList({
   );
 }
 
-/** One round of the loop: its score, and what kept coming up in it. */
+/** One round of the day: its score, and what kept coming up in it. */
 export function LoopRoundReport({ round }: { round: LoopRound }) {
   return (
     <Card>
@@ -52,12 +52,11 @@ export function LoopRoundReport({ round }: { round: LoopRound }) {
           <div className="min-w-0">
             <CardTitle className="text-lg">
               Round {round.roundIndex + 1}
-              {round.title ? ` · ${round.title}` : ""}
+              {round.roundType && `: ${ROUND_TYPE_LABELS[round.roundType]}`}
             </CardTitle>
             <CardDescription className="flex flex-wrap items-center gap-2 pt-1.5">
-              {round.roundType && <RoundTag type={round.roundType} />}
               <Badge variant="outline">
-                {round.practiceMode === "voice" ? "Voice" : "Text"}
+                {round.practiceMode === "voice" ? "Spoken" : "Typed"}
               </Badge>
               {round.status !== "completed" && (
                 <Badge
@@ -82,12 +81,12 @@ export function LoopRoundReport({ round }: { round: LoopRound }) {
         {(round.strengths.length > 0 || round.gaps.length > 0) && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <ThemeList
-              title="Recurring strengths"
+              title="What worked"
               items={round.strengths}
               className="text-success-emphasis"
             />
             <ThemeList
-              title="Recurring gaps"
+              title="What was missing"
               items={round.gaps}
               className="text-warning-emphasis"
             />
@@ -97,7 +96,7 @@ export function LoopRoundReport({ round }: { round: LoopRound }) {
           href={`/simulate/report/${round.sessionId}`}
           className="inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
-          View full round report →
+          See the full report →
         </Link>
       </CardContent>
     </Card>

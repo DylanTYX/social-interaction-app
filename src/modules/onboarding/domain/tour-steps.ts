@@ -10,7 +10,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: "new-interview",
     title: "Start an interview",
-    body: "Describe the role, pick your rounds and an interviewer, then answer out loud. Every answer is scored.",
+    body: "Say what role you want and pick a level. Everything else is filled in, and you can change it.",
   },
   {
     target: "next-step",
@@ -19,23 +19,23 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     target: "progress",
-    title: "See whether you're improving",
-    body: "Your numbers at a glance. Analytics breaks them down by round type and says what to practise next.",
+    title: "See whether you are improving",
+    body: "Your scores over time. Progress shows what they are made of, and keeps your past interviews.",
   },
   {
     target: "goals",
     title: "Set a weekly goal",
-    body: "Choose how many sessions to aim for each week. The strip shows the days you practised.",
+    body: "Choose how many interviews to aim for each week.",
   },
   {
     target: "drills",
     title: "Warm up with a quick drill",
-    body: "One question, a short answer and instant feedback, spoken or typed. It takes a couple of minutes.",
+    body: "One question, a short answer and feedback straight away. It takes a couple of minutes.",
   },
   {
     target: "library",
-    title: "Save your documents once",
-    body: "Add job descriptions, resumes and interviewers here, then pick them when you set up an interview.",
+    title: "Keep your documents here",
+    body: "Save job descriptions, resumes and your own interviewers, then pick them when you set up an interview.",
   },
   {
     target: "search",

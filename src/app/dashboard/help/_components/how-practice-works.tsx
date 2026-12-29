@@ -9,21 +9,21 @@ const PRACTICE_STEPS: {
 }[] = [
   {
     title: "Prepare with the real job",
-    body: "Describe the role, then add the job description and your resume. The interviewer reads both, so the questions fit the job you want.",
+    body: "Say what job you want, then add the job description and your resume if you have them. The interviewer reads both, so the questions fit.",
     link: { label: "Job descriptions", href: "/dashboard/job-descriptions" },
   },
   {
     title: "Answer as you would in the room",
-    body: "Speak your answers, or type them when you can't. Technical rounds add a code editor. An interview can run several rounds, like the real day.",
+    body: "Speak your answers, or type them when you can't. Coding interviews add a code editor. You can also practise a full day of rounds.",
   },
   {
     title: "The interviewer adapts",
-    body: "Each answer is scored before the next question is written. A vague answer gets a follow-up; a strong one gets a harder question. A later round knows what earlier ones asked.",
+    body: "Each answer is read before the next question is written. A thin answer gets a follow-up. A strong one moves you on to a new topic.",
   },
   {
     title: "Review, then go again",
-    body: "The report scores every answer and shows a stronger version. Analytics follows each round type over time and says what to practise next.",
-    link: { label: "Analytics", href: "/dashboard/analytics" },
+    body: "The report gives you one thing to change, with the reasons behind it. Progress shows whether it is getting better.",
+    link: { label: "Progress", href: "/dashboard/analytics" },
   },
 ];
 
@@ -31,7 +31,7 @@ export function HowPracticeWorks() {
   return (
     <GuideSection
       title="How practice works"
-      description="Four steps. The third is the one a question bank or a chatbot cannot give you."
+      description="Four steps, from the job post to your next attempt."
     >
       <Card className="gap-0 overflow-hidden py-0">
         <ol className="grid grid-cols-1 gap-px bg-muted md:grid-cols-2 xl:grid-cols-4">

@@ -8,14 +8,8 @@ export interface SpeechVoiceOption {
   /** BCP-47 locale of the voice itself. */
   locale: string;
   gender: VoiceGender;
-  /** Added to the persona's own speaking rate, in percent. */
+  /** Added to the interviewer's own speaking rate, in percent. */
   ratePercent?: number;
-}
-
-/** The pace dial as an SSML rate change: -20% at 1, 0% at 5, +25% at 10. */
-export function paceToRatePercent(pace: number | undefined): number {
-  const safe = Number.isFinite(pace) ? (pace as number) : 5;
-  return Math.round((safe - 5) * 5);
 }
 
 /** Azure speaking styles for a warm interviewer; most voices have none. */
@@ -26,17 +20,8 @@ const WARM_VOICE_STYLES: Readonly<Record<string, string>> = {
   "zh-CN-XiaoxiaoNeural": "gentle",
 };
 
-/** Where the warmth dial's "Warm" label starts. */
-const WARM_FROM = 8;
-
-export function voiceStyleFor(
-  voiceUri: string | null | undefined,
-  warmth: number | undefined,
-): string | null {
-  if (!voiceUri || !Number.isFinite(warmth) || (warmth as number) < WARM_FROM) {
-    return null;
-  }
-  return WARM_VOICE_STYLES[voiceUri] ?? null;
+export function warmVoiceStyle(voiceUri: string): string | undefined {
+  return WARM_VOICE_STYLES[voiceUri];
 }
 
 /** Used when no accent applies, or an old session names a voice since removed. */

@@ -24,8 +24,8 @@ export function DeleteSessionsCard() {
   const isKnown = status === "ready";
   const nothingToDelete = isKnown && total === 0;
   const which = isKnown
-    ? `all ${total} ${total === 1 ? "session" : "sessions"}`
-    : "every session";
+    ? `all ${total} ${total === 1 ? "interview" : "interviews"}`
+    : "every interview";
   const what = `${which} with ${total === 1 ? "its transcript" : "their transcripts"} and scores`;
 
   // Never rejects, so the dialog closes either way.
@@ -33,7 +33,7 @@ export function DeleteSessionsCard() {
     try {
       const response = await fetch("/api/me/sessions", { method: "DELETE" });
       if (!response.ok) throw await apiErrorFrom(response);
-      toast.success("All sessions deleted.");
+      toast.success("All interviews deleted.");
       void refresh();
       router.refresh();
     } catch (error) {
@@ -47,11 +47,11 @@ export function DeleteSessionsCard() {
     <>
       <Card className="gap-0 border-destructive-border py-0">
         <SettingsRow
-          title="Delete all sessions"
+          title="Delete all interviews"
           description={
             nothingToDelete
-              ? "You have no sessions to delete."
-              : `Deletes ${what}. Personas, job descriptions and resumes are kept.`
+              ? "You have no interviews to delete."
+              : `Deletes ${what}. Interviewers, job descriptions and resumes are kept.`
           }
         >
           <Button
@@ -61,7 +61,7 @@ export function DeleteSessionsCard() {
             disabled={nothingToDelete}
           >
             <Trash2 />
-            Delete all sessions
+            Delete all interviews
           </Button>
         </SettingsRow>
       </Card>
@@ -69,9 +69,9 @@ export function DeleteSessionsCard() {
       <ConfirmDeleteDialog
         open={isConfirming}
         onOpenChange={setIsConfirming}
-        title="Delete all interview sessions?"
-        description={`This permanently deletes ${what}. You can't undo this. Personas, job descriptions and resumes are kept.`}
-        confirmLabel="Delete sessions"
+        title="Delete all interviews?"
+        description={`This permanently deletes ${what}. You can't undo this. Interviewers, job descriptions and resumes are kept.`}
+        confirmLabel="Delete interviews"
         onConfirm={handleDelete}
       />
     </>

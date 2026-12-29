@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  describeCode,
   formatCodeAnswer,
   isCodeLanguage,
   parseCodeAnswer,
 } from "./code-answer";
-import { resolveAnswerFormat } from "./interview-rounds";
 
 describe("formatCodeAnswer / parseCodeAnswer", () => {
   it("round-trips code and language", () => {
@@ -57,90 +55,5 @@ describe("isCodeLanguage", () => {
     expect(isCodeLanguage("python")).toBe(true);
     expect(isCodeLanguage("typescript")).toBe(true);
     expect(isCodeLanguage("brainfuck")).toBe(false);
-  });
-});
-
-describe("describeCode", () => {
-  it("counts non-blank lines", () => {
-    expect(describeCode("a\n\nb\n")).toBe("2 lines");
-    expect(describeCode("only")).toBe("1 line");
-  });
-});
-
-describe("resolveAnswerFormat", () => {
-  const round = {
-    type: "technical_swe" as const,
-    practiceMode: "text" as const,
-  };
-
-  it("defaults technical SWE rounds to the editor", () => {
-    expect(resolveAnswerFormat(round)).toBe("code");
-  });
-
-  it("defaults every other round type to prose", () => {
-    expect(resolveAnswerFormat({ ...round, type: "behavioral" })).toBe("prose");
-    expect(resolveAnswerFormat({ ...round, type: "system_design" })).toBe(
-      "prose",
-    );
-  });
-
-  it("honours an explicit opt-out on a type that supports code", () => {
-    expect(resolveAnswerFormat({ ...round, answerFormat: "prose" })).toBe(
-      "prose",
-    );
-  });
-
-  it("refuses a code override on a type that has no editor", () => {
-    for (const type of [
-      "behavioral",
-      "screening",
-      "hr",
-      "cs_fundamentals",
-      "system_design",
-    ] as const) {
-      expect(
-        resolveAnswerFormat({ ...round, type, answerFormat: "code" }),
-        type,
-      ).toBe("prose");
-    }
-
-    expect(
-      resolveAnswerFormat({
-        ...round,
-        type: "technical_swe",
-        answerFormat: "code",
-      }),
-    ).toBe("code");
-  });
-
-  it("opens a voice technical round on discussion, not on the editor", () => {
-    expect(resolveAnswerFormat({ ...round, practiceMode: "voice" })).toBe(
-      "prose",
-    );
-  });
-
-  it("honours a code override in voice mode", () => {
-    expect(
-      resolveAnswerFormat({
-        ...round,
-        practiceMode: "voice",
-        answerFormat: "code",
-      }),
-    ).toBe("code");
-  });
-
-  it("still refuses a code override in voice mode on a prose-only type", () => {
-    expect(
-      resolveAnswerFormat({
-        ...round,
-        type: "behavioral",
-        practiceMode: "voice",
-        answerFormat: "code",
-      }),
-    ).toBe("prose");
-  });
-
-  it("falls back to prose when there is no round", () => {
-    expect(resolveAnswerFormat(undefined)).toBe("prose");
   });
 });

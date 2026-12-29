@@ -1,49 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  BRIEF_QUICK_STARTS,
-  briefTitle,
-  unfilledPlaceholders,
-} from "./scenarios";
-
-describe("unfilledPlaceholders", () => {
-  it("finds the placeholder that reached a live interview", () => {
-    expect(
-      unfilledPlaceholders(
-        "Recruiter screening call for a [role] role. Test motivation and fit.",
-      ),
-    ).toEqual(["[role]"]);
-  });
-
-  it("finds several", () => {
-    expect(
-      unfilledPlaceholders("Interview for a [role] at a [company type]."),
-    ).toEqual(["[role]", "[company type]"]);
-  });
-
-  it("passes a brief the user actually filled in", () => {
-    expect(
-      unfilledPlaceholders(
-        "Senior data analyst at a mid-size SaaS company. SQL and dashboards.",
-      ),
-    ).toEqual([]);
-  });
-
-  it("ignores brackets that are not fill-in-the-blanks", () => {
-    expect(
-      unfilledPlaceholders(
-        "I want to practise [because my last interview went badly and I froze on the system design round].",
-      ),
-    ).toEqual([]);
-  });
-
-  it("every shipped quick-start is caught before launch", () => {
-    const templated = BRIEF_QUICK_STARTS.filter(
-      (chip) => unfilledPlaceholders(chip.template).length > 0,
-    );
-    expect(templated.length).toBeGreaterThan(0);
-  });
-});
+import { briefTitle, resolveScenarioForLaunch } from "./scenarios";
 
 describe("briefTitle", () => {
   it("returns a short brief unchanged", () => {
@@ -62,5 +19,27 @@ describe("briefTitle", () => {
   it("falls back when the brief is empty", () => {
     expect(briefTitle("   ").length).toBeGreaterThan(0);
     expect(briefTitle("   ")).not.toContain("…");
+  });
+});
+
+describe("resolveScenarioForLaunch", () => {
+  it("gives the interviewer the role in the user's words", () => {
+    expect(
+      resolveScenarioForLaunch({
+        scenarioValue: "custom",
+        customScenarioBrief: "  Junior data analyst at a bank ",
+      }),
+    ).toEqual({
+      value: "custom",
+      title: "Junior data analyst at a bank",
+      description:
+        "The candidate is interviewing for: Junior data analyst at a bank",
+    });
+  });
+
+  it("still names an older session's scenario", () => {
+    expect(resolveScenarioForLaunch({ scenarioValue: "conflict" }).title).toBe(
+      "Conflict Resolution",
+    );
   });
 });

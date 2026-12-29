@@ -1,112 +1,98 @@
+import type { InterviewStrategy } from "@/modules/assessment/domain/interview-strategy";
 import type {
-  AnalysisResult,
-  InterviewStrategy,
-} from "@/modules/assessment/domain/response-analyzer";
-import type { BehavioralSignalType } from "@/modules/assessment/domain/text-metrics";
+  BehavioralSignalType,
+  LanguageSignals,
+} from "@/modules/assessment/domain/text-metrics";
+import type { DialLevel } from "@/modules/personas/domain/dials";
 
 interface SignalProbe {
   strategy: InterviewStrategy;
-  reason: (marker: string) => string;
+  /** Quotes the phrase, so the candidate can tell what prompted the question. */
+  instruction: (phrase: string) => string;
 }
 
-/**
- * Highest priority first. Each reason has the interviewer quote the phrase, so
- * the candidate can see which of their words prompted the question.
- */
+/** Highest priority first. */
 const SIGNAL_PROBES: [BehavioralSignalType, SignalProbe][] = [
   [
     "OWNERSHIP_AMBIGUOUS",
     {
       strategy: "CHALLENGE_OWNERSHIP",
-      reason: (m) =>
-        `The candidate said "${m}" — quote their word back and ask what they specifically were responsible for.`,
+      instruction: (phrase) =>
+        `They said "${phrase}". Quote those words and ask what they themselves were responsible for.`,
     },
   ],
   [
     "DECISION_OWNER_UNCLEAR",
     {
       strategy: "CHALLENGE_OWNERSHIP",
-      reason: (m) =>
-        `The candidate said "${m}" without naming a decider — quote it back and ask what their role in that decision was.`,
+      instruction: (phrase) =>
+        `They said "${phrase}" without saying who decided. Quote it and ask what their part in that decision was.`,
     },
   ],
   [
     "LEADERSHIP_CLAIM_UNVERIFIED",
     {
       strategy: "PROBE_ACTION",
-      reason: (m) =>
-        `The candidate claimed "${m}" — a claim to verify, not reward: quote it back and ask what leading it involved and which decisions were theirs.`,
+      instruction: (phrase) =>
+        `They said "${phrase}". Quote it and ask what leading it involved day to day.`,
     },
   ],
   [
     "EXTERNAL_ATTRIBUTION",
     {
       strategy: "CHALLENGE_OWNERSHIP",
-      reason: (m) =>
-        `The candidate said "${m}" — quote it back and ask what part of the situation was within their control.`,
+      instruction: (phrase) =>
+        `They said "${phrase}". Quote it and ask what part of the situation they could control.`,
     },
   ],
   [
     "IMPACT_UNQUANTIFIED",
     {
       strategy: "EXPLORE_RESULT",
-      reason: (m) =>
-        `The candidate claimed "${m}" with no number anywhere — quote it back and ask how they measured it.`,
+      instruction: (phrase) =>
+        `They said "${phrase}" with nothing to show its size. Quote it and ask how they could tell.`,
     },
   ],
   [
     "TECHNICAL_CLAIM_UNVERIFIED",
     {
       strategy: "DRILL_SPECIFICITY",
-      reason: (m) =>
-        `The candidate said "${m}" with no mechanism or measurement — quote it back and ask what the bottleneck was and how they determined it.`,
+      instruction: (phrase) =>
+        `They said "${phrase}" without explaining how. Quote it and ask what the bottleneck was and how they found it.`,
     },
   ],
   [
     "LEARNING_UNVERIFIED",
     {
       strategy: "PROBE_ACTION",
-      reason: (m) =>
-        `The candidate said "${m}" — quote it back and ask what concretely changed in how they work afterwards.`,
+      instruction: (phrase) =>
+        `They said "${phrase}". Quote it and ask what they do differently now.`,
     },
   ],
 ];
 
-/** How far down the priority list this persona probes. */
-function probeTierLimit(probingDepth: number): number {
-  return Math.max(
-    1,
-    Math.min(
-      SIGNAL_PROBES.length,
-      Math.ceil((probingDepth / 10) * SIGNAL_PROBES.length),
-    ),
-  );
-}
+/** How many kinds of claim are worth a question, from the top of the list. */
+const PROBED_SIGNALS: Record<DialLevel, number> = {
+  low: 0,
+  medium: 4,
+  high: SIGNAL_PROBES.length,
+};
 
+/** A question about a claim that came with no evidence, or null. */
 export function chooseEvidenceProbe(
-  analysis: AnalysisResult,
-  probingDepth: number,
-): { strategy: InterviewStrategy; reason: string } | null {
-  const signals = analysis.languageSignals?.signals ?? [];
-  if (signals.length === 0) return null;
-
-  const byType = new Map(signals.map((signal) => [signal.type, signal]));
-
-  const diffuse = byType.get("OWNERSHIP_AMBIGUOUS");
-  // Two vague ownership phrases are always worth asking about.
-  const alwaysProbe =
-    (diffuse?.markers.length ?? 0) >= 2 &&
-    !byType.has("LEADERSHIP_CLAIM_UNVERIFIED");
-
-  const limit = alwaysProbe
-    ? SIGNAL_PROBES.length
-    : probeTierLimit(probingDepth);
-
-  for (const [type, probe] of SIGNAL_PROBES.slice(0, limit)) {
-    const signal = byType.get(type);
-    const marker = signal?.markers[0];
-    if (signal && marker) {
-      return { strategy: probe.strategy, reason: probe.reason(marker) };
+  { signals }: LanguageSignals,
+  challenge: DialLevel,
+): { strategy: InterviewStrategy; instruction: string } | null {
+  for (const [type, probe] of SIGNAL_PROBES.slice(
+    0,
+    PROBED_SIGNALS[challenge],
+  )) {
+    const phrase = signals.find((signal) => signal.type === type)?.markers[0];
+    if (phrase) {
+      return {
+        strategy: probe.strategy,
+        instruction: probe.instruction(phrase),
+      };
     }
   }
   return null;

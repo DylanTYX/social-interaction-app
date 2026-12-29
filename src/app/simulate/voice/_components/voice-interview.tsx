@@ -1,25 +1,28 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
-import { Suspense, useState } from "react";
+import { Mic } from "lucide-react";
+import { Suspense, useCallback, useState } from "react";
 
-import { InterviewLayout } from "@/modules/interview/components/chat/interview-layout";
+import { ActivityLine } from "@/modules/interview/components/chat/activity-line";
+import { ChatMessage } from "@/modules/interview/components/chat/chat-message";
+import { CodingSteps } from "@/modules/interview/components/chat/coding-steps";
+import { CodingWorkspace } from "@/modules/interview/components/chat/coding-workspace";
+import { FinishedScreen } from "@/modules/interview/components/chat/finished-screen";
 import { InterviewLoadError } from "@/modules/interview/components/chat/interview-load-error";
+import { InterviewTopBar } from "@/modules/interview/components/chat/interview-top-bar";
+import { TurnErrorCard } from "@/modules/interview/components/chat/turn-error-card";
 import { useInterviewScreen } from "@/modules/interview/hooks/use-interview-screen";
-import { useTranscriptAutoscroll } from "@/modules/interview/hooks/use-transcript-autoscroll";
+import { supportsCodeEditor } from "@/modules/rounds/domain/round-types";
 import { describeSpeechError } from "@/modules/speech/domain/speech-errors";
 import { Button } from "@/shared/components/ui/button";
-import { DropdownMenuItem } from "@/shared/components/ui/dropdown-menu";
 
-import { VoiceAnswerArea } from "./voice-answer-area";
 import { VoiceLoading } from "./voice-loading";
-import { VoiceTranscript } from "./voice-transcript";
-import { useTranscriptVisibility } from "../_hooks/use-transcript-visibility";
+import { VoiceStage } from "./voice-stage";
 import { useVoiceInterview } from "../_hooks/use-voice-interview";
 
 const RETURN_TO_SETUP = {
   href: "/simulate/setup?mode=voice",
-  label: "Return to setup",
+  label: "Back to setup",
 };
 
 export default function VoiceInterviewPage() {
@@ -32,14 +35,13 @@ export default function VoiceInterviewPage() {
 
 function VoiceInterview() {
   const screen = useInterviewScreen("voice");
-  const { bootstrap } = screen;
+  const { bootstrap, turn } = screen;
+  const personaName = bootstrap.personaConfig.name;
 
-  const transcript = useTranscriptVisibility({
-    forced: !bootstrap.voiceConfig.ttsEnabled,
-  });
-  const interview = useVoiceInterview(screen, transcript);
-  const transcriptEndRef = useTranscriptAutoscroll(interview.messages);
-  const [coachingOpen, setCoachingOpen] = useState(true);
+  const [questionShown, setQuestionShown] = useState(true);
+  const showQuestion = useCallback(() => setQuestionShown(true), []);
+  const interview = useVoiceInterview(screen, showQuestion);
+  const { messages, isSending } = interview;
 
   if (bootstrap.status === "error") {
     return (
@@ -52,6 +54,16 @@ function VoiceInterview() {
   }
 
   if (interview.isLoading) return <VoiceLoading />;
+
+  if (turn.isOver) {
+    const last = messages.at(-1);
+    return (
+      <FinishedScreen
+        screen={screen}
+        closingLine={last?.role === "ai" ? last.content : null}
+      />
+    );
+  }
 
   const { tokenError, retryToken } = interview.speech;
   if (tokenError) {
@@ -68,49 +80,78 @@ function VoiceInterview() {
     );
   }
 
+  const canWriteCode = supportsCodeEditor(screen.activeRound?.type);
+
+  if (interview.isWritingCode) {
+    return (
+      <div className="flex h-dvh flex-col bg-muted/40">
+        <h1 className="sr-only">Interview with {personaName}</h1>
+        <InterviewTopBar
+          screen={screen}
+          isSending={isSending}
+          onLeave={interview.hangUp}
+        >
+          <CodingSteps messages={messages} />
+        </InterviewTopBar>
+        <CodingWorkspace
+          screen={screen}
+          messages={messages}
+          pane="code"
+          onPaneChange={(pane) => {
+            if (pane === "talk") void interview.setWritingCode(false);
+          }}
+          onSendCode={(answer) => void interview.sendCode(answer)}
+          disabled={isSending}
+          footer={
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void interview.setWritingCode(false)}
+              className="w-full"
+            >
+              <Mic />
+              Go back to speaking
+            </Button>
+          }
+        >
+          {messages.map((message) => (
+            <ChatMessage
+              key={message.id}
+              message={message}
+              personaName={personaName}
+              hideProblem
+            />
+          ))}
+          {interview.error && (
+            <TurnErrorCard
+              message={interview.error}
+              unsentAnswer={interview.unsentAnswer?.userMessage}
+              isSending={isSending}
+              onSendAgain={interview.resendAnswer}
+            />
+          )}
+          {isSending && <ActivityLine>{personaName} is thinking…</ActivityLine>}
+        </CodingWorkspace>
+      </div>
+    );
+  }
+
+  const canHideQuestion = bootstrap.voiceConfig.ttsEnabled;
   return (
-    <InterviewLayout
-      screen={screen}
-      isSending={interview.isSending}
-      note={transcript.forced ? " · Interviewer text only" : ""}
-      editSetupHref={`/simulate/setup?scenario=${bootstrap.scenarioValue}&mode=voice`}
-      onLeave={interview.hangUp}
-      actions={
-        !transcript.forced && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={transcript.toggleAll}
-            aria-pressed={transcript.allShown}
-            className="hidden sm:inline-flex"
-          >
-            {transcript.allShown ? <EyeOff /> : <Eye />}
-            {transcript.allShown ? "Hide all" : "Show all"}
-          </Button>
-        )
-      }
-      menuItems={
-        !transcript.forced && (
-          <DropdownMenuItem
-            className="sm:hidden"
-            onSelect={transcript.toggleAll}
-          >
-            {transcript.allShown
-              ? "Hide all transcripts"
-              : "Show all transcripts"}
-          </DropdownMenuItem>
-        )
-      }
-      coachingOpen={coachingOpen}
-      onCoachingOpenChange={setCoachingOpen}
-      answerArea={<VoiceAnswerArea screen={screen} interview={interview} />}
-    >
-      <VoiceTranscript
-        interview={interview}
-        transcript={transcript}
-        personaName={bootstrap.personaConfig.name}
+    <div className="flex h-dvh flex-col bg-navy text-white">
+      <InterviewTopBar
+        screen={screen}
+        isSending={isSending}
+        onLeave={interview.hangUp}
+        onDark
       />
-      <div ref={transcriptEndRef} />
-    </InterviewLayout>
+      <VoiceStage
+        interview={interview}
+        personaName={personaName}
+        questionShown={questionShown || !canHideQuestion}
+        onQuestionShownChange={canHideQuestion ? setQuestionShown : undefined}
+        canWriteCode={canWriteCode}
+      />
+    </div>
   );
 }

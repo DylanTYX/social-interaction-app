@@ -87,11 +87,6 @@ function totalRounds(rounds: LoopRoundSummary[]) {
     averageScore: scores.length
       ? Math.round(sum(scores) / scores.length)
       : null,
-    /** Change from the first scored round to the last. */
-    delta:
-      scores.length >= 2
-        ? Math.round(scores[scores.length - 1] - scores[0])
-        : null,
     totalTurns: sum(rounds.map((r) => r.turnCount)),
     totalMinutes: sum(rounds.map((r) => r.durationMinutes ?? 0)),
   };

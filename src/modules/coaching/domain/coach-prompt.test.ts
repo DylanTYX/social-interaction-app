@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { rubricFor } from "@/modules/assessment/domain/rubrics";
 import {
   type InterviewRoundType,
   ROUND_TYPES,
 } from "@/modules/rounds/domain/interview-rounds";
-import { rubricCriteria } from "@/modules/rounds/domain/round-types";
 
 import {
   buildCoachSystemPrompt,
@@ -26,8 +26,8 @@ describe("buildCoachSystemPrompt", () => {
     (type: InterviewRoundType) => {
       const prompt = buildCoachSystemPrompt(type).toLowerCase();
 
-      for (const criterion of rubricCriteria(type)) {
-        expect(prompt).toContain(criterion.toLowerCase());
+      for (const { label } of rubricFor(type)) {
+        expect(prompt).toContain(label.toLowerCase());
       }
     },
   );
@@ -49,10 +49,10 @@ describe("buildCoachSystemPrompt", () => {
     },
   );
 
-  it("falls back to the behavioral STAR rubric for an unknown round type", () => {
+  it("falls back to the behavioural rubric for an unknown round type", () => {
     const prompt = buildCoachSystemPrompt(undefined);
 
-    expect(prompt).toContain("STAR");
+    expect(prompt).toContain("Situation, Task, Action, Result");
     expect(prompt).toBe(buildCoachSystemPrompt(COACH_FALLBACK_ROUND_TYPE));
   });
 
@@ -102,7 +102,7 @@ describe("COACH_RUBRICS", () => {
     expect(rubric.exemplar.length).toBeGreaterThan(40);
 
     // At least one signal and one failure mode per scored criterion.
-    const criteria = rubricCriteria(type).length;
+    const criteria = rubricFor(type).length;
     expect(rubric.signals.length).toBeGreaterThanOrEqual(Math.min(criteria, 4));
     expect(rubric.failureModes.length).toBeGreaterThanOrEqual(
       Math.min(criteria, 4),

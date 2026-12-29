@@ -7,47 +7,34 @@ import {
   requestTurn,
   streamTurn,
 } from "@/modules/interview/client/chat-requests";
-import { formatMessageTime } from "@/modules/interview/domain/interview-stage-labels";
 import {
+  createMessageId,
   restoreTranscript,
   type TranscriptMessage,
 } from "@/modules/interview/domain/transcript";
 import type { InterviewScreen } from "@/modules/interview/hooks/use-interview-screen";
 import { toUserMessage } from "@/shared/lib/user-facing-error";
 
-/** Answers shorter than this are not analysed. */
-const MIN_ANALYSED_CHARS = 10;
-/** Leaves the last reply on screen before moving to the report. */
-const REPORT_DELAY_MS = 1000;
-
-/** `crypto.randomUUID` is missing on insecure origins. */
-function createMessageId() {
-  if (typeof globalThis.crypto?.randomUUID === "function") {
-    return globalThis.crypto.randomUUID();
-  }
-  return `msg-${Date.now().toString(36)}-${Math.random()
-    .toString(36)
-    .slice(2, 10)}`;
-}
-
 function aiMessage(id: string, content: string): TranscriptMessage {
-  return { id, role: "ai", content, timestamp: formatMessageTime() };
+  return { id, role: "ai", content };
 }
 
 /** The transcript of a typed interview, and sending an answer to it. */
-export function useTextInterview(
-  { bootstrap, scenario, turn, goToReport }: InterviewScreen,
-  { coachingOn }: { coachingOn: boolean },
-) {
-  const { status, sessionId, streamResponses, resumed } = bootstrap;
+export function useTextInterview({
+  bootstrap,
+  scenario,
+  turn,
+}: InterviewScreen) {
+  const { status, sessionId, streamResponses, resumed, liveCoachingEnabled } =
+    bootstrap;
   const personaName = bootstrap.personaConfig.name;
 
   const [messages, setMessages] = useState<TranscriptMessage[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const [answeredTurns, setAnsweredTurns] = useState(0);
+  /** Changes with every reply, to clear the draft and restart the clock. */
+  const [replyCount, setReplyCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [isComplete, setIsComplete] = useState(false);
   /** Set once the interview has an opening turn, or is fetching one. */
   const hasOpeningRef = useRef(false);
 
@@ -74,7 +61,7 @@ export function useTextInterview(
         : [
             aiMessage(
               "welcome",
-              `You're interviewing with ${personaName}. ${scenario.description} Start with your opening response whenever you're ready.`,
+              `You're interviewing with ${personaName}. ${scenario.description} Introduce yourself whenever you're ready.`,
             ),
           ],
     );
@@ -106,9 +93,7 @@ export function useTextInterview(
     if (!answer || isSending) return;
 
     if (!sessionId) {
-      setError(
-        "This session is not connected to the database. Please start a new interview from the setup page.",
-      );
+      setError("This interview could not be found. Please start a new one.");
       return;
     }
 
@@ -119,22 +104,26 @@ export function useTextInterview(
         id: answerId,
         role: "user",
         content: answer,
-        timestamp: formatMessageTime(),
-        feedbackLoading: coachingOn,
+        tip: liveCoachingEnabled ? "loading" : null,
       },
     ]);
     setIsSending(true);
     setError(null);
 
     const replyId = createMessageId();
+    let tip: TranscriptMessage["tip"] = null;
     try {
       const request = { sessionId, userMessage: answer };
       let reply;
 
       if (streamResponses) {
         setMessages((current) => [...current, aiMessage(replyId, "")]);
-        const streamed = await streamTurn(request, (chunk) =>
-          patchMessage(replyId, (item) => ({ content: item.content + chunk })),
+        const streamed = await streamTurn(
+          { ...request, totalQuestions: turn.progress.total },
+          (chunk) =>
+            patchMessage(replyId, (item) => ({
+              content: item.content + chunk,
+            })),
         );
         reply = streamed.turn;
         const finalText = reply.aiMessage;
@@ -145,32 +134,9 @@ export function useTextInterview(
         setMessages((current) => [...current, finalMessage]);
       }
 
-      setAnsweredTurns((count) => count + 1);
-
-      if (answer.length < MIN_ANALYSED_CHARS) {
-        setError("Please provide a longer answer so we can analyze it.");
-        return;
-      }
-
-      if (!reply.aiMessage?.trim()) {
-        setError(
-          "The interviewer did not return a usable prompt. Try again or disable streaming.",
-        );
-        return;
-      }
-
-      if (coachingOn) {
-        const feedback = reply.microFeedback;
-        patchMessage(answerId, () => ({
-          feedbackHint: feedback?.hint,
-          feedbackTone: feedback?.tone,
-        }));
-      }
-
-      if (turn.applyTurn(reply)?.isComplete) {
-        setIsComplete(true);
-        setTimeout(goToReport, REPORT_DELAY_MS);
-      }
+      if (liveCoachingEnabled) tip = reply.tip;
+      setReplyCount((count) => count + 1);
+      turn.applyTurn(reply);
     } catch (requestError) {
       setError(
         toUserMessage(
@@ -183,7 +149,7 @@ export function useTextInterview(
         current.filter((item) => item.id !== replyId || item.content.trim()),
       );
     } finally {
-      patchMessage(answerId, () => ({ feedbackLoading: false }));
+      patchMessage(answerId, () => ({ tip }));
       setIsSending(false);
     }
   };
@@ -192,9 +158,8 @@ export function useTextInterview(
     messages,
     isHydrated,
     isSending,
-    answeredTurns,
+    replyCount,
     error,
-    isComplete,
     sendAnswer,
   };
 }

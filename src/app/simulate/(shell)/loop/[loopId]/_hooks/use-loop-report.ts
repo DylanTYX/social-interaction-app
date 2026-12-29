@@ -28,8 +28,6 @@ interface LoopReport {
     roundsCompleted: number;
     roundsTotal: number;
     averageScore: number | null;
-    /** Last scored round minus the first, in points. */
-    delta: number | null;
     totalTurns: number;
     totalMinutes: number;
   };
@@ -52,8 +50,8 @@ export function useLoopReport(loopId: string) {
         if (!response.ok) {
           throw new UserFacingError(
             response.status === 404
-              ? "This interview loop could not be found."
-              : "Couldn't load the loop report. Try again.",
+              ? "This full day could not be found."
+              : "Couldn't load this report. Try again.",
           );
         }
         const payload = (await response.json()) as LoopReport;

@@ -9,8 +9,9 @@ import {
   deferred,
   EMBEDDING_MODEL,
   getCurrentUser,
-  getPreviousTurnSignal,
+  getPreviousMoves,
   getSession,
+  GOOD_SCORE,
   handlers,
   installFetch,
   INTERVIEWER_MODEL,
@@ -28,7 +29,7 @@ import {
   REPLY_CHUNKS,
   SESSION_ID,
   sseResponse,
-  STEERING_HEADER,
+  NOTE_HEADER,
   summaryResponse,
   supabase,
   turn,
@@ -171,7 +172,7 @@ describe("POST /api/chat — a scored turn", () => {
     expect(done).toMatchObject({
       aiMessage: REPLY,
       turnCount: 3,
-      analysis: expect.objectContaining({ overallScore: 62 }),
+      analysis: expect.objectContaining({ overallScore: GOOD_SCORE }),
       strategy: expect.any(String),
     });
 
@@ -184,13 +185,12 @@ describe("POST /api/chat — a scored turn", () => {
     expect(aiMessage).toBe(REPLY);
     expect(turnAnalysis).toMatchObject({
       analysis: expect.objectContaining({
-        overallScore: 62,
+        overallScore: GOOD_SCORE,
         gaps: ["No measurable outcome"],
       }),
       roundType: "behavioral",
-      overallScore: 62,
+      overallScore: GOOD_SCORE,
       strategy: done?.strategy,
-      confidence: done?.confidence,
     });
   });
 
@@ -202,7 +202,7 @@ describe("POST /api/chat — a scored turn", () => {
     const [analyzer] = callsOf("analyzer");
     const variable = analyzer.body.messages?.[1].content ?? "";
     expect(variable).toContain(`QUESTION ASKED:\n${OPENING_QUESTION}`);
-    expect(variable).toContain(`CANDIDATE RESPONSE:\n${ANSWER}`);
+    expect(variable).toContain(`ANSWER:\n${ANSWER}`);
   });
 
   it("sends the steering note as the very last message to the interviewer", async () => {
@@ -215,13 +215,13 @@ describe("POST /api/chat — a scored turn", () => {
     const messages = interviewerMessages();
     const last = messages.at(-1);
     expect(last?.role).toBe("system");
-    expect(last?.content).toContain(STEERING_HEADER);
-    expect(last?.content).toContain("scored 62/100");
+    expect(last?.content).toContain(NOTE_HEADER);
+    expect(last?.content).toContain("Main gap: No measurable outcome");
     // The answer it steers the reply to sits immediately before it...
     expect(messages.at(-2)).toEqual({ role: "user", content: ANSWER });
     // ...and the note appears nowhere earlier, where it would be outranked.
     expect(
-      messages.slice(0, -1).some((m) => m.content.includes(STEERING_HEADER)),
+      messages.slice(0, -1).some((m) => m.content.includes(NOTE_HEADER)),
     ).toBe(false);
   });
 
@@ -339,7 +339,7 @@ describe("POST /api/chat — a scored turn", () => {
     expect(await response.json()).toMatchObject({
       aiMessage: REPLY,
       turnCount: 3,
-      analysis: expect.objectContaining({ overallScore: 62 }),
+      analysis: expect.objectContaining({ overallScore: GOOD_SCORE }),
     });
     expect(appendTurn).toHaveBeenCalledTimes(1);
     expect(usageRows().length).toBeGreaterThan(0);
@@ -501,7 +501,7 @@ describe("POST /api/chat — the opening greeting", () => {
     expect(appendTurn).toHaveBeenCalledWith(supabase, SESSION_ID, null, REPLY);
     expect(callsOf("analyzer")).toHaveLength(0);
     expect(callsOf("summary")).toHaveLength(0);
-    expect(getPreviousTurnSignal).not.toHaveBeenCalled();
+    expect(getPreviousMoves).not.toHaveBeenCalled();
 
     const messages = interviewerMessages();
     expect(messages.map((m) => m.role)).toEqual(["system", "system", "user"]);

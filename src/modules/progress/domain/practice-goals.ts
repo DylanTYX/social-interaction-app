@@ -1,7 +1,7 @@
 import type { InterviewSessionSummary } from "@/modules/sessions/domain/session-summary";
 
 const GOAL_STORAGE_KEY = "convotrainer.weeklyGoal";
-const DEFAULT_WEEKLY_GOAL = 3;
+export const DEFAULT_WEEKLY_GOAL = 3;
 export const WEEKLY_GOAL_OPTIONS = [2, 3, 5, 7] as const;
 
 export function loadWeeklyGoal(): number {
@@ -28,63 +28,14 @@ function startOfWeek(date: Date): Date {
 /** The opening greeting plus one exchange. */
 export const MIN_TURNS_TO_PRACTISE = 3;
 
-interface PracticeDay {
-  /** Local calendar date, `YYYY-MM-DD`. */
-  date: string;
-  /** "Mon" to "Sun". */
-  label: string;
-  sessions: number;
-  isToday: boolean;
-  isFuture: boolean;
-}
-
-interface PracticeProgress {
-  /** Monday to Sunday. */
-  thisWeek: number;
-  days: PracticeDay[];
-}
-
-const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-function localDateKey(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-export function computePracticeProgress(
-  sessions: InterviewSessionSummary[],
+/** Sessions since Monday that got past the opening. */
+export function countThisWeek(
+  sessions: readonly InterviewSessionSummary[],
   now: Date = new Date(),
-): PracticeProgress {
-  const practised = sessions
-    .filter((entry) => entry.turnCount >= MIN_TURNS_TO_PRACTISE)
-    .map((entry) => Date.parse(entry.createdAt))
-    .filter((ts) => !Number.isNaN(ts));
-
-  const weekStart = startOfWeek(now);
-  const counts = new Map<string, number>();
-  for (const ts of practised) {
-    if (ts < weekStart.getTime()) continue;
-    const key = localDateKey(new Date(ts));
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-
-  const todayKey = localDateKey(now);
-  const days = DAY_LABELS.map((label, index) => {
-    const date = new Date(weekStart);
-    date.setDate(weekStart.getDate() + index);
-    const key = localDateKey(date);
-    return {
-      date: key,
-      label,
-      sessions: counts.get(key) ?? 0,
-      isToday: key === todayKey,
-      isFuture: key > todayKey,
-    };
-  });
-
-  return {
-    thisWeek: days.reduce((sum, day) => sum + day.sessions, 0),
-    days,
-  };
+): number {
+  const weekStart = startOfWeek(now).getTime();
+  return sessions.filter(
+    ({ turnCount, createdAt }) =>
+      turnCount >= MIN_TURNS_TO_PRACTISE && Date.parse(createdAt) >= weekStart,
+  ).length;
 }

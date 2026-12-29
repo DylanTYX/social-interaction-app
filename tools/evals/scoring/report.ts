@@ -17,8 +17,10 @@ import { mean, stdDev } from "../lib/stats";
 export interface RunResult {
   fixture: EvalFixture;
   scores: number[];
-  /** Fields the model omitted, per run. */
+  /** Parts the model left unmarked, per run. */
   missingFields: string[][];
+  /** Every mark it gave, from 1 to 5. */
+  marks: number[];
   errors: string[];
 }
 
@@ -86,6 +88,7 @@ export function summarise(
   const bandHits = results.reduce((total, row) => total + countInBand(row), 0);
   const missing = results.flatMap((r) => r.missingFields);
   const incomplete = missing.filter((fields) => fields.length > 0).length;
+  const marks = results.flatMap((r) => r.marks);
   const deviations = results.map((r) => stdDev(r.scores));
   const analyzer = bandMeans(
     results.flatMap(({ fixture, scores }) =>
@@ -124,6 +127,10 @@ export function summarise(
     baselineAccuracy: control.accuracy,
     baselineSeparation: control.separation,
     fieldCompleteness: totalRuns ? 1 - incomplete / missing.length : 0,
+    /** Zero when the model does not report token likelihoods. */
+    marksBetweenLevels: marks.length
+      ? marks.filter((mark) => !Number.isInteger(mark)).length / marks.length
+      : 0,
     errors: results.flatMap((r) => r.errors),
     cost: {
       totalUsd: cost.totalUsd,
@@ -145,6 +152,10 @@ export function printSummary(summary: ReturnType<typeof summarise>): void {
   console.log(`Worst std dev      ${num(summary.maxStdDev, 2)} points`);
   console.log(
     `Field completeness ${(summary.fieldCompleteness * 100).toFixed(1)}%`,
+  );
+
+  console.log(
+    `Between two levels ${(summary.marksBetweenLevels * 100).toFixed(1)}% of marks`,
   );
 
   if (summary.scoredTooHigh || summary.scoredTooLow) {

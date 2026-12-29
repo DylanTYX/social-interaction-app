@@ -133,12 +133,6 @@ export function uncoveredCompetencies(
   return COMPETENCIES.filter((c) => !(c.id in coverage.covered));
 }
 
-export function coveragePercent(coverage: CompetencyCoverage): number {
-  return Math.round(
-    (Object.keys(coverage.covered).length / COMPETENCIES.length) * 100,
-  );
-}
-
 interface CompetencyHistory {
   competency: Competency;
   /** Sessions in which a question touched this competency. */
@@ -197,30 +191,4 @@ export function applyCoverage(
   }
 
   return { covered };
-}
-
-/**
- * The prompt line that steers the interviewer toward uncovered competencies.
- */
-export function formatCoverageSteer(
-  coverage: CompetencyCoverage,
-  max = 2,
-): string | null {
-  const remaining = uncoveredCompetencies(coverage);
-  if (remaining.length === 0 || remaining.length === COMPETENCIES.length) {
-    return null;
-  }
-
-  // Rotated so that sessions do not all steer toward the same two.
-  const offset = Object.keys(coverage.covered).length % remaining.length;
-  const picks = Array.from(
-    { length: Math.min(max, remaining.length) },
-    (_, i) => remaining[(offset + i) % remaining.length],
-  );
-  return [
-    `- Competencies not yet explored in this interview: ${picks
-      .map((c) => c.label.toLowerCase())
-      .join(", ")}.`,
-    "- Prefer a question that opens one of them, unless the coaching signal above points somewhere more urgent.",
-  ].join("\n");
 }

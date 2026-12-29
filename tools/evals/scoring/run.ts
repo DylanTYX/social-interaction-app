@@ -13,7 +13,7 @@ import {
   type AnalysisResult,
   analyzeResponse,
 } from "@/modules/assessment/domain/response-analyzer";
-import { isTechnicalRound } from "@/modules/rounds/domain/round-types";
+import { rubricFor } from "@/modules/assessment/domain/rubrics";
 import { ANALYZER_MODEL, retirementNotice } from "@/shared/llm/models";
 import { UsageCollector } from "@/shared/llm/token-usage";
 
@@ -24,24 +24,14 @@ import { type OpenAIAccess, readApiKey } from "../lib/openai";
 import { errorMessage } from "../lib/report";
 import { mean, stdDev } from "../lib/stats";
 
-const REQUIRED_FIELDS = [
-  "overallScore",
-  "strengths",
-  "gaps",
-  "followupTopics",
-] as const;
-
-/**
- * Fields the model left out. The analyzer fills the gaps with defaults, so most
- * of them only show in `omittedFields`.
- */
+/** What the model did not mark or comment on. */
 function missingFrom(analysis: AnalysisResult): string[] {
-  const missing: string[] = REQUIRED_FIELDS.filter(
-    (field) => analysis[field] === undefined || analysis[field] === null,
-  );
-  missing.push(...(analysis.omittedFields ?? []));
-  if (isTechnicalRound(analysis.roundType) && !analysis.technicalScores) {
-    missing.push("technicalScores");
+  const missing = rubricFor(analysis.roundType)
+    .map(({ key }) => key)
+    .filter((key) => typeof analysis.criteria[key] !== "number");
+  if (!analysis.nextStep) missing.push("nextStep");
+  if (analysis.strengths.length + analysis.gaps.length === 0) {
+    missing.push("notes");
   }
   return missing;
 }
@@ -55,6 +45,7 @@ async function runFixture(
     fixture,
     scores: [],
     missingFields: [],
+    marks: [],
     errors: [],
   };
   for (let i = 0; i < runs; i += 1) {
@@ -67,6 +58,9 @@ async function runFixture(
       );
       result.scores.push(analysis.overallScore);
       result.missingFields.push(missingFrom(analysis));
+      result.marks.push(
+        ...Object.values(analysis.criteria).filter((level) => level !== null),
+      );
     } catch (error) {
       result.errors.push(errorMessage(error));
     }

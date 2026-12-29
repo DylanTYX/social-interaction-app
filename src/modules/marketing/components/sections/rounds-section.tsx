@@ -50,7 +50,7 @@ export function RoundsSection() {
       <SectionHead
         eyebrow={`${ROUND_COUNT} kinds of round`}
         title="Each round is scored the way that round is actually judged."
-        lede="Run one on its own, or chain several into a full loop, and give each round its own interviewer if you like."
+        lede="Practise one on its own, or run several as a full day with a different interviewer each time."
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ROUND_ORDER.map((type, index) => {
@@ -65,17 +65,11 @@ export function RoundsSection() {
                   )}
                   aria-hidden="true"
                 />
-                <div className="flex items-center justify-between gap-2.5">
-                  <h3 className="font-display text-[1.1rem] font-semibold tracking-tight">
-                    {spec.label}
-                  </h3>
-                  <span className="text-[12.5px] font-medium text-muted-foreground tabular-nums">
-                    {spec.defaults.durationMinutes} min
-                  </span>
-                </div>
+                <h3 className="font-display text-[1.1rem] font-semibold tracking-tight">
+                  {spec.label}
+                </h3>
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  {spec.rubric}
-                  {spec.supports.codeEditor ? ", in a real editor." : "."}
+                  {spec.hint}.
                 </p>
               </article>
             </Reveal>
@@ -83,7 +77,7 @@ export function RoundsSection() {
         })}
       </div>
       <Reveal className="mt-8 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2.5 text-[15px] text-muted-foreground">
-        <span>A full loop looks like</span>
+        <span>A full day looks like</span>
         <span className="inline-flex items-center gap-1.5">
           {LOOP_EXAMPLE.map((type, index) => (
             <Fragment key={type}>
@@ -96,7 +90,7 @@ export function RoundsSection() {
             </Fragment>
           ))}
         </span>
-        <span>and every interviewer gets a brief from the last.</span>
+        <span>and each interviewer knows what came before.</span>
       </Reveal>
     </LandingSection>
   );

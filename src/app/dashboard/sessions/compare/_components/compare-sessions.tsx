@@ -41,12 +41,12 @@ function Frame({
   return (
     <PageContainer>
       <PageHeader
-        title="Compare sessions"
+        title="Compare two interviews"
         description={description}
         actions={
           <Button asChild variant="outline">
             <Link href="/dashboard/sessions">
-              <ArrowLeft /> Back to sessions
+              <ArrowLeft /> Past interviews
             </Link>
           </Button>
         }
@@ -84,7 +84,7 @@ export function CompareSessions() {
 
   if (!a || !b) {
     return (
-      <Frame description="Tick two sessions on your sessions list, then choose Compare." />
+      <Frame description="Tick two of your past interviews, then choose Compare." />
     );
   }
 
@@ -92,7 +92,7 @@ export function CompareSessions() {
     return (
       <Frame>
         <ErrorStateCard
-          title="Couldn't load those sessions"
+          title="Couldn't load those interviews"
           description={error}
         />
       </Frame>
@@ -112,7 +112,7 @@ export function CompareSessions() {
 
   const [first, second] = pair;
   return (
-    <Frame description="What changed between two attempts, measured the same way each report measures it.">
+    <Frame description="What changed between two attempts.">
       <ComparisonTable first={first} second={second} />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <SessionColumn label="First" {...first} />

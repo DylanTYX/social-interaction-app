@@ -1,20 +1,19 @@
 import { useState } from "react";
 
-import type { MicrophoneStatus } from "@/modules/interview/components/setup/setup-summary";
+type MicrophoneStatus = "idle" | "checking" | "ready" | "failed";
 
 const FAILURE_MESSAGES: Record<string, string> = {
   NotAllowedError:
-    "Permission denied. Click the lock icon in your browser address bar to allow microphone access, then try again.",
-  NotFoundError:
-    "No microphone device was detected. Connect or select a microphone, then try again.",
+    "The microphone is blocked. Allow it in your browser's address bar, or choose Type.",
+  NotFoundError: "No microphone was found. Connect one, or choose Type.",
   NotReadableError:
-    "Your microphone is currently in use by another application.",
+    "Another app is using your microphone. Close it, or choose Type.",
 };
 
 function describeFailure(error: unknown): string {
   return (
     (error instanceof DOMException && FAILURE_MESSAGES[error.name]) ||
-    "Microphone access was denied or unavailable."
+    "The microphone is not available. Try again, or choose Type."
   );
 }
 
@@ -29,13 +28,21 @@ export function useMicrophoneCheck() {
     return false;
   };
 
+  const reset = () => {
+    setStatus("idle");
+    setMessage(null);
+  };
+
   const check = async (): Promise<boolean> => {
     // Missing on old browsers, and on any page not served over HTTPS.
     if (!navigator.mediaDevices?.getUserMedia) {
       return fail(
-        "Your browser does not expose microphone APIs. Try a recent Chrome, Edge, or Safari over HTTPS.",
+        "This browser cannot use the microphone here. Try a recent Chrome, Edge or Safari, or choose Type.",
       );
     }
+
+    // Permission was already given on this visit.
+    if (status === "ready") return true;
 
     setStatus("checking");
     setMessage(null);
@@ -51,5 +58,5 @@ export function useMicrophoneCheck() {
     }
   };
 
-  return { status, message, check };
+  return { status, message, check, reset };
 }

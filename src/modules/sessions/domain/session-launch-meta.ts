@@ -1,17 +1,15 @@
 import type { CompetencyCoverage } from "@/modules/assessment/domain/competencies";
-import type { AnalysisResult } from "@/modules/assessment/domain/response-analyzer";
-import { rubricAverage } from "@/modules/assessment/domain/rubric-average";
 import {
   type InterviewLoopConfig,
   normalizeInterviewLoop,
 } from "@/modules/rounds/domain/interview-rounds";
 import type { PracticeMode } from "@/modules/rounds/domain/practice-mode";
-import type { DeliveryMetrics } from "@/modules/speech/domain/speech-metrics";
 import {
   MAX_SCENARIO_DESCRIPTION_CHARS,
   MAX_SCENARIO_TITLE_CHARS,
 } from "@/shared/lib/input-limits";
 
+import { isPracticeLevel, type PracticeLevel } from "./practice-level";
 import {
   createDefaultJobDescriptionConfig,
   createDefaultResumeConfig,
@@ -25,6 +23,8 @@ import {
  * device.
  */
 export interface SessionLaunchMeta {
+  /** How hard the interview was set to be. */
+  level?: PracticeLevel;
   streamResponses: boolean;
   liveCoachingEnabled: boolean;
   interviewLoop: InterviewLoopConfig;
@@ -50,86 +50,14 @@ interface SessionMetricsPayload {
   launch?: SessionLaunchMeta;
   loop?: LoopProgress;
   competencyCoverage?: CompetencyCoverage;
-  dimensionSnapshots?: DimensionSnapshot[];
-  deliverySnapshots?: DeliverySnapshot[];
   [key: string]: unknown;
-}
-
-/** How one spoken answer was delivered. */
-export interface DeliverySnapshot {
-  /** Null when the answer was too short to judge pace. */
-  wpm: number | null;
-  wordCount: number;
-  durationSeconds: number;
-  fillerCount: number;
-  longPauseCount: number;
-  recordedAt: string;
-}
-
-/** Per session. */
-export const MAX_DELIVERY_SNAPSHOTS = 30;
-
-export function deliverySnapshotFromMetrics(
-  metrics: DeliveryMetrics,
-): DeliverySnapshot {
-  return {
-    wpm: metrics.wpm,
-    wordCount: metrics.wordCount,
-    durationSeconds: metrics.durationSeconds,
-    fillerCount: metrics.fillerCount,
-    longPauseCount: metrics.longPauseCount,
-    recordedAt: new Date().toISOString(),
-  };
-}
-
-/** Drops anything malformed. */
-export function parseDeliverySnapshots(value: unknown): DeliverySnapshot[] {
-  if (!Array.isArray(value)) return [];
-  const count = (raw: unknown) =>
-    typeof raw === "number" && Number.isFinite(raw) && raw >= 0 ? raw : null;
-  return value.flatMap((entry) => {
-    if (!entry || typeof entry !== "object") return [];
-    const row = entry as Record<string, unknown>;
-    const wordCount = count(row.wordCount);
-    const durationSeconds = count(row.durationSeconds);
-    const fillerCount = count(row.fillerCount);
-    const longPauseCount = count(row.longPauseCount);
-    if (
-      wordCount === null ||
-      durationSeconds === null ||
-      fillerCount === null ||
-      longPauseCount === null ||
-      typeof row.recordedAt !== "string"
-    ) {
-      return [];
-    }
-    return [
-      {
-        wpm: count(row.wpm),
-        wordCount,
-        durationSeconds,
-        fillerCount,
-        longPauseCount,
-        recordedAt: row.recordedAt,
-      },
-    ];
-  });
-}
-
-const MAX_DIMENSION_SNAPSHOTS = 30;
-
-export interface DimensionSnapshot {
-  clarity: number;
-  specificity: number;
-  confidence: number;
-  star: number;
-  recordedAt: string;
 }
 
 export function buildLaunchMetaFromSetup(
   setup: InterviewSetupState,
 ): SessionLaunchMeta {
   return {
+    level: setup.level,
     streamResponses: setup.streamResponses,
     liveCoachingEnabled: setup.liveCoachingEnabled,
     interviewLoop: setup.interviewLoop,
@@ -150,22 +78,6 @@ function parseSessionMetrics(
   return metrics as SessionMetricsPayload;
 }
 
-export function dimensionSnapshotFromAnalysis(
-  analysis: AnalysisResult,
-): DimensionSnapshot {
-  return {
-    clarity: Math.round(analysis.confidenceIndicators.clarity * 10),
-    specificity: Math.round(
-      (10 - analysis.specificityMetrics.vaguenessScore) * 10,
-    ),
-    confidence: Math.round(
-      analysis.confidenceIndicators.assertivenessScore * 10,
-    ),
-    star: Math.round(rubricAverage(analysis) * 10),
-    recordedAt: new Date().toISOString(),
-  };
-}
-
 /** For the first round of a loop. */
 export function buildLoopProgress(
   launch: SessionLaunchMeta,
@@ -175,18 +87,6 @@ export function buildLoopProgress(
     loopId: crypto.randomUUID(),
     loop: launch.interviewLoop,
     completedSessionIds: [],
-  };
-}
-
-export function appendDimensionSnapshot(
-  metrics: SessionMetricsPayload,
-  analysis: AnalysisResult,
-): SessionMetricsPayload {
-  const snapshot = dimensionSnapshotFromAnalysis(analysis);
-  const existing = metrics.dimensionSnapshots ?? [];
-  return {
-    ...metrics,
-    dimensionSnapshots: [...existing, snapshot].slice(-MAX_DIMENSION_SNAPSHOTS),
   };
 }
 
@@ -276,6 +176,7 @@ export function sanitizeLaunchMeta(
   }));
 
   return {
+    level: isPracticeLevel(input.level) ? input.level : undefined,
     streamResponses: Boolean(input.streamResponses),
     liveCoachingEnabled: Boolean(input.liveCoachingEnabled),
     interviewLoop: {

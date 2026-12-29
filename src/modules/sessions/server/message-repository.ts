@@ -58,7 +58,6 @@ export interface TurnAnalysisInput {
   roundType?: string | null;
   overallScore?: number | null;
   strategy?: string | null;
-  confidence?: number | null;
 }
 
 /**
@@ -80,9 +79,8 @@ export async function appendTurn(
     // With no analysis the messages are still stored, without a scored row.
     p_analysis: turnAnalysis?.analysis ?? null,
     p_round_type: turnAnalysis?.roundType ?? null,
-    p_overall_score: roundedOrNull(turnAnalysis?.overallScore),
+    p_overall_score: turnAnalysis?.overallScore ?? null,
     p_strategy: turnAnalysis?.strategy ?? null,
-    p_confidence: roundedOrNull(turnAnalysis?.confidence),
   });
 
   if (error) throw error;
@@ -93,8 +91,4 @@ export async function appendTurn(
   }
 
   return { turnCount };
-}
-
-function roundedOrNull(value: number | null | undefined): number | null {
-  return typeof value === "number" ? Math.round(value) : null;
 }

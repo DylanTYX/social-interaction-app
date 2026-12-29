@@ -1,33 +1,25 @@
-import { difficultyBias } from "@/modules/assessment/domain/interview-difficulty";
 import {
-  STAR_ADVICE,
-  STAR_KEYS,
-  TECHNICAL_AREAS,
-} from "@/modules/assessment/domain/report-insights";
+  type CriterionAverage,
+  averageCriteria,
+  type CriterionLevels,
+  readCriteria,
+  weakestCriterion,
+} from "@/modules/assessment/domain/criteria";
+import {
+  type DialLevel,
+  difficultyBand,
+} from "@/modules/personas/domain/dials";
 import {
   type InterviewRoundType,
   isRoundType,
 } from "@/modules/rounds/domain/interview-rounds";
-import { isTechnicalRound } from "@/modules/rounds/domain/round-types";
 import type { AnswerScoreRow } from "@/modules/sessions/domain/answer-score";
-import type {
-  DeliverySnapshot,
-  SessionLaunchMeta,
-} from "@/modules/sessions/domain/session-launch-meta";
 import {
-  type FillerLabel,
-  fillerLabelFor,
-  paceFromWpm,
-  type PaceLabel,
-} from "@/modules/speech/domain/speech-metrics";
-
-import { findMissing } from "./rubric-checks";
-import {
-  asObject,
-  finiteNumber,
-  starJudged,
-  starPart,
-} from "./stored-analysis";
+  deliveryFigures,
+  type DeliveryFigures,
+  type DeliverySnapshot,
+} from "@/modules/sessions/domain/delivery";
+import type { SessionLaunchMeta } from "@/modules/sessions/domain/session-launch-meta";
 
 /** Scored sessions needed before a trend line is drawn. */
 export const MIN_POINTS_FOR_TREND = 4;
@@ -44,7 +36,9 @@ export const MIN_ANSWERS_TO_NAME_WEAKEST = 4;
 /** The most sessions in each compared group. */
 const MAX_COMPARE_WINDOW = 5;
 
-/** The smallest change in average `difficultyBias` worth mentioning. */
+const BAND_RANK = { gentle: 0, balanced: 1, demanding: 2 } as const;
+
+/** The smallest change in average `BAND_RANK` worth mentioning. */
 const DIFFICULTY_SHIFT_TO_MENTION = 0.75;
 
 export function mean(values: readonly number[]): number {
@@ -62,8 +56,9 @@ export function sessionRoundType(session: {
 interface RecentComparison {
   /** Sessions in each of the two groups. */
   window: number;
+  /** From 0 to 100, like `change`. */
   recentAverage: number;
-  /** Recent average minus the earlier one, in whole points. */
+  /** Recent average minus the earlier one. */
   change: number;
   /** How the recent interviewers compare with the earlier ones. */
   difficultyShift: "tougher" | "gentler" | null;
@@ -71,20 +66,16 @@ interface RecentComparison {
 
 /** Compares the latest sessions with the same number before them. */
 export function compareRecent(
-  points: ReadonlyArray<{
-    score: number;
-    strictness?: number;
-    warmth?: number;
-  }>,
+  points: ReadonlyArray<{ score: number; challenge: DialLevel }>,
 ): RecentComparison | null {
   if (points.length < MIN_ANSWERS_TO_COMPARE) return null;
   const window = Math.min(MAX_COMPARE_WINDOW, Math.floor(points.length / 2));
   const recent = points.slice(-window);
   const before = points.slice(-window * 2, -window);
 
-  const bias = (group: typeof recent) =>
-    mean(group.map((point) => difficultyBias(point.strictness, point.warmth)));
-  const shift = bias(recent) - bias(before);
+  const difficulty = (group: typeof recent) =>
+    mean(group.map((point) => BAND_RANK[difficultyBand(point)]));
+  const shift = difficulty(recent) - difficulty(before);
 
   return {
     window,
@@ -102,100 +93,52 @@ export function compareRecent(
   };
 }
 
-export interface CriterionAverage {
-  key: string;
-  label: string;
-  advice: string;
-  /** Out of 10. */
-  average: number;
-  answers: number;
-  /** Null below `MIN_ANSWERS_TO_COMPARE` answers. */
+export interface CriterionProgress extends CriterionAverage {
+  /** How many answers clearly missed it. */
+  missed: number;
+  /** Newer half minus the older; null below `MIN_ANSWERS_TO_COMPARE`. */
   change: number | null;
-  earlier: number | null;
-}
-
-export interface MissingItem {
-  id: string;
-  label: string;
-  advice: string;
-  /** How many answers lacked it. */
-  answers: number;
-  /** How many answers were judged on it at all. */
-  checked: number;
 }
 
 export interface RoundBreakdown {
   roundType: InterviewRoundType;
   answers: number;
   /** In rubric order. */
-  criteria: CriterionAverage[];
+  criteria: CriterionProgress[];
   /** Null when there are too few answers or a tie for lowest. */
-  weakest: CriterionAverage | null;
-  missing: MissingItem[];
+  weakest: CriterionProgress | null;
   /** The analyzer's notes on what answers lacked, newest first. */
   notes: string[];
 }
 
-function criterionValues(
-  rows: readonly AnswerScoreRow[],
-  read: (row: AnswerScoreRow) => unknown,
-): number[] {
-  return rows.flatMap((row) => {
-    const value = finiteNumber(read(row));
-    return value === null ? [] : [Math.max(0, Math.min(10, value))];
-  });
-}
+/** A mark below this is a clear miss. */
+const MISSED_BELOW = 2.5;
 
+/** Expects answers newest first. */
 function buildCriteria(
   type: InterviewRoundType,
-  rows: readonly AnswerScoreRow[],
-): CriterionAverage[] {
-  const definitions: Array<{
-    key: string;
-    label: string;
-    advice: string;
-    read: (row: AnswerScoreRow) => unknown;
-  }> = isTechnicalRound(type)
-    ? TECHNICAL_AREAS.map(([key, label, advice]) => ({
-        key,
-        label,
-        advice,
-        read: (row) => asObject(row.technical)?.[key],
-      }))
-    : STAR_KEYS.map(([label, key]) => ({
-        key,
-        label,
-        advice: STAR_ADVICE[label],
-        // An unjudged STAR block is all zeros and would drag the average down.
-        read: (row) =>
-          starJudged(row.star) ? starPart(row.star, key)?.quality : undefined,
-      }));
+  answers: readonly CriterionLevels[],
+): CriterionProgress[] {
+  const half = Math.floor(answers.length / 2);
+  const comparable = answers.length >= MIN_ANSWERS_TO_COMPARE;
+  const newer = comparable ? averageCriteria(type, answers.slice(0, half)) : [];
+  const older = comparable ? averageCriteria(type, answers.slice(-half)) : [];
+  const averageOf = (group: readonly CriterionAverage[], key: string) =>
+    group.find((criterion) => criterion.key === key)?.average;
 
-  // Rows arrive newest first, so the first half is the recent one.
-  const half = Math.floor(rows.length / 2);
-  const comparable = rows.length >= MIN_ANSWERS_TO_COMPARE;
-
-  return definitions.flatMap(({ key, label, advice, read }) => {
-    const all = criterionValues(rows, read);
-    if (all.length === 0) return [];
-    const recent = comparable ? criterionValues(rows.slice(0, half), read) : [];
-    const older = comparable
-      ? criterionValues(rows.slice(rows.length - half), read)
-      : [];
-    const hasBoth = recent.length > 0 && older.length > 0;
-    return [
-      {
-        key,
-        label,
-        advice,
-        average: mean(all),
-        answers: all.length,
-        change: hasBoth
-          ? Math.round((mean(recent) - mean(older)) * 10) / 10
+  return averageCriteria(type, answers).map((criterion) => {
+    const after = averageOf(newer, criterion.key);
+    const before = averageOf(older, criterion.key);
+    return {
+      ...criterion,
+      missed: answers.filter(
+        (levels) => (levels[criterion.key] ?? Infinity) < MISSED_BELOW,
+      ).length,
+      change:
+        after !== undefined && before !== undefined
+          ? Math.round((after - before) * 10) / 10
           : null,
-        earlier: hasBoth ? mean(older) : null,
-      },
-    ];
+    };
   });
 }
 
@@ -234,38 +177,22 @@ export function summariseAnswers(
 
   return [...byType.entries()]
     .map(([roundType, group]) => {
-      const criteria = buildCriteria(roundType, group);
-      const sorted = [...criteria].sort((a, b) => a.average - b.average);
-      const lowest = sorted[0];
-      const tied =
-        lowest !== undefined &&
-        sorted.filter((criterion) => criterion.average === lowest.average)
-          .length > 1;
-
+      const criteria = buildCriteria(
+        roundType,
+        group.map((row) => readCriteria(roundType, row.analysis)),
+      );
       return {
         roundType,
         answers: group.length,
         criteria,
         weakest:
-          lowest && !tied && group.length >= MIN_ANSWERS_TO_NAME_WEAKEST
-            ? lowest
+          group.length >= MIN_ANSWERS_TO_NAME_WEAKEST
+            ? weakestCriterion(criteria)
             : null,
-        missing: findMissing(roundType, group),
         notes: buildNotes(group),
       };
     })
     .sort((a, b) => b.answers - a.answers);
-}
-
-interface DeliveryFigures {
-  /** Over answers long enough to time; null if there are none. */
-  wpm: number | null;
-  paceLabel: PaceLabel | null;
-  /** Pooled across answers, so long ones weigh more. */
-  fillersPer100: number | null;
-  fillerLabel: FillerLabel | null;
-  longPausesPerAnswer: number | null;
-  answers: number;
 }
 
 export interface DeliverySummary {
@@ -278,47 +205,6 @@ export interface DeliverySummary {
 
 /** The most answers used for the headline figures. */
 const DELIVERY_WINDOW = 10;
-
-/** Shorter answers do not give a reliable pace. */
-const MIN_WORDS_TO_TIME = 5;
-const MIN_SECONDS_TO_TIME = 2;
-
-function deliveryFigures(
-  snapshots: readonly DeliverySnapshot[],
-): DeliveryFigures {
-  const timed = snapshots.filter(
-    (entry) =>
-      entry.wordCount >= MIN_WORDS_TO_TIME &&
-      entry.durationSeconds >= MIN_SECONDS_TO_TIME,
-  );
-  const timedWords = timed.reduce((sum, entry) => sum + entry.wordCount, 0);
-  const timedSeconds = timed.reduce(
-    (sum, entry) => sum + entry.durationSeconds,
-    0,
-  );
-  const wpm =
-    timedSeconds > 0 ? Math.round((timedWords / timedSeconds) * 60) : null;
-
-  const words = snapshots.reduce((sum, entry) => sum + entry.wordCount, 0);
-  const fillers = snapshots.reduce((sum, entry) => sum + entry.fillerCount, 0);
-  const fillersPer100 =
-    words > 0 ? Math.round((fillers / words) * 1000) / 10 : null;
-
-  return {
-    wpm,
-    paceLabel: paceFromWpm(wpm),
-    fillersPer100,
-    fillerLabel: fillersPer100 === null ? null : fillerLabelFor(fillersPer100),
-    longPausesPerAnswer: snapshots.length
-      ? Math.round(
-          (snapshots.reduce((sum, entry) => sum + entry.longPauseCount, 0) /
-            snapshots.length) *
-            10,
-        ) / 10
-      : null,
-    answers: snapshots.length,
-  };
-}
 
 export function summariseDelivery(
   snapshots: readonly DeliverySnapshot[],

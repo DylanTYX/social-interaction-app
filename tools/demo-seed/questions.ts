@@ -2,7 +2,7 @@
 
 import { type AnswerNotes, round1, type Tier } from "./authored-analysis";
 import { SCREENING_QUESTIONS, STORIES, TECHNICAL_PROBLEMS } from "./content";
-import type { PlannedSession } from "./plan";
+import { type PlannedSession, ROUND_QUESTIONS } from "./plan";
 
 export interface PlannedQuestion {
   question: string;
@@ -133,12 +133,13 @@ export function createQuestionPicker(
 
   return (plan) => {
     const picked: SessionQuestions = { questions: [], covered: {} };
-    while (picked.questions.length < plan.answers) {
+    const answers = plan.leftAfter ?? ROUND_QUESTIONS[plan.type];
+    while (picked.questions.length < answers) {
       const { questions, covered } = pickers[plan.type]();
       picked.questions.push(...questions);
       Object.assign(picked.covered, covered);
     }
-    picked.questions.length = plan.answers;
+    picked.questions.length = answers;
     return picked;
   };
 }

@@ -76,7 +76,8 @@ describe("the text interview screen", () => {
   });
 
   it("opens with the interviewer's question, then answers a reply", async () => {
-    replyToAnswer = () => Response.json(chatTurn("How did you measure that?"));
+    replyToAnswer = () =>
+      Response.json(chatTurn("How did you measure that?", 1));
     screen = await renderScreen(<TextInterview />);
     expect(screen.text()).toContain(OPENING);
 
@@ -84,10 +85,40 @@ describe("the text interview screen", () => {
 
     expect(screen.text()).toContain(ANSWER);
     expect(screen.text()).toContain("How did you measure that?");
-    expect(screen.text()).not.toContain("Coach is reviewing");
+    expect(screen.text()).toContain("Question 2 of 4");
   });
 
-  it("clears the pending coaching note when a turn fails", async () => {
+  it("shows the tip under the answer it is about", async () => {
+    replyToAnswer = () =>
+      Response.json(
+        chatTurn("How did you measure that?", 1, {
+          strength: "You gave a number.",
+          nextStep: "Say what the number was before.",
+        }),
+      );
+    screen = await renderScreen(<TextInterview />);
+
+    await typeAndSend(screen.container, ANSWER);
+
+    const text = screen.text();
+    const tipAt = text.indexOf("Say what the number was before.");
+    expect(tipAt).toBeGreaterThan(text.indexOf(ANSWER));
+    expect(tipAt).toBeLessThan(text.indexOf("How did you measure that?"));
+  });
+
+  it("finishes after the last answer, and asks how it went", async () => {
+    replyToAnswer = () =>
+      Response.json(chatTurn("Thank you, that is everything.", 4));
+    screen = await renderScreen(<TextInterview />);
+
+    await typeAndSend(screen.container, ANSWER);
+
+    expect(screen.text()).toContain("Thank you, that is everything.");
+    expect(screen.text()).toContain("How do you think it went?");
+    expect(screen.container.querySelector("textarea")).toBeNull();
+  });
+
+  it("keeps the answer on screen when a turn fails", async () => {
     replyToAnswer = () =>
       Response.json({ error: "The model is busy." }, { status: 503 });
     screen = await renderScreen(<TextInterview />);
@@ -96,7 +127,6 @@ describe("the text interview screen", () => {
 
     expect(screen.text()).toContain(ANSWER);
     expect(screen.text()).toContain("The model is busy.");
-    expect(screen.text()).not.toContain("Coach is reviewing");
     expect(screen.text()).not.toContain("is thinking");
   });
 

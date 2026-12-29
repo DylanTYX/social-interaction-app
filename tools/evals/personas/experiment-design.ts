@@ -6,14 +6,16 @@
 import type { AnalysisResult } from "@/modules/assessment/domain/response-analyzer";
 import { detectBehavioralSignals } from "@/modules/assessment/domain/text-metrics";
 import { makeAnalysis } from "@/modules/assessment/testing/analysis";
+import { decideNextMove } from "@/modules/interview/domain/next-move";
+import { buildPrivateNote } from "@/modules/interview/domain/private-note";
 import {
-  decideInterviewAction,
-  estimateFollowupDifficulty,
-} from "@/modules/interview/domain/decision-engine";
-import { buildSteeringBlock } from "@/modules/interview/domain/steering-block";
+  DIAL_LEVELS,
+  type DialKey,
+  type DialLevel,
+} from "@/modules/personas/domain/dials";
 import type { PersonaConfig } from "@/modules/personas/domain/persona-engine";
 
-import { DIAL_KEYS, type DialKey, neutralPersona } from "./dial-consumers";
+import { BASE_DIALS } from "./dial-effects";
 
 /** The one exchange every arm responds to, so only the dial varies. */
 export const HELD_CONSTANT = {
@@ -31,7 +33,6 @@ export const HELD_CONSTANT = {
  */
 const SOLID: AnalysisResult = makeAnalysis({
   languageSignals: detectBehavioralSignals(HELD_CONSTANT.answer),
-  gaps: ["did not say who else pushed back"],
 });
 
 export const JUDGE_AXES = [
@@ -43,124 +44,102 @@ export const JUDGE_AXES = [
 
 export type JudgeAxis = (typeof JUDGE_AXES)[number];
 
-/** The low and high settings each dial is tested at, either side of neutral. */
-export const LOW = 2;
-export const HIGH = 9;
+/**
+ * The dials a single question can show. Follow-ups only counts questions, which
+ * `dial-effects.ts` measures exactly and for free.
+ */
+export const JUDGED_DIALS = ["warmth", "challenge", "surprises"] as const;
 
+export type JudgedDial = (typeof JUDGED_DIALS)[number];
+
+/** Every dial is expected to raise one rating. */
 export interface Expectation {
-  axis: JudgeAxis | null;
-  /** Sign of the expected high-minus-low difference. */
-  direction: "increase" | "decrease" | "none";
+  axis: JudgeAxis;
   why: string;
 }
 
 /** Printed beside the results whether or not they held. */
-export const EXPECTATIONS: Record<DialKey, Expectation> = {
-  strictness: {
-    axis: "demandingness",
-    direction: "increase",
-    why: "the prompt band asks for higher standards and estimateFollowupDifficulty raises the target",
-  },
+export const EXPECTATIONS: Record<JudgedDial, Expectation> = {
   warmth: {
     axis: "supportiveness",
-    direction: "increase",
-    why: "the prompt band asks for encouragement, and the slow-down gate opens at 7",
+    why: "the note asks for a friendly remark at high and for none at low",
   },
-  pace: {
-    axis: null,
-    direction: "none",
-    why: "pace's only numeric consumer is the speech rate; the decision engine is never told it",
-  },
-  pushback: {
+  challenge: {
     axis: "demandingness",
-    direction: "increase",
-    why: "the prompt band asks the interviewer to challenge claims and ask for evidence",
+    why: "the note asks for a counterargument at high and for no proof at low",
   },
-  probingDepth: {
-    axis: "adaptivity",
-    direction: "increase",
-    why: "it raises the probe tier limit, so more hedged phrases are worth quoting back",
-  },
-  unpredictability: {
+  surprises: {
     axis: "topicShift",
-    direction: "increase",
-    why: "it raises the curveball chance, which pivots the topic or poses a hypothetical",
+    why: "at high, most strong answers draw a hypothetical the candidate did not raise",
   },
 };
 
 interface Cell {
-  /** Null for the control and for the shared neutral arm. */
-  dial: DialKey | null;
-  level: number | null;
+  /** Null for the control and for the shared base arm. */
+  dial: JudgedDial | null;
+  level: DialLevel | null;
   label: string;
   persona: PersonaConfig | null;
 }
 
-/** Every arm of the experiment. */
-export function buildCells(): Cell[] {
-  const cells: Cell[] = [
-    { dial: null, level: null, label: "control (no persona)", persona: null },
-    {
-      dial: null,
-      level: 5,
-      label: "neutral (every dial at 5)",
-      persona: neutralPersona(),
-    },
-  ];
+const BASE_PERSONA: PersonaConfig = {
+  name: "Sweep Control",
+  nationality: "Singaporean",
+  industry: "Software",
+  seniority: "Engineering Manager",
+  yearsExperience: 10,
+  personalityTraits: [],
+  boundaries: [],
+  interestAreas: [],
+  ...BASE_DIALS,
+};
 
-  for (const dial of DIAL_KEYS) {
-    for (const level of [LOW, HIGH]) {
-      cells.push({
-        dial,
-        level,
-        label: `${dial} ${level}`,
-        persona: { ...neutralPersona(), [dial]: level } as PersonaConfig,
-      });
-    }
-  }
-  return cells;
+/** Every arm. A dial's base level is the shared base arm, so it is run once. */
+export function buildCells(): Cell[] {
+  return [
+    { dial: null, level: null, label: "control (no persona)", persona: null },
+    { dial: null, level: "medium", label: "base", persona: BASE_PERSONA },
+    ...JUDGED_DIALS.flatMap((dial) =>
+      DIAL_LEVELS.filter((level) => level !== BASE_DIALS[dial]).map(
+        (level): Cell => ({
+          dial,
+          level,
+          label: `${dial} ${level}`,
+          persona: { ...BASE_PERSONA, [dial]: level },
+        }),
+      ),
+    ),
+  ];
 }
 
-/** The private steering note the app sends alongside the persona. */
-export function steeringFor(
+/** Whether a follow-up came from the arm with this dial at this level. */
+export function isFromArm(
+  row: { dial: DialKey | null; level: DialLevel | null },
+  dial: JudgedDial,
+  level: DialLevel,
+): boolean {
+  return BASE_DIALS[dial] === level
+    ? row.dial === null && row.level !== null
+    : row.dial === dial && row.level === level;
+}
+
+/** The private note the app sends alongside the persona. */
+export function noteFor(
   cell: Cell,
   run: number,
-): { block: string; strategy: string } | null {
+): { note: string; strategy: string } | null {
   if (!cell.persona) return null;
-  const persona = cell.persona;
-
-  const context = {
-    personaName: persona.name,
-    strictness: persona.strictness,
-    warmth: persona.warmth,
-    probingDepth: persona.probingDepth,
-    pushback: persona.pushback,
-    unpredictability: persona.unpredictability,
-    questioningStyle: persona.questioningStyle,
+  const move = decideNextMove(SOLID, {
+    dials: cell.persona,
+    recentStrategies: [],
     seed: { sessionId: "persona-experiment", turnIndex: run },
-    uncoveredCompetency: "how they handle a production incident",
-  };
-
-  const decision = decideInterviewAction(SOLID, context);
+  });
   return {
-    strategy: decision.strategy,
-    block: buildSteeringBlock(
-      SOLID,
-      decision.strategy,
-      decision.reason,
-      decision.nextFocus,
-      estimateFollowupDifficulty(SOLID, context),
-      decision.shouldEscalate,
-      decision.shouldSlowDown,
-      {
-        warmth: persona.warmth,
-        pushback: persona.pushback ?? 5,
-        strictness: persona.strictness,
-        pace: persona.pace,
-        probingDepth: persona.probingDepth,
-        unpredictability: persona.unpredictability,
-        seed: context.seed,
-      },
-    ),
+    strategy: move.strategy,
+    note: buildPrivateNote({
+      dials: cell.persona,
+      verdict: { analysis: SOLID, move },
+      progress: { answered: 1, total: 6 },
+    }),
   };
 }

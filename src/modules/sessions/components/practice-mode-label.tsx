@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
-/** "Voice" or "Text", with its icon. */
+/** "Spoken" or "Typed", with its icon. */
 export function PracticeModeLabel({
   mode,
   className,
@@ -21,7 +21,7 @@ export function PracticeModeLabel({
       {...props}
     >
       <Icon className={cn("h-3.5 w-3.5", iconClassName)} aria-hidden />
-      {mode === "voice" ? "Voice" : "Text"}
+      {mode === "voice" ? "Spoken" : "Typed"}
     </span>
   );
 }

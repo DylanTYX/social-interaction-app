@@ -1,8 +1,8 @@
-import type { MicroFeedbackResult } from "@/modules/assessment/domain/micro-feedback";
-import type {
-  AnalysisResult,
-  InterviewStrategy,
-} from "@/modules/assessment/domain/response-analyzer";
+import type { AnswerTip } from "@/modules/assessment/domain/answer-tip";
+import type { InterviewStrategy } from "@/modules/assessment/domain/interview-strategy";
+import type { AnalysisResult } from "@/modules/assessment/domain/response-analyzer";
+
+import type { InterviewProgress } from "./interview-progress";
 
 /** Sent as the answer when the timer runs out with nothing said or written. */
 export const NO_RESPONSE_MESSAGE =
@@ -16,20 +16,14 @@ export function isTimedOutCodeAnswer(message: string): boolean {
 }
 
 export interface ChatTurnResponse {
+  /** After the last answer, a closing line rather than a question. */
   aiMessage: string;
   turnCount: number;
   summary: string | null;
+  progress: InterviewProgress;
 
-  /** Null when the answer could not be scored. */
+  /** These are null when the answer could not be scored. */
   analysis: AnalysisResult | null;
   strategy: InterviewStrategy | null;
-  decisionReason: string | null;
-  confidence: number | null;
-
-  shouldEscalate: boolean | null;
-  shouldSlowDown: boolean | null;
-
-  followupSummary: string | null;
-
-  microFeedback: MicroFeedbackResult | null;
+  tip: AnswerTip | null;
 }

@@ -3,9 +3,8 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { NewInterviewButton } from "@/app/dashboard/_components/new-interview-button";
 import { PersonaCard } from "@/modules/personas/components/persona-card";
-import { QUESTIONING_STYLE_META } from "@/modules/personas/domain/persona-engine";
+import { describeStyle } from "@/modules/personas/domain/interviewer-behaviour";
 import {
   createBlankPersonaConfig,
   generateRandomPersonaConfig,
@@ -36,14 +35,12 @@ import {
 import { PersonaLibraryActions } from "./_components/persona-library-actions";
 
 function matchesQuery({ config }: PersonaLibraryEntry, query: string) {
-  const style =
-    QUESTIONING_STYLE_META[config.questioningStyle ?? "conversational"].label;
   return [
     config.name,
     config.seniority,
     config.industry,
     config.nationality,
-    style,
+    describeStyle(config),
   ]
     .join(" ")
     .toLowerCase()
@@ -93,10 +90,12 @@ export default function PersonasPage() {
       id === null ? await createEntry(config) : await updateEntry(id, config);
     setIsSaving(false);
     if (saved) {
-      toast.success(id === null ? "Persona created." : "Persona updated.");
+      toast.success(
+        id === null ? "Interviewer created." : "Interviewer updated.",
+      );
       setDraft(null);
     } else {
-      toast.error(error ?? "Could not save persona.");
+      toast.error(error ?? "Could not save interviewer.");
     }
   };
 
@@ -104,9 +103,9 @@ export default function PersonasPage() {
     setIsAddingRandom(true);
     try {
       if (await createEntry(generateRandomPersonaConfig())) {
-        toast.success("Persona added.");
+        toast.success("Interviewer added.");
       } else {
-        toast.error(error ?? "Could not add persona.");
+        toast.error(error ?? "Could not add interviewer.");
       }
     } finally {
       setIsAddingRandom(false);
@@ -120,7 +119,7 @@ export default function PersonasPage() {
       if (copy) {
         toast.success(`Duplicated as "${copy.config.name}".`);
       } else {
-        toast.error(error ?? "Could not duplicate persona.");
+        toast.error(error ?? "Could not duplicate interviewer.");
       }
     } finally {
       setDuplicatingId(null);
@@ -132,7 +131,7 @@ export default function PersonasPage() {
     setExitingId(id);
     if (!(await deleteEntry(id))) {
       setExitingId(null);
-      toast.error(error ?? "Could not delete persona.");
+      toast.error(error ?? "Could not delete interviewer.");
     }
   };
 
@@ -142,7 +141,7 @@ export default function PersonasPage() {
   } else if (status === "error") {
     content = (
       <ErrorStateCard
-        title="Couldn't load your personas"
+        title="Couldn't load your interviewers"
         description={error ?? "Something went wrong."}
         onRetry={() => void refresh()}
       />
@@ -150,11 +149,11 @@ export default function PersonasPage() {
   } else if (sortedLibrary.length === 0) {
     content = (
       <EmptyStateCard
-        title="Build your interviewer roster"
-        description="Create an interviewer from scratch, or spin up a random one in a click and edit from there."
-        primaryAction={{ label: "Create a persona", onClick: openCreate }}
+        title="No interviewers yet"
+        description="Create an interviewer from scratch, or start from a random one."
+        primaryAction={{ label: "Create an interviewer", onClick: openCreate }}
         secondaryAction={{
-          label: "Generate random persona",
+          label: "Add a random one",
           onClick: () => void handleAddRandom(),
         }}
       />
@@ -162,8 +161,8 @@ export default function PersonasPage() {
   } else if (visibleLibrary.length === 0) {
     content = (
       <EmptyStateCard
-        title="No personas match that search"
-        description="Try a name, a seniority, an industry, or a questioning style."
+        title="No interviewers match that search"
+        description="Try a name, a job title or an industry."
         primaryAction={{ label: "Clear search", onClick: () => setQuery("") }}
       />
     );
@@ -179,7 +178,7 @@ export default function PersonasPage() {
           <PersonaCard
             key={entry.id}
             entry={entry}
-            onSelect={() => openEdit(entry)}
+            onOpen={() => openEdit(entry)}
             className={exitingId === entry.id ? ROW_EXIT : ROW_ENTER}
             style={exitingId === entry.id ? undefined : staggerDelay(index)}
             menu={
@@ -200,9 +199,8 @@ export default function PersonasPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Personas"
-        description="The interviewers you practice with: their seniority, style and how hard they push. Your library is reused across every interview."
-        actions={<NewInterviewButton />}
+        title="Interviewers"
+        description="The people you practise with. Open one to change how they behave."
       />
 
       {(sortedLibrary.length > 0 || query.trim()) && (
@@ -210,8 +208,8 @@ export default function PersonasPage() {
           search={{
             value: query,
             onChange: setQuery,
-            placeholder: "Search name, seniority, industry, or style…",
-            "aria-label": "Search personas",
+            placeholder: "Search name, job title or industry…",
+            "aria-label": "Search interviewers",
           }}
           actions={
             <PersonaLibraryActions
@@ -245,13 +243,13 @@ export default function PersonasPage() {
       <ConfirmDialog
         open={isConfirmingReset}
         onOpenChange={setIsConfirmingReset}
-        title="Restore preset personas?"
-        description="This re-seeds the built-in personas. Your custom personas are not touched."
+        title="Restore preset interviewers?"
+        description="This puts back the built-in interviewers. The ones you made are not touched."
         confirmLabel="Restore presets"
         pendingLabel="Restoring…"
         onConfirm={async () => {
           await resetLibrary();
-          toast.success("Preset personas restored.");
+          toast.success("Preset interviewers restored.");
         }}
       />
 
@@ -260,8 +258,8 @@ export default function PersonasPage() {
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
         }}
-        title="Delete this persona?"
-        description="Interviews already run with this persona keep their saved copy of it."
+        title="Delete this interviewer?"
+        description="Interviews already run with this interviewer keep their saved copy of it."
         onConfirm={async () => {
           if (pendingDelete) await handleDelete(pendingDelete);
         }}

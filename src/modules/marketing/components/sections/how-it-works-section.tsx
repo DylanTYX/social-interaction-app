@@ -8,15 +8,15 @@ import { Reveal } from "@/modules/marketing/components/reveal";
 const STEPS = [
   {
     title: "Set up the role",
-    body: "Paste the job description, attach your resume if you like, then pick a single round or build a loop. Choose text or voice.",
+    body: "Say what job you want and pick a level. Everything else is filled in for you, and you can change any of it.",
   },
   {
     title: "Get interviewed",
-    body: "Answer questions from an interviewer who follows up on what you actually said, and scores each answer as you go.",
+    body: "Speak or type your answers to an interviewer who follows up on what you actually said.",
   },
   {
     title: "Read the report",
-    body: "Scored feedback with reasons, a suggested answer, a tightened rewrite of your own, and your trend across sessions.",
+    body: "A score out of 5 with the reasons for it, and the one thing to change next time.",
   },
 ] as const;
 

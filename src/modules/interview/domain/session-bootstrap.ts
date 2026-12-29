@@ -1,4 +1,3 @@
-import type { AnalysisResult } from "@/modules/assessment/domain/response-analyzer";
 import type { PersonaConfig } from "@/modules/personas/domain/persona-engine";
 import {
   type InterviewLoopConfig,
@@ -6,9 +5,9 @@ import {
 } from "@/modules/rounds/domain/interview-rounds";
 import {
   type DeliverySnapshot,
-  parseDeliverySnapshots,
-  type SessionLaunchMeta,
-} from "@/modules/sessions/domain/session-launch-meta";
+  readDeliverySnapshots,
+} from "@/modules/sessions/domain/delivery";
+import type { SessionLaunchMeta } from "@/modules/sessions/domain/session-launch-meta";
 import {
   createDefaultInterviewSetup,
   type InterviewSetupState,
@@ -44,15 +43,10 @@ export interface ResumedMessage {
   createdAt: string;
 }
 
-export interface LastTurnDecision {
-  strategy: string | null;
-  confidence: number | null;
-}
-
-interface ResumedTranscript {
+export interface ResumedTranscript {
   messages: ResumedMessage[];
-  analyses: AnalysisResult[];
-  lastDecision: LastTurnDecision | null;
+  /** From 0 to 100, one per scored answer. */
+  scores: number[];
   deliverySnapshots: DeliverySnapshot[];
 }
 
@@ -83,11 +77,7 @@ export interface ResumePayload {
     content: string;
     createdAt: string;
   }>;
-  turnAnalyses?: Array<{
-    analysis: unknown;
-    strategy?: string | null;
-    confidence?: number | null;
-  }>;
+  turnAnalyses?: Array<{ overallScore: number | null }>;
 }
 
 const DEFAULT = createDefaultInterviewSetup();
@@ -111,9 +101,6 @@ export const EMPTY_BOOTSTRAP: BootstrapState = {
 export function readResumedTranscript(
   payload: ResumePayload,
 ): ResumedTranscript {
-  const turnAnalyses = payload.turnAnalyses ?? [];
-  const last = turnAnalyses.at(-1);
-
   return {
     messages: (payload.messages ?? []).map((row) => ({
       id: row.id,
@@ -121,19 +108,10 @@ export function readResumedTranscript(
       content: row.content,
       createdAt: row.createdAt,
     })),
-    analyses: turnAnalyses
-      .map((row) => row.analysis as AnalysisResult)
-      .filter(Boolean),
-    deliverySnapshots: parseDeliverySnapshots(
-      payload.session?.metrics?.deliverySnapshots,
+    scores: (payload.turnAnalyses ?? []).flatMap(({ overallScore }) =>
+      typeof overallScore === "number" ? [overallScore] : [],
     ),
-    lastDecision: last
-      ? {
-          strategy: typeof last.strategy === "string" ? last.strategy : null,
-          confidence:
-            typeof last.confidence === "number" ? last.confidence : null,
-        }
-      : null,
+    deliverySnapshots: readDeliverySnapshots(payload.session?.metrics),
   };
 }
 

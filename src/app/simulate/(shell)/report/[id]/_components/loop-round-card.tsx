@@ -17,13 +17,6 @@ import type { SessionLaunchMeta } from "@/modules/sessions/domain/session-launch
 import { createDefaultResumeConfig } from "@/modules/sessions/domain/setup-config";
 import { InlineError } from "@/shared/components/inline-error";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
 import { readJson } from "@/shared/lib/fetch-json";
 import { toUserMessage } from "@/shared/lib/user-facing-error";
 
@@ -55,6 +48,7 @@ function useStartNextRound(sessionId: string) {
       saveInterviewLaunch({
         scenarioValue: session.scenarioValue,
         customScenarioBrief: launchMeta.customScenarioBrief,
+        level: launchMeta.level,
         streamResponses: launchMeta.streamResponses,
         liveCoachingEnabled: launchMeta.liveCoachingEnabled,
         personaConfig: session.personaConfig,
@@ -94,55 +88,33 @@ export function LoopRoundCard({
   const breakMinutes = suggestedBreakMinutes(round.durationMinutes);
 
   return (
-    <Card className="border-primary-border bg-primary-subtle">
-      <CardHeader>
-        <CardTitle className="text-lg">
-          Round {loop.currentRoundIndex + 1} of {loop.rounds.length} complete
-        </CardTitle>
-        <CardDescription>
-          {round.title} · {ROUND_TYPE_LABELS[round.type]}
-        </CardDescription>
-      </CardHeader>
-      {nextRound ? (
-        <>
-          <CardContent className="flex flex-wrap items-center justify-between gap-3">
-            <div className="text-sm text-foreground/80">
-              Next up: <strong>{nextRound.title}</strong>
-              {breakMinutes > 0 && ` · suggested ${breakMinutes} min break`}
-            </div>
-            <Button onClick={() => void start()} disabled={starting}>
-              {starting ? "Starting…" : "Start next round"}
-            </Button>
-            <p className="w-full text-xs text-muted-foreground">
-              Your next interviewer will see a short summary of this round.
-            </p>
-            {error && <InlineError className="w-full">{error}</InlineError>}
-          </CardContent>
-          {loopId && (
-            <CardContent>
-              <Link
-                href={`/simulate/loop/${loopId}`}
-                className="text-sm font-medium text-primary hover:underline"
-              >
-                See how you are tracking across rounds so far →
-              </Link>
-            </CardContent>
-          )}
-        </>
-      ) : (
-        <CardContent className="space-y-3">
-          <p className="text-sm text-foreground/80">
-            All {loop.rounds.length} rounds complete.
-          </p>
-          {loopId && (
-            <Button variant="outline" asChild>
-              <Link href={`/simulate/loop/${loopId}`}>
-                View the loop report
-              </Link>
-            </Button>
-          )}
-        </CardContent>
-      )}
-    </Card>
+    <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary-border bg-primary-subtle p-5 print:hidden">
+      <div className="min-w-0">
+        <h2 className="font-display text-lg font-semibold tracking-tight text-foreground">
+          {nextRound
+            ? `Next: ${ROUND_TYPE_LABELS[nextRound.type]}`
+            : "That was the last round"}
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Round {loop.currentRoundIndex + 1} of {loop.rounds.length} is done.
+          {nextRound &&
+            breakMinutes > 0 &&
+            ` Take ${breakMinutes} minutes if you want a break.`}
+        </p>
+        {error && <InlineError className="mt-2">{error}</InlineError>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {loopId && (
+          <Button variant="outline" asChild>
+            <Link href={`/simulate/loop/${loopId}`}>See the whole day</Link>
+          </Button>
+        )}
+        {nextRound && (
+          <Button onClick={() => void start()} disabled={starting}>
+            {starting ? "Starting…" : "Start the next round"}
+          </Button>
+        )}
+      </div>
+    </section>
   );
 }

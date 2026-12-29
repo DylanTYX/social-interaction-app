@@ -1,4 +1,4 @@
-import { SIGNAL_READINGS } from "@/modules/assessment/domain/report-insights";
+import { SIGNAL_READINGS } from "@/modules/assessment/domain/signal-readings";
 import type { BehavioralSignalType } from "@/modules/assessment/domain/text-metrics";
 import { PANEL_LABEL } from "@/shared/components/page-header";
 import { Card } from "@/shared/components/ui/card";

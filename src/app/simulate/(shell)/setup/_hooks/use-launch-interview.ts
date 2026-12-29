@@ -15,9 +15,7 @@ import {
 import {
   buildRoundScenarioDescription,
   buildRoundScenarioTitle,
-  getCurrentRound,
 } from "@/modules/rounds/domain/interview-rounds";
-import type { PracticeMode } from "@/modules/rounds/domain/practice-mode";
 import { buildLaunchMetaFromSetup } from "@/modules/sessions/domain/session-launch-meta";
 import type { InterviewSetupState } from "@/modules/sessions/domain/setup-config";
 import { readJson } from "@/shared/lib/fetch-json";
@@ -25,13 +23,6 @@ import { fetchWithRetry } from "@/shared/lib/fetch-retry";
 import { toUserMessage, UserFacingError } from "@/shared/lib/user-facing-error";
 
 import type { SetupDocuments } from "./use-setup-documents";
-
-/** The mode the first round opens in, which a loop can set for itself. */
-export function getLaunchMode(setup: InterviewSetupState): PracticeMode {
-  return setup.interviewLoop.enabled
-    ? getCurrentRound(setup.interviewLoop).practiceMode
-    : setup.practiceMode;
-}
 
 /** The library entry the interviewer still matches, or null once edited. */
 function findPersonaId(
@@ -73,7 +64,7 @@ export function useLaunchInterview({
     try {
       saveInterviewSetup(setup);
 
-      const practiceMode = getLaunchMode(setup);
+      const { practiceMode } = setup;
       const scenario = resolveScenarioForLaunch(setup);
       const jobDescriptionId = attachmentId(
         "job description",
@@ -107,7 +98,6 @@ export function useLaunchInterview({
 
       saveInterviewLaunch({
         ...resolvedSetup,
-        practiceMode,
         sessionId: session.id,
         jobDescription: {
           ...resolvedSetup.jobDescription,

@@ -55,8 +55,3 @@ export function parseCodeAnswer(message: string): ParsedCodeAnswer | null {
     note,
   };
 }
-
-export function describeCode(code: string): string {
-  const lines = code.split("\n").filter((l) => l.trim()).length;
-  return `${lines} line${lines === 1 ? "" : "s"}`;
-}

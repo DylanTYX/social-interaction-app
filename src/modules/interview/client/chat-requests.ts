@@ -8,6 +8,11 @@ interface TurnRequest {
   userMessage: string;
 }
 
+interface StreamedTurnRequest extends TurnRequest {
+  /** To rebuild the progress of a turn whose reply was lost. */
+  totalQuestions: number;
+}
+
 function postChat(body: Record<string, unknown>): Promise<Response> {
   return fetch("/api/chat", {
     method: "POST",
@@ -40,7 +45,7 @@ export async function requestTurn(
  * recovered from the server if it was stored, and requested again if not.
  */
 export async function streamTurn(
-  request: TurnRequest,
+  { totalQuestions, ...request }: StreamedTurnRequest,
   onDelta: (chunk: string) => void,
 ): Promise<{ turn: ChatTurnResponse; streamBroke: boolean }> {
   const response = await postChat({ ...request, streamResponse: true });
@@ -55,6 +60,7 @@ export async function streamTurn(
     const recovered = await recoverPersistedTurn(
       request.sessionId,
       request.userMessage,
+      totalQuestions,
     );
     return {
       turn: recovered ?? (await requestTurn(request)),

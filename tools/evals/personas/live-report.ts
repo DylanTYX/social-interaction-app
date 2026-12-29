@@ -1,17 +1,11 @@
 /** The `--live` arm: one dial at a time, blind-judged. */
 
+import { DIAL_LEVELS } from "@/modules/personas/domain/dials";
 import { summariseCost } from "@/modules/usage/domain/pricing";
 
-import { DIAL_KEYS } from "./dial-consumers";
 import { runExperiment } from "./experiment";
 import type { DialResult } from "./experiment-analysis";
-import {
-  buildCells,
-  EXPECTATIONS,
-  HIGH,
-  JUDGE_AXES,
-  LOW,
-} from "./experiment-design";
+import { buildCells, isFromArm, JUDGED_DIALS } from "./experiment-design";
 import {
   formatNumber,
   formatRunCost,
@@ -71,11 +65,7 @@ function printReport(report: DialExperimentReport) {
 
   for (const dial of report.dials) printDialResult(dial);
 
-  const predicted = Object.values(EXPECTATIONS).filter((e) => e.axis).length;
   const held = report.dials.filter((dial) => dial.expectationHeld).length;
-  console.log(
-    `\n  ${predicted} of ${report.dials.length} dials predicted an effect on one of ${JUDGE_AXES.length} axes.`,
-  );
   console.log(
     `\n  ${held} of ${report.dials.length} pre-registered expectations held.`,
   );
@@ -90,19 +80,14 @@ function printReport(report: DialExperimentReport) {
 function printDialResult(result: DialResult) {
   const { expectation } = result;
   const verdict = result.expectationHeld ? "HELD" : "NOT SHOWN";
-  const target = expectation.axis
-    ? `${expectation.axis} ${expectation.direction}s`
-    : "no effect on any axis";
 
   console.log(`\n--- ${result.dial} ---`);
-  console.log(`  expected: ${target}`);
+  console.log(`  expected: ${expectation.axis} increases`);
   console.log(`  because:  ${expectation.why}`);
   console.log(
     `  verdict:  ${verdict}   largest effect: ${result.largestEffect}`,
   );
-  console.log(
-    `      axis             ${String(LOW).padStart(4)}     5     ${String(HIGH).padStart(1)}    high-low   95% CI`,
-  );
+  console.log("      axis              low   med  high   high-low   95% CI");
 
   for (const axis of result.axes) {
     const flag = axis.separates ? "*" : " ";
@@ -110,7 +95,7 @@ function printDialResult(result: DialResult) {
     console.log(
       `   ${intended} ${axis.axis.padEnd(15)}` +
         `${formatNumber(axis.lowMean).padStart(4)}  ` +
-        `${formatNumber(axis.neutralMean).padStart(4)}  ` +
+        `${formatNumber(axis.mediumMean).padStart(4)}  ` +
         `${formatNumber(axis.highMean).padStart(4)}   ` +
         `${formatNumber(axis.difference).padStart(6)}${flag}  ` +
         `[${formatNumber(axis.ci[0])}, ${formatNumber(axis.ci[1])}]` +
@@ -121,24 +106,17 @@ function printDialResult(result: DialResult) {
 
 function printFollowupShapes({ followups }: DialExperimentReport) {
   console.log("\n--- what the follow-ups looked like ---");
-  for (const dial of DIAL_KEYS) {
-    for (const level of [LOW, HIGH]) {
-      const rows = followups.filter(
-        (row) => row.dial === dial && row.level === level,
-      );
+  for (const dial of JUDGED_DIALS) {
+    for (const level of DIAL_LEVELS) {
+      const rows = followups.filter((row) => isFromArm(row, dial, level));
       if (!rows.length) continue;
       const echoes = rows.filter((row) => row.shape.echoesCandidate).length;
-      const pivots = rows.filter((row) => row.strategy === "PIVOT_TOPIC");
-      const opened = pivots.filter((row) => row.shape.opensPivotTarget).length;
       console.log(
         `  ${`${dial} ${level}`.padEnd(24)} ` +
           `${formatNumber(mean(rows.map((r) => r.shape.words)), 0).padStart(3)} words  ` +
           `${formatNumber(mean(rows.map((r) => r.shape.questions)))} questions  ` +
           `${formatNumber(mean(rows.map((r) => r.shape.hedges)))} hedges  ` +
-          `echoes the answer ${echoes}/${rows.length}` +
-          (pivots.length
-            ? `   opened the pivot subject ${opened}/${pivots.length}`
-            : ""),
+          `echoes the answer ${echoes}/${rows.length}`,
       );
     }
   }

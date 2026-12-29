@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { parsePersonaConfig } from "@/modules/personas/domain/persona-schema";
+import { parseNamedPersona } from "@/modules/personas/domain/persona-schema";
 import {
   deletePersona,
   updatePersona,
@@ -15,29 +15,15 @@ export const PATCH = authenticatedRoute<{ id: string }>(
   { name: "PATCH /api/personas/[id]", bucket: "persona" },
   async ({ request, params, supabase }) => {
     const id = parseUuid(params.id, "id");
-    const body = await readJsonBody<{
-      name?: string;
-      config?: unknown;
-    }>(request);
-    const config = parsePersonaConfig(body.config);
-    const name =
-      typeof body.name === "string" && body.name.trim()
-        ? body.name.trim()
-        : config?.name?.trim();
-
-    if (!config || !name) {
+    const input = parseNamedPersona(await readJsonBody<unknown>(request));
+    if (!input) {
       return NextResponse.json(
-        {
-          error: "Missing required fields. Expected `name` and `config`.",
-        },
+        { error: "Missing required fields. Expected `name` and `config`." },
         { status: 400 },
       );
     }
 
-    const persona = await updatePersona(supabase, id, {
-      name,
-      config: { ...config, name },
-    });
+    const persona = await updatePersona(supabase, id, input);
 
     return NextResponse.json({ persona });
   },

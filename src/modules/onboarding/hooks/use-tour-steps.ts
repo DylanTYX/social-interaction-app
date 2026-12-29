@@ -2,12 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import {
-  isOnboardingComplete,
-  isTourDone,
-  markTourDone,
-  START_TOUR_EVENT,
-} from "@/modules/onboarding/client/onboarding";
+import { START_TOUR_EVENT } from "@/modules/onboarding/client/onboarding";
 import { findTourTarget } from "@/modules/onboarding/client/tour-target";
 import {
   TOUR_STEPS,
@@ -17,7 +12,8 @@ import {
 const DESKTOP_QUERY = "(min-width: 1024px)";
 const FIRST_CHECK_MS = 400;
 const RECHECK_MS = 250;
-const GIVE_UP_MS = 5000;
+/** A new user has no scores or goals yet, so some stops never appear. */
+const GIVE_UP_MS = 1500;
 
 const isTourRequested = () =>
   new URLSearchParams(window.location.search).get("tour") === "1";
@@ -41,7 +37,7 @@ export function useTourSteps() {
       if (!window.matchMedia(DESKTOP_QUERY).matches) return;
       window.clearTimeout(timer);
       const startedAt = Date.now();
-      // The dashboard loads in parts, so wait for every target to appear.
+      // The page loads in parts, so give every target a chance to appear.
       const check = () => {
         const available = TOUR_STEPS.filter(findTourTarget);
         const complete = available.length === TOUR_STEPS.length;
@@ -56,8 +52,7 @@ export function useTourSteps() {
       timer = window.setTimeout(check, FIRST_CHECK_MS);
     };
 
-    // A new user sees the goal picker first, which then starts the tour.
-    if (isTourRequested() || (!isTourDone() && isOnboardingComplete())) start();
+    if (isTourRequested()) start();
 
     window.addEventListener(START_TOUR_EVENT, start);
     return () => {
@@ -67,10 +62,7 @@ export function useTourSteps() {
   }, []);
 
   const isLast = index >= steps.length - 1;
-  const finish = useCallback(() => {
-    markTourDone();
-    setSteps([]);
-  }, []);
+  const finish = useCallback(() => setSteps([]), []);
   const next = useCallback(() => {
     if (isLast) finish();
     else setIndex((current) => current + 1);

@@ -1,32 +1,32 @@
 "use client";
 
+import Link from "next/link";
 import { use } from "react";
 
-import { parseCoverage } from "@/modules/assessment/domain/competencies";
-import { CompetencyCoverageCard } from "@/modules/reports/components/competency-coverage-card";
-import { InterviewerCard } from "@/modules/reports/components/interviewer-card";
+import { drillCategoryForRoundType } from "@/modules/question-bank";
+import { DeliveryFacts } from "@/modules/reports/components/delivery-facts";
 import { ReportLoadError } from "@/modules/reports/components/report-load-error";
-import { ScoreReveal } from "@/modules/reports/components/score-reveal";
+import { ScoreBanner } from "@/modules/reports/components/score-banner";
+import { ScoreBreakdown } from "@/modules/reports/components/score-breakdown";
 import { SessionNotesCard } from "@/modules/reports/components/session-notes-card";
 import { readReportFigures } from "@/modules/reports/domain/session-report";
+import { readSelfRating } from "@/modules/sessions/domain/self-rating";
 import {
-  readCompetencyCoverage,
   readLaunchMeta,
   readLoopProgress,
 } from "@/modules/sessions/domain/session-launch-meta";
+import { SessionUsageNote } from "@/modules/usage/components/session-usage-note";
 import { PageContainer } from "@/shared/components/page-header";
-import { SectionCard } from "@/shared/components/section-card";
+import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { CONTENT_ENTER } from "@/shared/lib/motion";
-import { cn } from "@/shared/lib/utils";
 
-import { DimensionProfileCard } from "./_components/dimension-profile-card";
+import { AnswerList } from "./_components/answer-list";
 import { LoopRoundCard } from "./_components/loop-round-card";
 import { ReportHeader } from "./_components/report-header";
-import { ScoreTiles } from "./_components/score-tiles";
-import { TranscriptCard } from "./_components/transcript-card";
 import { useSessionReport } from "./_hooks/use-session-report";
 
+/** What the score was, why, and what to do next. */
 export default function SessionReportPage({
   params,
 }: {
@@ -39,7 +39,7 @@ export default function SessionReportPage({
     return (
       <PageContainer>
         <ReportLoadError
-          title="Couldn't load that session"
+          title="Couldn't load that report"
           description={error}
         />
       </PageContainer>
@@ -50,13 +50,13 @@ export default function SessionReportPage({
     return (
       <PageContainer>
         <Skeleton className="h-9 w-72 max-w-full rounded-md" />
-        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-44 rounded-2xl" />
         <Skeleton className="h-72 rounded-xl" />
       </PageContainer>
     );
   }
 
-  const { session, messages, turnAnalyses, jobDescription } = report;
+  const { session, jobDescription } = report;
   const figures = readReportFigures(report);
   const loop = readLaunchMeta(session)?.interviewLoop;
 
@@ -65,35 +65,25 @@ export default function SessionReportPage({
       <ReportHeader
         session={session}
         jobDescription={jobDescription}
-        scoredAnswers={figures.scoredAnswers}
+        roundType={figures.roundType}
+        questions={figures.answers.length}
         onSessionChange={patchSession}
       />
 
-      <ScoreReveal sessionId={session.id} actualScore={figures.overall}>
-        {(prediction, justRevealed) => (
-          <div
-            className={cn(
-              "space-y-6",
-              justRevealed &&
-                "animate-in fade-in-0 slide-in-from-bottom-2 duration-500 ease-soft",
-            )}
-          >
-            <ScoreTiles
-              session={session}
-              figures={figures}
-              predictedScore={
-                prediction?.kind === "guessed" ? prediction.guess : null
-              }
-            />
-            <DimensionProfileCard figures={figures} />
-            <InterviewerCard
-              personaName={session.personaName}
-              personaConfig={session.personaConfig}
-              strategies={turnAnalyses.map((entry) => entry.strategy)}
-            />
-          </div>
-        )}
-      </ScoreReveal>
+      <ScoreBanner
+        score={figures.overall}
+        selfRating={readSelfRating(session.id)}
+        focus={figures.focus}
+        actions={
+          <Button asChild size="lg">
+            <Link
+              href={`/dashboard/drills?topic=${drillCategoryForRoundType(figures.roundType)}`}
+            >
+              Practise with one question
+            </Link>
+          </Button>
+        }
+      />
 
       {loop?.enabled && (
         <LoopRoundCard
@@ -103,33 +93,27 @@ export default function SessionReportPage({
         />
       )}
 
-      <CompetencyCoverageCard
-        coverage={parseCoverage(readCompetencyCoverage(session))}
-      />
-
-      {session.summary && (
-        <SectionCard
-          title="Session summary"
-          description="Auto-generated rolling summary used during the interview."
-        >
-          <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/80">
-            {session.summary}
-          </p>
-        </SectionCard>
-      )}
-
-      <TranscriptCard
-        session={session}
-        messages={messages}
-        turnAnalyses={turnAnalyses}
-        roundType={figures.round?.type}
-      />
+      {/* On a phone the reasons for the score come before the answers. */}
+      <div className="grid grid-cols-1 items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="space-y-10 lg:col-start-2 lg:row-start-1">
+          <ScoreBreakdown criteria={figures.criteria} focus={figures.focus} />
+          {figures.delivery && <DeliveryFacts delivery={figures.delivery} />}
+        </div>
+        <div className="lg:col-start-1 lg:row-start-1">
+          <AnswerList
+            figures={figures}
+            practiceMode={session.practiceMode}
+            sessionId={session.id}
+          />
+        </div>
+      </div>
 
       <SessionNotesCard
         sessionId={session.id}
         notes={session.notes}
         onSaved={(notes) => patchSession({ notes })}
       />
+      <SessionUsageNote sessionId={session.id} />
     </PageContainer>
   );
 }

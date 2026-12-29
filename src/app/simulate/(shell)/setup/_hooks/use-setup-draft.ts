@@ -5,6 +5,10 @@ import {
   loadInterviewSetup,
   saveInterviewSetup,
 } from "@/modules/interview/domain/interview-setup";
+import {
+  createSingleRound,
+  isRoundType,
+} from "@/modules/rounds/domain/interview-rounds";
 import type { PracticeMode } from "@/modules/rounds/domain/practice-mode";
 import {
   createDefaultInterviewSetup,
@@ -18,11 +22,35 @@ function withLinkSettings(
 ): InterviewSetupState {
   const stream = searchParams.get("stream");
   const mode = searchParams.get("mode");
+  const type = searchParams.get("type");
+  const withMode = withPracticeMode(
+    setup,
+    mode === "voice" || mode === "text" ? mode : setup.practiceMode,
+  );
+  return {
+    ...withMode,
+    streamResponses: stream === null ? setup.streamResponses : stream === "1",
+    interviewLoop: isRoundType(type)
+      ? createSingleRound(withMode.interviewLoop, type)
+      : withMode.interviewLoop,
+  };
+}
+
+/** Every round is answered the same way. */
+function withPracticeMode(
+  setup: InterviewSetupState,
+  practiceMode: PracticeMode,
+): InterviewSetupState {
   return {
     ...setup,
-    streamResponses: stream === null ? setup.streamResponses : stream === "1",
-    practiceMode:
-      mode === "voice" || mode === "text" ? mode : setup.practiceMode,
+    practiceMode,
+    interviewLoop: {
+      ...setup.interviewLoop,
+      rounds: setup.interviewLoop.rounds.map((round) => ({
+        ...round,
+        practiceMode,
+      })),
+    },
   };
 }
 
@@ -53,17 +81,7 @@ export function useSetupDraft() {
     setSetup((current) => ({ ...current, ...partial }));
 
   const updateMode = (practiceMode: PracticeMode) =>
-    setSetup((current) => ({
-      ...current,
-      practiceMode,
-      interviewLoop: {
-        ...current.interviewLoop,
-        rounds: current.interviewLoop.rounds.map((round) => ({
-          ...round,
-          practiceMode,
-        })),
-      },
-    }));
+    setSetup((current) => withPracticeMode(current, practiceMode));
 
-  return { setup, setSetup, updateSetup, updateMode };
+  return { setup, updateSetup, updateMode };
 }

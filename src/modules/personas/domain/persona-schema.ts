@@ -3,26 +3,13 @@ import {
   MAX_PERSONA_LIST_ITEMS,
 } from "@/shared/lib/input-limits";
 
-import { clampDial } from "./dial-rules";
-import {
-  COMMUNICATION_STYLES,
-  type CommunicationStyle,
-  isQuestioningStyle,
-  type PersonaConfig,
-  type PersonaVoiceGender,
-} from "./persona-engine";
+import { readDials, readSpeakingSpeed } from "./dials";
+import type { PersonaConfig, PersonaVoiceGender } from "./persona-engine";
 
 /** Validates a `PersonaConfig` from a request body or localStorage. */
 
 function isVoiceGender(value: unknown): value is PersonaVoiceGender {
   return value === "female" || value === "male" || value === "unspecified";
-}
-
-function isCommunicationStyle(value: unknown): value is CommunicationStyle {
-  return (
-    typeof value === "string" &&
-    (COMMUNICATION_STYLES as readonly string[]).includes(value)
-  );
 }
 
 /** Bounded because these lists go into the prompt billed on every turn. */
@@ -64,18 +51,8 @@ export function parsePersonaConfig(value: unknown): PersonaConfig | null {
     nationality,
     industry,
     seniority,
-    communicationStyle: isCommunicationStyle(input.communicationStyle)
-      ? input.communicationStyle
-      : "direct",
-    strictness: clampDial(input.strictness),
-    warmth: clampDial(input.warmth),
-    pace: clampDial(input.pace),
-    pushback: clampDial(input.pushback),
-    probingDepth: clampDial(input.probingDepth),
-    unpredictability: clampDial(input.unpredictability),
-    questioningStyle: isQuestioningStyle(input.questioningStyle)
-      ? input.questioningStyle
-      : "conversational",
+    ...readDials(input),
+    speakingSpeed: readSpeakingSpeed(input),
     voiceGender: isVoiceGender(input.voiceGender)
       ? input.voiceGender
       : "unspecified",
@@ -83,5 +60,35 @@ export function parsePersonaConfig(value: unknown): PersonaConfig | null {
     personalityTraits: stringList(input.personalityTraits),
     boundaries: stringList(input.boundaries),
     interestAreas: stringList(input.interestAreas),
+  };
+}
+
+/** The name and config in a request to save an interviewer; null if incomplete. */
+export function parseNamedPersona(
+  body: unknown,
+): { name: string; config: PersonaConfig } | null {
+  if (!body || typeof body !== "object") return null;
+  const input = body as { name?: unknown; config?: unknown };
+  const config = parsePersonaConfig(input.config);
+  if (!config) return null;
+  const name = nonEmptyString(input.name) ?? config.name;
+  return { name, config: { ...config, name } };
+}
+
+/** A stored interviewer, brought up to the current shape. */
+export function readStoredPersona(stored: PersonaConfig): PersonaConfig {
+  const input: Record<string, unknown> = { ...stored };
+  return {
+    name: stored.name,
+    nationality: stored.nationality,
+    industry: stored.industry,
+    seniority: stored.seniority,
+    ...readDials(input),
+    speakingSpeed: readSpeakingSpeed(input),
+    voiceGender: stored.voiceGender,
+    yearsExperience: stored.yearsExperience,
+    personalityTraits: stored.personalityTraits ?? [],
+    boundaries: stored.boundaries ?? [],
+    interestAreas: stored.interestAreas ?? [],
   };
 }

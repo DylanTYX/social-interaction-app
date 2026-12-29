@@ -1,10 +1,16 @@
 # Evaluation
 
 Unit tests cannot show whether a model's output is useful, so the AI parts are
-measured separately. This page gives the method, the final results and what they
+measured separately. This page gives the method, the results so far and what they
 do not show. The raw output is in [results](results/).
 
-| Question                                       | Result                                                  |
+> **The scoring, dial and coaching results below are from the submitted version.**
+> The marking and the interviewer dials have since been redesigned, for the
+> reasons those results gave. The new versions are built and pass their offline
+> checks, but have not been measured with live models. See
+> [paid runs still to do](#paid-runs-still-to-do).
+
+| Question                                       | Result, submitted version                               |
 | ---------------------------------------------- | ------------------------------------------------------- |
 | Does the scorer tell strong answers from weak? | Yes: 43.7 points apart, against 11.7 for a baseline     |
 | Does it place answers in the expected band?    | 77.8% of the time, against 55.6% for a baseline         |
@@ -13,6 +19,28 @@ do not show. The raw output is in [results](results/).
 | What does an interview cost?                   | $0.0069 a session in the recorded usage                 |
 
 The commands are in [Testing](../guides/testing.md#evaluation-harnesses).
+
+## Paid runs still to do
+
+Each of these calls OpenAI, so none has been run. The costs are estimates from
+the earlier runs. Start from a clean commit, and save the output in
+[results](results/).
+
+| #   | Run                                         | What it settles                                                                                                          | About |
+| --- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----- |
+| 1   | `npm run eval:models`                       | Whether every model still accepts requests                                                                               | $0.01 |
+| 2   | `npm run eval:scoring -- --runs=5`          | Whether the new criteria fix the lenient coding marks, and whether the model reports the likelihoods used between levels | $0.05 |
+| 3   | `npm run eval:personas -- --live --runs=51` | Whether Warmth, Challenge and Surprises change the questions as intended                                                 | $0.15 |
+| 4   | `npm run eval:coaching -- --live`           | Whether rewrites still add claims the candidate did not make                                                             | $0.05 |
+| 5   | One full practice interview by voice        | Whether the spoken flow, the ending and the timing feel right                                                            | $0.05 |
+
+Two results need action if they come out badly:
+
+- **Run 2 says 0% of marks fall between two levels.** The model does not report
+  likelihoods. The app still works with whole levels. For finer marks, set
+  `ANALYZER_MODEL` to a model that reports them.
+- **Run 2 is still lenient on code.** Tighten the descriptions for the coding
+  round in `src/modules/assessment/domain/rubrics.ts` and run it again.
 
 ## Scoring
 
@@ -54,6 +82,14 @@ answer was 3.90 points.
 - Coding answers are the weakest area. Weak code averaged 49.6 and mediocre code
   76.2, both above their bands. Treat scores in coding rounds with care.
 
+### What changed because of this
+
+- Each criterion now has five levels with a written description. The model used
+  to give 0 to 10 on each, and a total from 0 to 100.
+- Code works out the total. The model no longer gives one.
+- Every type of round has its own criteria. Screening, HR and CS fundamentals had
+  been marked on ones made for other rounds.
+
 ## Interviewer dials
 
 ### Method
@@ -85,11 +121,27 @@ Other findings:
   (+3.6) than on its predicted measure.
 - At probing depth 9, 38 of 51 questions quoted the candidate's words, against 6
   of 51 at depth 2.
-- An offline check covers every setting from 1 to 10. Each dial gives ten
-  distinct behaviours, except probing depth, where 6 and 7 are the same.
+- An offline check covered every setting from 1 to 10. Two neighbouring settings
+  of probing depth, 6 and 7, behaved the same.
 
 This run was made from a working tree with uncommitted changes, and the output
 says so. Repeat it from a clean commit before relying on the exact figures.
+
+### What changed because of this
+
+The six dials from 1 to 10 became four with three levels. The reasons are in
+[Interviewer](../architecture/interviewer.md#dials).
+
+The rules behind the new dials can be checked for free, because code applies
+them. In 200 simulated interviews of eight answers, for each level:
+
+| Dial       | What was counted             | Low | Medium | High |
+| ---------- | ---------------------------- | --- | ------ | ---- |
+| Challenge  | Claims quoted back           | 0.0 | 1.3    | 2.5  |
+| Follow-ups | New topics (fewer is deeper) | 4.0 | 2.7    | 2.3  |
+| Surprises  | Unexpected questions         | 0.0 | 0.7    | 1.6  |
+
+Warmth changes only the wording, so it needs a live run.
 
 ## Coaching
 

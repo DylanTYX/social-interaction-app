@@ -3,15 +3,14 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 
 import type { BootstrapState } from "@/modules/interview/domain/session-bootstrap";
-import { resolveVoiceForPersona } from "@/modules/personas/domain/persona-voice";
+import {
+  resolveVoiceForPersona,
+  voiceDelivery,
+} from "@/modules/personas/domain/persona-voice";
 import {
   extractSpeakableOutsideCode,
   getSpeechService,
 } from "@/modules/speech/client/speech-service";
-import {
-  paceToRatePercent,
-  voiceStyleFor,
-} from "@/modules/speech/domain/speech-voices";
 import { reportClientError } from "@/shared/lib/report-client-error";
 
 /** Buffered once speech has started, so a reply is not read in fragments. */
@@ -28,16 +27,13 @@ export function useInterviewerVoice({
   /** Must be stable. Called when audio fails, so the words can be shown. */
   onUnheard: () => void;
 }) {
-  const { nationality, voiceGender, pace, warmth } = personaConfig;
+  const { nationality, voiceGender } = personaConfig;
   const { accentsEnabled, ttsEnabled } = voiceConfig;
   const { uri: voiceUri } = useMemo(
     () => resolveVoiceForPersona({ nationality, voiceGender, accentsEnabled }),
     [nationality, voiceGender, accentsEnabled],
   );
-  const prosody = {
-    ratePercent: paceToRatePercent(pace),
-    style: voiceStyleFor(voiceUri, warmth) ?? undefined,
-  };
+  const prosody = voiceDelivery(personaConfig, voiceUri);
 
   const serviceRef = useRef(getSpeechService());
   const ttsEnabledRef = useRef(ttsEnabled);

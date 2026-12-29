@@ -2,19 +2,19 @@
 
 import { FileText, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Fragment, type ReactNode } from "react";
 
 import { updateInterviewSetup } from "@/modules/interview/domain/interview-setup";
 import type {
   ReportSession,
   SessionReport,
 } from "@/modules/reports/domain/session-report";
+import {
+  type InterviewRoundType,
+  ROUND_TYPE_LABELS,
+} from "@/modules/rounds/domain/interview-rounds";
 import { EditableTitle } from "@/modules/sessions/components/editable-title";
-import { PracticeModeLabel } from "@/modules/sessions/components/practice-mode-label";
 import { withoutDeletedAttachments } from "@/modules/sessions/domain/session-launch-meta";
-import { useTokenUsage } from "@/modules/usage/hooks/use-token-usage";
 import { Button } from "@/shared/components/ui/button";
-import { formatTokens, formatUsd } from "@/shared/lib/format";
 
 import { ReportActionsMenu } from "./report-actions-menu";
 
@@ -28,34 +28,22 @@ function formatReportDate(iso: string): string {
   });
 }
 
-/** One line of facts, separated by dots. */
-function Facts({ items }: { items: ReactNode[] }) {
-  return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground [&>span]:whitespace-nowrap">
-      {items.map((item, index) => (
-        <Fragment key={index}>
-          {index > 0 && <span aria-hidden>·</span>}
-          <span>{item}</span>
-        </Fragment>
-      ))}
-    </p>
-  );
-}
-
 /** The session's name, the facts about it, and what to do with the report. */
 export function ReportHeader({
   session,
   jobDescription,
-  scoredAnswers,
+  roundType,
+  questions,
   onSessionChange,
 }: {
   session: ReportSession;
   jobDescription: SessionReport["jobDescription"];
-  scoredAnswers: number;
+  roundType: InterviewRoundType;
+  /** How many were answered. */
+  questions: number;
   onSessionChange: (patch: Partial<ReportSession>) => void;
 }) {
   const router = useRouter();
-  const { usage } = useTokenUsage({ sessionId: session.id });
 
   /** Fills the setup page with this interview's choices. */
   const handlePractiseAgain = () => {
@@ -63,6 +51,7 @@ export function ReportHeader({
     updateInterviewSetup({
       scenarioValue: session.scenarioValue,
       customScenarioBrief: launch?.customScenarioBrief ?? "",
+      level: launch?.level,
       practiceMode: session.practiceMode,
       personaConfig: session.personaConfig,
       personaLibraryId: launch?.personaLibraryId,
@@ -73,21 +62,13 @@ export function ReportHeader({
     router.push(`/simulate/setup?mode=${session.practiceMode}`);
   };
 
-  const facts: ReactNode[] = [
-    <PracticeModeLabel key="mode" mode={session.practiceMode} />,
-    session.personaName,
-    `${scoredAnswers} scored answer${scoredAnswers === 1 ? "" : "s"}`,
+  const minutes = Math.round(session.durationMinutes ?? 0);
+  const facts = [
+    `${ROUND_TYPE_LABELS[roundType]} with ${session.personaName}`,
+    `${questions} question${questions === 1 ? "" : "s"}`,
+    minutes > 0 && `${minutes} minute${minutes === 1 ? "" : "s"}`,
     formatReportDate(session.startedAt),
-  ];
-  if (usage && usage.totalTokens > 0) {
-    const cost =
-      usage.costUsd === null ? "" : ` (about ${formatUsd(usage.costUsd)})`;
-    facts.push(
-      <span key="usage" className="tabular-nums">
-        {formatTokens(usage.totalTokens)} tokens{cost}
-      </span>,
-    );
-  }
+  ].filter(Boolean);
 
   return (
     <header className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
@@ -98,7 +79,7 @@ export function ReportHeader({
           generatedTitle={session.scenarioTitle ?? session.scenarioValue}
           onRenamed={(title) => onSessionChange({ title })}
         />
-        <Facts items={facts} />
+        <p className="text-muted-foreground">{facts.join(", ")}</p>
         {jobDescription && (
           <p
             className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground"
@@ -118,7 +99,7 @@ export function ReportHeader({
       </div>
 
       <div className="flex items-center gap-2 print:hidden">
-        <Button onClick={handlePractiseAgain}>
+        <Button variant="outline" onClick={handlePractiseAgain}>
           <RotateCcw />
           Practise again
         </Button>

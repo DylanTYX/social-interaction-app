@@ -19,14 +19,14 @@ export function HeroSection() {
     <section className="pt-10 pb-12 md:pt-16 md:pb-20">
       <LandingContainer>
         <div className="mx-auto flex max-w-225 flex-col items-center gap-5 text-center">
-          <Eyebrow>Mock interviews, text or voice</Eyebrow>
+          <Eyebrow>Mock interviews, spoken or typed</Eyebrow>
           <h1 className="max-w-[22ch] font-display text-[clamp(2.3rem,4.6vw,3.8rem)] font-bold leading-[1.06] tracking-[-0.03em] text-balance text-foreground">
-            Practice with an interviewer who follows up.
+            Practise with an interviewer who follows up.
           </h1>
           <Lede className="max-w-[58ch] text-[clamp(1.05rem,1.3vw,1.2rem)]">
             ConvoTrainer runs realistic mock interviews for the role you&apos;re
-            going for. It listens to how you answer, scores each response as you
-            go, and asks the follow-up a real interviewer would.
+            going for. It listens to your answers, asks the follow-up a real
+            interviewer would, and shows you the one thing to change.
           </Lede>
           <div className="mt-2 flex flex-wrap justify-center gap-3">
             <Button

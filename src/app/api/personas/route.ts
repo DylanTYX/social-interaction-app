@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { parsePersonaConfig } from "@/modules/personas/domain/persona-schema";
+import { parseNamedPersona } from "@/modules/personas/domain/persona-schema";
 import {
   createPersona,
   listPersonas,
@@ -21,31 +21,15 @@ export const GET = authenticatedRoute(
 export const POST = authenticatedRoute(
   { name: "POST /api/personas", bucket: "personas" },
   async ({ request, supabase, user }) => {
-    const body = await readJsonBody<{
-      name?: string;
-      config?: unknown;
-      kind?: string;
-    }>(request);
-    const config = parsePersonaConfig(body.config);
-    const name =
-      typeof body.name === "string" && body.name.trim()
-        ? body.name.trim()
-        : config?.name?.trim();
-
-    if (!config || !name) {
+    const input = parseNamedPersona(await readJsonBody<unknown>(request));
+    if (!input) {
       return NextResponse.json(
-        {
-          error:
-            "Missing required fields. Expected `name` and `config` (PersonaConfig).",
-        },
+        { error: "Missing required fields. Expected `name` and `config`." },
         { status: 400 },
       );
     }
 
-    const persona = await createPersona(supabase, user.id, {
-      name,
-      config: { ...config, name },
-    });
+    const persona = await createPersona(supabase, user.id, input);
 
     return NextResponse.json({ persona }, { status: 201 });
   },

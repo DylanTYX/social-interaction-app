@@ -1,290 +1,142 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import {
-  type AnalysisResult,
-  type InterviewStrategy,
-  isInterviewStrategy,
-} from "@/modules/assessment/domain/response-analyzer";
+import { countAnswers } from "@/modules/interview/domain/answers";
 import type { ChatTurnResponse } from "@/modules/interview/domain/chat-contract";
 import {
-  buildInterviewMetrics,
-  type InterviewMetrics,
-} from "@/modules/interview/domain/interview-metrics";
-import { isInterviewComplete } from "@/modules/interview/domain/interview-progress";
+  type InterviewProgress,
+  isInterviewOver,
+} from "@/modules/interview/domain/interview-progress";
+import type { ResumedTranscript } from "@/modules/interview/domain/session-bootstrap";
 import {
-  createInterviewSessionState,
-  type InterviewSessionState,
-  type InterviewStage,
-  interviewStage,
-  recordInterviewTurn,
-} from "@/modules/interview/domain/interview-session-state";
-import type { LastTurnDecision } from "@/modules/interview/domain/session-bootstrap";
-import {
-  appendDimensionSnapshot,
   type DeliverySnapshot,
   deliverySnapshotFromMetrics,
-  type DimensionSnapshot,
-  dimensionSnapshotFromAnalysis,
   MAX_DELIVERY_SNAPSHOTS,
-} from "@/modules/sessions/domain/session-launch-meta";
+} from "@/modules/sessions/domain/delivery";
 import type { DeliveryMetrics } from "@/modules/speech/domain/speech-metrics";
 
 import { useActiveSessionTime } from "./use-active-session-time";
 
+interface TurnRecord {
+  progress: InterviewProgress;
+  /** From 0 to 100, one per scored answer. */
+  scores: number[];
+  delivery: DeliverySnapshot[];
+}
+
 export interface InterviewTurnState {
-  sessionState: InterviewSessionState;
-  analyses: AnalysisResult[];
-  metrics: InterviewMetrics | null;
-  lastFollowupPrompt: string | null;
-  lastDecisionReason: string | null;
-  lastStrategy: InterviewStrategy | null;
-  lastConfidence: number | null;
-  /** One per scored spoken answer, including those restored on resume. */
-  deliverySnapshots: DeliverySnapshot[];
-  /** Includes turns restored on resume. */
-  scoredTurns: number;
-  targetTurns: number;
-  stage: InterviewStage;
-  /** Record and persist a turn. Null when the turn was not scored. */
+  progress: InterviewProgress;
+  /** The last question has been answered. */
+  isOver: boolean;
+  /** Record and save an answered question. */
   applyTurn: (
     turn: ChatTurnResponse,
-    extras?: { delivery?: DeliveryMetrics | null },
-  ) => { isComplete: boolean } | null;
-  /** Mark the session complete and persist its final metrics. */
+    delivery?: DeliveryMetrics | null,
+  ) => { isOver: boolean };
+  /** Mark the session complete. */
   endSession: () => Promise<void>;
 }
 
-/** Best-effort mirror of progress to the session row. */
-async function persistTurn(
+/** Copies progress to the session row. A failure must not stop the interview. */
+async function saveProgress(
   sessionId: string,
-  input: {
-    metrics: InterviewMetrics;
-    snapshots: DimensionSnapshot[];
-    deliverySnapshots: DeliverySnapshot[];
-    completed: boolean;
-    flushActiveTime: () => Promise<void>;
-  },
+  { scores, delivery }: TurnRecord,
+  completed: boolean,
 ): Promise<void> {
-  const body: Record<string, unknown> = {
-    averageScore: Number.isFinite(input.metrics.averageOverallScore)
-      ? Math.round(input.metrics.averageOverallScore)
-      : null,
-    metrics: {
-      ...input.metrics,
-      dimensionSnapshots: input.snapshots,
-      ...(input.deliverySnapshots.length > 0
-        ? { deliverySnapshots: input.deliverySnapshots }
-        : {}),
-    },
-  };
-
-  if (input.completed) {
-    body.status = "completed";
-    body.endedAt = new Date().toISOString();
-    await input.flushActiveTime();
-  }
-
   try {
     await fetch(`/api/sessions/${sessionId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify({
+        averageScore:
+          scores.length > 0
+            ? Math.round(
+                scores.reduce((sum, score) => sum + score, 0) / scores.length,
+              )
+            : null,
+        metrics: delivery.length > 0 ? { deliverySnapshots: delivery } : {},
+        ...(completed && {
+          status: "completed",
+          endedAt: new Date().toISOString(),
+        }),
+      }),
     });
   } catch {
-    // A failed mirror must not interrupt the interview.
+    // The transcript and scores are already stored by the server.
   }
 }
 
-/** Scored-turn bookkeeping for an interview session. */
+/** How far through the interview the candidate is, and how they have scored. */
 export function useInterviewTurnState({
   sessionId,
-  personaName,
-  targetTurns,
-  initialAnalyses: restoredAnalyses,
-  initialDeliverySnapshots: restoredDelivery,
-  initialDecision,
+  totalQuestions,
+  resumed,
 }: {
   sessionId: string | null;
-  personaName: string;
-  /** How many scored turns this round runs for. */
-  targetTurns: number;
-  initialAnalyses?: AnalysisResult[];
-  initialDeliverySnapshots?: DeliverySnapshot[];
-  initialDecision?: LastTurnDecision | null;
+  totalQuestions: number;
+  /** Arrives after the first render, when a session is being resumed. */
+  resumed: ResumedTranscript | null;
 }): InterviewTurnState {
-  const [localState, setLocalState] = useState<InterviewSessionState>(() =>
-    createInterviewSessionState(sessionId ?? "local", personaName),
-  );
-  // The real id and name are not known on the first render.
-  const sessionState = useMemo(
+  /** Null until a question is answered on this visit. */
+  const [answeredHere, setAnsweredHere] = useState<TurnRecord | null>(null);
+  const restored = useMemo<TurnRecord>(
     () => ({
-      ...localState,
-      sessionId: sessionId ?? localState.sessionId,
-      personaName,
+      progress: {
+        answered: countAnswers(resumed?.messages ?? []).answered,
+        total: totalQuestions,
+      },
+      scores: resumed?.scores ?? [],
+      delivery: resumed?.deliverySnapshots ?? [],
     }),
-    [localState, sessionId, personaName],
+    [resumed, totalQuestions],
   );
-
-  const restoredTurns = restoredAnalyses?.length ?? 0;
-  const scoredTurns = restoredTurns + localState.turnCount;
-  const stage = interviewStage(
-    { ...sessionState, turnCount: scoredTurns },
-    targetTurns,
-  );
-  const flushActiveTime = useActiveSessionTime(sessionId, stage !== "report");
-
-  const [analyses, setAnalyses] = useState<AnalysisResult[]>([]);
-  const [metrics, setMetrics] = useState<InterviewMetrics | null>(null);
-  const [snapshots, setSnapshots] = useState<DimensionSnapshot[]>([]);
-  const [deliverySnapshots, setDeliverySnapshots] = useState<
-    DeliverySnapshot[] | null
-  >(null);
-  const [lastFollowupPrompt, setLastFollowupPrompt] = useState<string | null>(
-    null,
-  );
-  const [lastDecisionReason, setLastDecisionReason] = useState<string | null>(
-    null,
-  );
-  const [lastStrategy, setLastStrategy] = useState<InterviewStrategy | null>(
-    null,
-  );
-  const [lastConfidence, setLastConfidence] = useState<number | null>(null);
-
-  // Restored history arrives after the first render, so it is merged here
-  // rather than used as initial state.
-  const effectiveAnalyses = useMemo(
-    () => (analyses.length > 0 ? analyses : (restoredAnalyses ?? [])),
-    [analyses, restoredAnalyses],
-  );
-  const effectiveSnapshots = useMemo(
-    () =>
-      snapshots.length > 0
-        ? snapshots
-        : effectiveAnalyses.map(dimensionSnapshotFromAnalysis),
-    [snapshots, effectiveAnalyses],
-  );
-  const effectiveDelivery = useMemo(
-    () => deliverySnapshots ?? restoredDelivery ?? [],
-    [deliverySnapshots, restoredDelivery],
-  );
-
-  const restoredStrategy = isInterviewStrategy(initialDecision?.strategy)
-    ? initialDecision.strategy
-    : null;
+  const record = answeredHere ?? restored;
+  const isOver = isInterviewOver(record.progress);
+  const flushActiveTime = useActiveSessionTime(sessionId, !isOver);
 
   const applyTurn = useCallback<InterviewTurnState["applyTurn"]>(
-    (turn, extras) => {
-      if (!turn.analysis || !turn.strategy) return null;
+    (turn, delivery) => {
+      const next: TurnRecord = {
+        progress: turn.progress,
+        scores: turn.analysis
+          ? [...record.scores, turn.analysis.overallScore]
+          : record.scores,
+        delivery: delivery
+          ? [...record.delivery, deliverySnapshotFromMetrics(delivery)].slice(
+              -MAX_DELIVERY_SNAPSHOTS,
+            )
+          : record.delivery,
+      };
+      setAnsweredHere(next);
 
-      const { analysis, strategy } = turn;
-      const confidence = turn.confidence ?? 50;
-
-      const nextState = recordInterviewTurn(sessionState, {
-        question: turn.aiMessage,
-        analysis,
-        decision: {
-          strategy,
-          reason: turn.decisionReason ?? "",
-          confidence,
-          shouldEscalate: turn.shouldEscalate ?? false,
-          shouldSlowDown: turn.shouldSlowDown ?? false,
-          nextFocus: analysis.followupTopics?.[0] ?? "specific examples",
-        },
-      });
-      const nextAnalyses = [...effectiveAnalyses, analysis];
-      const nextMetrics = buildInterviewMetrics({
-        analyses: nextAnalyses,
-        state: nextState,
-        restoredTurns,
-      });
-      const nextSnapshots =
-        appendDimensionSnapshot(
-          { dimensionSnapshots: effectiveSnapshots },
-          analysis,
-        ).dimensionSnapshots ?? [];
-      const nextDelivery = extras?.delivery
-        ? [
-            ...effectiveDelivery,
-            deliverySnapshotFromMetrics(extras.delivery),
-          ].slice(-MAX_DELIVERY_SNAPSHOTS)
-        : effectiveDelivery;
-
-      setLocalState(nextState);
-      setAnalyses(nextAnalyses);
-      setMetrics(nextMetrics);
-      setSnapshots(nextSnapshots);
-      if (extras?.delivery) setDeliverySnapshots(nextDelivery);
-      setLastFollowupPrompt(turn.followupSummary);
-      setLastDecisionReason(turn.decisionReason);
-      setLastStrategy(strategy);
-      setLastConfidence(confidence);
-
-      const isComplete = isInterviewComplete(
-        restoredTurns + nextState.turnCount,
-        targetTurns,
-      );
+      const over = isInterviewOver(next.progress);
       if (sessionId) {
-        void persistTurn(sessionId, {
-          metrics: nextMetrics,
-          snapshots: nextSnapshots,
-          deliverySnapshots: nextDelivery,
-          completed: isComplete,
-          flushActiveTime,
-        });
+        void (async () => {
+          if (over) await flushActiveTime();
+          await saveProgress(sessionId, next, over);
+        })();
       }
-
-      return { isComplete };
+      return { isOver: over };
     },
-    [
-      effectiveAnalyses,
-      effectiveSnapshots,
-      effectiveDelivery,
-      restoredTurns,
-      sessionId,
-      sessionState,
-      targetTurns,
-      flushActiveTime,
-    ],
+    [record, sessionId, flushActiveTime],
   );
 
   const endSession = useCallback(async () => {
     if (!sessionId) return;
-    await persistTurn(sessionId, {
-      metrics: buildInterviewMetrics({
-        analyses: effectiveAnalyses,
-        state: sessionState,
-        restoredTurns,
-      }),
-      snapshots: effectiveSnapshots,
-      deliverySnapshots: effectiveDelivery,
-      completed: true,
-      flushActiveTime,
-    });
-  }, [
-    effectiveAnalyses,
-    effectiveSnapshots,
-    effectiveDelivery,
-    sessionId,
-    sessionState,
-    restoredTurns,
-    flushActiveTime,
-  ]);
+    await flushActiveTime();
+    await saveProgress(sessionId, record, true);
+  }, [record, sessionId, flushActiveTime]);
 
-  return {
-    sessionState,
-    targetTurns,
-    scoredTurns,
-    stage,
-    analyses: effectiveAnalyses,
-    metrics,
-    lastFollowupPrompt,
-    lastDecisionReason,
-    lastStrategy: lastStrategy ?? restoredStrategy,
-    lastConfidence: lastConfidence ?? initialDecision?.confidence ?? null,
-    deliverySnapshots: effectiveDelivery,
-    applyTurn,
-    endSession,
-  };
+  // The page was closed after the last answer but before it was marked complete.
+  const closedRef = useRef(false);
+  const resumedAfterEnd =
+    resumed !== null && isInterviewOver(restored.progress);
+  useEffect(() => {
+    if (!resumedAfterEnd || closedRef.current) return;
+    closedRef.current = true;
+    void endSession();
+  }, [resumedAfterEnd, endSession]);
+
+  return { progress: record.progress, isOver, applyTurn, endSession };
 }

@@ -1,24 +1,18 @@
-import { CircleAlert } from "lucide-react";
-
+import { rubricFor } from "@/modules/assessment/domain/rubrics";
 import {
   Eyebrow,
   LandingPanel,
   LandingSection,
-  PanelLabel,
   SectionHead,
 } from "@/modules/marketing/components/landing-layout";
 import { Reveal } from "@/modules/marketing/components/reveal";
-import { RubricRadarExample } from "@/modules/marketing/components/rubric-radar-example";
-import {
-  EXAMPLE_ANALYSES,
-  EXAMPLE_NOTED_ANSWER,
-  FOLLOW_UP_EXAMPLE,
-} from "@/modules/marketing/domain/landing-examples";
+import { FOLLOW_UP_EXAMPLE } from "@/modules/marketing/domain/landing-examples";
 import { RoundTag } from "@/modules/rounds/components/round-tag";
 import { Badge } from "@/shared/components/ui/badge";
 import { cn } from "@/shared/lib/utils";
 
-const NOTED_ANSWER = EXAMPLE_ANALYSES[EXAMPLE_NOTED_ANSWER];
+/** The marking guide for one part of a behavioural answer. */
+const RESULT = rubricFor("behavioral").find(({ key }) => key === "result");
 
 function Story({
   eyebrow,
@@ -135,46 +129,24 @@ export function DifferenceSection() {
       <Story
         flip
         eyebrow="Honest scoring"
-        title="Scored against the real rubric for the round."
-        body="Behavioral answers are judged on Situation, Task, Action and Result, and on how specific and clear you were. Technical ones on correctness, complexity and edge cases, among others. Each answer's score says what was missing, in plain words."
+        title="Marked on what that kind of interview looks for."
+        body="Behavioural answers are marked on the situation, your own actions and the result. Coding answers are marked on the approach, correctness and testing, among others. Every mark from 1 to 5 has a written description, so you know what a 4 takes."
       >
         <LandingPanel className="p-5">
           <MockHead>
-            <span>Dimension profile</span>
+            <span>How “{RESULT?.label}” is marked</span>
             <RoundTag type="behavioral" />
           </MockHead>
-          <p className="-mt-1.5 text-[13px] text-muted-foreground">
-            Averaged across this round&apos;s scored answers, on the STAR
-            rubric.
-          </p>
-          <div className="mt-2">
-            <RubricRadarExample />
-          </div>
-          <div className="mt-3 border-t border-border pt-3.5">
-            <PanelLabel>Under answer {EXAMPLE_NOTED_ANSWER + 1}</PanelLabel>
-            <div className="mt-2 flex items-center gap-2">
-              <Badge
-                variant={
-                  NOTED_ANSWER.overallScore >= 75 ? "success" : "warning"
-                }
-                className="font-semibold tabular-nums"
-              >
-                {NOTED_ANSWER.overallScore}%
-              </Badge>
-              <span className="text-xs text-muted-foreground">this answer</span>
-            </div>
-            <ul className="mt-2 space-y-1 text-xs leading-relaxed">
-              {NOTED_ANSWER.gaps.map((gap) => (
-                <li key={gap} className="flex gap-1.5 text-warning-emphasis">
-                  <CircleAlert
-                    className="mt-0.5 size-3.5 shrink-0"
-                    aria-hidden
-                  />
-                  <span>{gap}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <ol className="divide-y divide-border border-t border-border">
+            {RESULT?.anchors.map((anchor, index) => (
+              <li key={anchor} className="flex gap-4 py-2.5 text-sm">
+                <span className="w-3 shrink-0 font-semibold text-foreground tabular-nums">
+                  {index + 1}
+                </span>
+                <span className="text-muted-foreground">{anchor}</span>
+              </li>
+            ))}
+          </ol>
         </LandingPanel>
       </Story>
 

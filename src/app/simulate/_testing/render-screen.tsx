@@ -31,19 +31,19 @@ export function seedLaunch(patch: Partial<InterviewLaunchPayload>): void {
   });
 }
 
-export function chatTurn(aiMessage: string): ChatTurnResponse {
+export function chatTurn(
+  aiMessage: string,
+  answered = 0,
+  tip: ChatTurnResponse["tip"] = null,
+): ChatTurnResponse {
   return {
     aiMessage,
     turnCount: 1,
     summary: null,
+    progress: { answered, total: 4 },
     analysis: null,
     strategy: null,
-    decisionReason: null,
-    confidence: null,
-    shouldEscalate: null,
-    shouldSlowDown: null,
-    followupSummary: null,
-    microFeedback: null,
+    tip,
   };
 }
 

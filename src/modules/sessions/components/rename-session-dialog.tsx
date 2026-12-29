@@ -82,9 +82,9 @@ function RenameForm({
       }}
     >
       <DialogHeader>
-        <DialogTitle>Rename session</DialogTitle>
+        <DialogTitle>Rename interview</DialogTitle>
         <DialogDescription>
-          Only changes how the session is listed. The interview itself is
+          Only changes how the interview is listed. The interview itself is
           untouched.
         </DialogDescription>
       </DialogHeader>
@@ -93,7 +93,7 @@ function RenameForm({
         className="my-4"
         value={draft}
         maxLength={MAX_SESSION_TITLE_CHARS}
-        aria-label="Session title"
+        aria-label="Interview title"
         onChange={(event) => setDraft(event.target.value)}
       />
       <DialogFooter className="gap-2 sm:justify-between">

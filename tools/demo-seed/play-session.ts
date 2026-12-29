@@ -1,21 +1,13 @@
 /** Plays a planned session through: its transcript, analyses and metrics. */
 
-import type {
-  AnalysisResult,
-  InterviewStrategy,
-} from "@/modules/assessment/domain/response-analyzer";
-import { buildInterviewMetrics } from "@/modules/interview/domain/interview-metrics";
-import {
-  createInterviewSessionState,
-  recordInterviewTurn,
-} from "@/modules/interview/domain/interview-session-state";
+import type { InterviewStrategy } from "@/modules/assessment/domain/interview-strategy";
+import type { AnalysisResult } from "@/modules/assessment/domain/response-analyzer";
 import { PRESET_PERSONAS } from "@/modules/personas/domain/persona-engine";
 import type { InterviewRoundType } from "@/modules/rounds/domain/interview-rounds";
 import {
   type DeliverySnapshot,
   deliverySnapshotFromMetrics,
-  dimensionSnapshotFromAnalysis,
-} from "@/modules/sessions/domain/session-launch-meta";
+} from "@/modules/sessions/domain/delivery";
 import { analyzeDelivery } from "@/modules/speech/domain/speech-metrics";
 
 import {
@@ -39,8 +31,8 @@ export interface DemoAnalysisRow {
   turn_index: number;
   round_type: InterviewRoundType;
   overall_score: number;
-  strategy: InterviewStrategy;
-  confidence: number;
+  /** Null after the last answer, which no question follows. */
+  strategy: InterviewStrategy | null;
   analysis: AnalysisResult;
 }
 
@@ -75,20 +67,17 @@ function speak(
 }
 
 export function playSession(input: {
-  id: string;
   plan: PlannedSession;
   questions: PlannedQuestion[];
   startedAt: string;
   voiceProgress: number;
   random: () => number;
 }) {
-  const { id, plan, questions, startedAt, voiceProgress, random } = input;
+  const { plan, questions, startedAt, voiceProgress, random } = input;
   const personaName = PRESET_PERSONAS[plan.persona].name;
   const messages: DemoMessageRow[] = [];
   const analyses: DemoAnalysisRow[] = [];
   const deliverySnapshots: DeliverySnapshot[] = [];
-  const answerTimes: string[] = [];
-  let state = createInterviewSessionState(id, personaName);
   let clock = startedAt;
 
   const say = (role: DemoMessageRow["role"], content: string) => {
@@ -126,54 +115,28 @@ export function playSession(input: {
       random,
       notes: item.notes,
     });
-    const strategy = strategyFor(plan.type, tier);
+    const next = questions[index + 1];
     clock = addSeconds(clock, 75 + Math.floor(random() * 90));
     say("user", answer);
-    answerTimes.push(clock);
     analyses.push({
       turn_index: messages.length,
       round_type: plan.type,
-      overall_score: score,
-      strategy,
-      confidence: Math.round(60 + random() * 25),
+      overall_score: analysis.overallScore,
+      strategy: next ? strategyFor(plan.type, tier) : null,
       analysis,
     });
 
-    const next = questions[index + 1];
     const reply = next
       ? `${tier === "strong" ? "That's a clear example." : "Thanks."} ${next.question}`
       : "That's all my questions. Thanks, Alex, this was useful.";
-    state = recordInterviewTurn(state, {
-      question: reply,
-      analysis,
-      decision: {
-        strategy,
-        reason: "",
-        confidence: 70,
-        shouldEscalate: tier === "strong",
-        shouldSlowDown: tier === "weak",
-        nextFocus: analysis.followupTopics[0] ?? "specific examples",
-      },
-    });
     clock = addSeconds(clock, 20 + Math.floor(random() * 25));
     say("assistant", reply);
   });
 
-  const analysisHistory = analyses.map((row) => row.analysis);
-  const metrics = {
-    ...buildInterviewMetrics({
-      analyses: analysisHistory,
-      state,
-      restoredTurns: 0,
-    }),
-    sessionId: id,
-    // The app's helpers stamp the current time; these are the seeded times.
-    lastUpdated: clock,
-    dimensionSnapshots: analysisHistory.map((analysis, index) => ({
-      ...dimensionSnapshotFromAnalysis(analysis),
-      recordedAt: answerTimes[index],
-    })),
-    ...(deliverySnapshots.length ? { deliverySnapshots } : {}),
+  return {
+    messages,
+    analyses,
+    metrics: deliverySnapshots.length ? { deliverySnapshots } : {},
+    endedAt: clock,
   };
-  return { messages, analyses, metrics, endedAt: clock };
 }

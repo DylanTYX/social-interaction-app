@@ -18,6 +18,7 @@ export interface DeliveryMetrics {
   fillerBreakdown: { word: string; count: number }[];
   /** Gaps between phrases of at least `LONG_PAUSE_SECONDS`. */
   longPauseCount: number;
+  longestPauseSeconds: number;
   paceLabel: PaceLabel | null;
   fillerLabel: FillerLabel;
 }
@@ -67,8 +68,11 @@ export const PACE_BANDS = {
   fastAbove: 185,
 } as const;
 
-/** Fillers per 100 words. */
-export const FILLER_BANDS = { cleanBelow: 2, frequentAbove: 5 } as const;
+/**
+ * Fillers per 100 words. Ordinary conversation has about 2.5, so "clean" means
+ * no more than that; see docs/research/evidence.md.
+ */
+export const FILLER_BANDS = { cleanBelow: 3, frequentAbove: 6 } as const;
 
 export function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
@@ -109,6 +113,7 @@ export function analyzeDelivery(
 
   let durationSeconds = 0;
   let longPauseCount = 0;
+  let longestPause = 0;
   const timed = phrases
     .filter((p) => Number.isFinite(p.offsetSeconds) && p.durationSeconds > 0)
     .sort((a, b) => a.offsetSeconds - b.offsetSeconds);
@@ -124,6 +129,7 @@ export function analyzeDelivery(
       const prevEnd = timed[i - 1].offsetSeconds + timed[i - 1].durationSeconds;
       const gap = timed[i].offsetSeconds - prevEnd;
       if (gap >= LONG_PAUSE_SECONDS) longPauseCount += 1;
+      longestPause = Math.max(longestPause, gap);
     }
   }
 
@@ -140,29 +146,8 @@ export function analyzeDelivery(
     fillerPer100Words: Math.round(fillerPer100Words * 10) / 10,
     fillerBreakdown,
     longPauseCount,
+    longestPauseSeconds: Math.round(longestPause * 10) / 10,
     paceLabel: paceFromWpm(wpm),
     fillerLabel: fillerLabelFor(fillerPer100Words),
   };
-}
-
-export function describeDelivery(metrics: DeliveryMetrics): string {
-  const parts: string[] = [];
-  if (metrics.wpm !== null && metrics.paceLabel) {
-    parts.push(`${metrics.wpm} wpm (${metrics.paceLabel})`);
-  }
-  if (metrics.fillerCount > 0) {
-    parts.push(
-      `${metrics.fillerCount} filler${metrics.fillerCount === 1 ? "" : "s"}`,
-    );
-  } else {
-    parts.push("no fillers");
-  }
-  if (metrics.longPauseCount > 0) {
-    parts.push(
-      `${metrics.longPauseCount} long pause${
-        metrics.longPauseCount === 1 ? "" : "s"
-      }`,
-    );
-  }
-  return parts.join(" · ");
 }

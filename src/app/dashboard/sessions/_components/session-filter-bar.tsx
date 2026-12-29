@@ -24,15 +24,15 @@ const TILE = "flex-1 basis-[calc(50%-0.25rem)] sm:flex-none sm:basis-auto";
 
 const MODES = [
   { value: "all", label: "All modes" },
-  { value: "text", label: "Text" },
-  { value: "voice", label: "Voice" },
+  { value: "text", label: "Typed" },
+  { value: "voice", label: "Spoken" },
 ] as const;
 
 const STATUSES = [
   { value: "all", label: "All statuses" },
   { value: "completed", label: "Completed" },
-  { value: "in_progress", label: "In progress" },
-  { value: "abandoned", label: "Abandoned" },
+  { value: "in_progress", label: "Not finished" },
+  { value: "abandoned", label: "Finished early" },
 ] as const;
 
 function FilterSelect<TValue extends string>({
@@ -77,7 +77,7 @@ export function SessionFilterBar({
   return (
     <div className="space-y-4">
       <UnderlineToggle
-        aria-label="Which sessions"
+        aria-label="Which interviews"
         value={filters.showArchived ? "archived" : "active"}
         onValueChange={(next) => filters.setShowArchived(next === "archived")}
         options={[
@@ -90,8 +90,8 @@ export function SessionFilterBar({
         <SearchInput
           value={values.query}
           onChange={(query) => update({ query })}
-          placeholder="Search title, scenario or persona…"
-          aria-label="Search sessions"
+          placeholder="Search title, scenario or interviewer…"
+          aria-label="Search interviews"
           className="w-full sm:w-72"
         />
         <FilterSelect

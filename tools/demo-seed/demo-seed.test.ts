@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { aggregateCoverage } from "@/modules/assessment/domain/competencies";
+import type { InterviewerDials } from "@/modules/personas/domain/dials";
 import {
   compareRecent,
   MIN_POINTS_FOR_TREND,
@@ -9,11 +10,12 @@ import {
   summariseDelivery,
 } from "@/modules/progress/domain/progress-insights";
 import { isScoredSession } from "@/modules/progress/domain/session-stats";
+import { questionsForRound } from "@/modules/rounds/domain/round-length";
 import { type AnswerScoreRow } from "@/modules/sessions/domain/answer-score";
-import {
-  type LoopProgress,
-  parseDeliverySnapshots,
-  type SessionLaunchMeta,
+import { readDeliverySnapshots } from "@/modules/sessions/domain/delivery";
+import type {
+  LoopProgress,
+  SessionLaunchMeta,
 } from "@/modules/sessions/domain/session-launch-meta";
 import type { InterviewSessionSummary } from "@/modules/sessions/domain/session-summary";
 
@@ -50,10 +52,7 @@ function summary(
     metrics: row.metrics as Record<string, unknown>,
     competencyCoverage: row.competency_coverage,
     launchMeta: row.launch_meta as SessionLaunchMeta,
-    personaConfig: row.persona_config as {
-      strictness?: number;
-      warmth?: number;
-    },
+    personaConfig: row.persona_config as InterviewerDials,
   };
 }
 
@@ -81,6 +80,21 @@ describe("demo seed", () => {
     }
   });
 
+  it("finishes every interview except the one left early", () => {
+    for (const session of dataset.sessions) {
+      const { rounds, currentRoundIndex } = (
+        session.row.launch_meta as SessionLaunchMeta
+      ).interviewLoop!;
+      const total = questionsForRound(rounds[currentRoundIndex]);
+      if (session.row.status === "completed") {
+        expect(session.analyses).toHaveLength(total);
+        expect(session.analyses.at(-1)?.strategy).toBeNull();
+      } else {
+        expect(session.analyses.length).toBeLessThan(total);
+      }
+    }
+  });
+
   it("gives behavioural rounds enough sessions for a direction, and technical only a chart", () => {
     const scored = sessions.filter(isScoredSession);
     const byType = (type: string) =>
@@ -89,7 +103,7 @@ describe("demo seed", () => {
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
         .map((session) => ({
           score: session.averageScore ?? 0,
-          ...session.personaConfig,
+          challenge: session.personaConfig!.challenge,
         }));
 
     expect(compareRecent(byType("behavioral"))).not.toBeNull();
@@ -110,11 +124,7 @@ describe("demo seed", () => {
           )!.created_at,
           row: {
             roundType: analysis.round_type,
-            star: analysis.analysis.starAnalysis,
-            technical: analysis.analysis.technicalScores,
-            specificity: analysis.analysis.specificityMetrics,
-            quality: analysis.analysis.responseQuality,
-            omitted: analysis.analysis.omittedFields,
+            analysis: analysis.analysis,
             notes: analysis.analysis.gaps,
           },
         })),
@@ -133,7 +143,7 @@ describe("demo seed", () => {
     expect(behavioural?.weakest?.label).toBe("Result");
     expect(technical?.weakest?.label).toBe("Edge cases");
     expect(behavioural?.criteria.some((c) => c.change !== null)).toBe(true);
-    expect(behavioural?.missing.some((item) => item.answers > 0)).toBe(true);
+    expect(behavioural?.criteria.some((c) => c.missed > 0)).toBe(true);
     expect(behavioural?.notes.length).toBeGreaterThan(0);
   });
 
@@ -141,9 +151,7 @@ describe("demo seed", () => {
     const delivery = summariseDelivery(
       sessions
         .filter((session) => session.practiceMode === "voice")
-        .flatMap((session) =>
-          parseDeliverySnapshots(session.metrics?.deliverySnapshots),
-        ),
+        .flatMap((session) => readDeliverySnapshots(session.metrics)),
     );
     expect(delivery?.earlier).not.toBeNull();
     expect(delivery!.recent.fillersPer100!).toBeLessThan(

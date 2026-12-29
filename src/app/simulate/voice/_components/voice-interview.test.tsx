@@ -60,7 +60,7 @@ vi.mock("@/modules/speech/client/speech-service", async (importOriginal) => {
 
 const OPENING = "Tell me about a project you are proud of.";
 const ANSWER = "I rebuilt the billing service and cut errors by half.";
-const STOP = "Submit answer now";
+const STOP = "I'm done";
 const FOLLOW_UP = "How did you measure that?";
 
 let answerStatus = 200;
@@ -144,7 +144,7 @@ describe("the voice interview screen", () => {
 
     await answerAloud(ANSWER);
 
-    expect(screen.text()).toContain(ANSWER);
+    expect(screen.text()).toContain(FOLLOW_UP);
     expect(speech.spoken.join(" ")).toBe(FOLLOW_UP);
     // The microphone is open again for the next answer.
     expect(button(STOP)).toBeDefined();

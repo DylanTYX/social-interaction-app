@@ -1,71 +1,68 @@
 import { describe, expect, it } from "vitest";
 
-import { isNavItemActive } from "./navigation";
+import {
+  isLinkActive,
+  isNavItemActive,
+  PRIMARY_NAVIGATION,
+  SECONDARY_NAVIGATION,
+  taskPageFor,
+} from "./navigation";
+
+const ITEMS = [...PRIMARY_NAVIGATION, ...SECONDARY_NAVIGATION];
+const PAGES = ITEMS.flatMap(({ href, pages }) =>
+  pages ? pages.map((page) => page.href) : [href],
+);
 
 describe("isNavItemActive", () => {
-  it("lights up the item you are actually on", () => {
-    expect(isNavItemActive("/dashboard", "/dashboard")).toBe(true);
-    expect(isNavItemActive("/dashboard/sessions", "/dashboard/sessions")).toBe(
-      true,
-    );
-  });
-
-  it("does NOT light up Dashboard when you are on a dashboard sub-page", () => {
-    expect(isNavItemActive("/dashboard/sessions", "/dashboard")).toBe(false);
-    expect(isNavItemActive("/dashboard/analytics", "/dashboard")).toBe(false);
-    expect(isNavItemActive("/dashboard/settings", "/dashboard")).toBe(false);
-  });
-
-  it("exactly one nav item matches any dashboard route", () => {
-    // The property that actually matters, asserted over the real nav list
-    // rather than one case at a time.
-    const hrefs = [
-      "/dashboard",
-      "/dashboard/drills",
-      "/dashboard/sessions",
-      "/dashboard/personas",
-      "/dashboard/job-descriptions",
-      "/dashboard/resumes",
-      "/dashboard/analytics",
-      "/dashboard/help",
-      "/dashboard/settings",
-    ];
-
-    for (const pathname of hrefs) {
-      const matches = hrefs.filter((href) => isNavItemActive(pathname, href));
-      expect(matches, `${pathname} matched ${matches.join(", ")}`).toEqual([
-        pathname,
-      ]);
-    }
-  });
-
-  it("keeps a section lit on its own child routes", () => {
-    // Prefix matching is still correct below a section index — this is why the
-    // fix is an exception list rather than exact-match everywhere.
+  it.each(PAGES)("lights exactly one section on %s", (pathname) => {
     expect(
-      isNavItemActive("/dashboard/sessions/abc", "/dashboard/sessions"),
-    ).toBe(true);
-    expect(isNavItemActive("/simulate/setup/step-2", "/simulate/setup")).toBe(
-      true,
-    );
+      ITEMS.filter((item) => isNavItemActive(pathname, item)),
+    ).toHaveLength(1);
   });
 
-  it("does not match a sibling that merely shares a prefix string", () => {
-    // `/dashboard/resumes` must not light up on `/dashboard/resumes-archive`.
+  it("lights a section on any of its pages", () => {
+    const lit = (pathname: string) =>
+      ITEMS.find((item) => isNavItemActive(pathname, item))?.name;
+    expect(lit("/dashboard/sessions")).toBe("Progress");
+    expect(lit("/dashboard/sessions/compare")).toBe("Progress");
+    expect(lit("/dashboard/resumes")).toBe("Library");
+  });
+
+  it("does not light Home on every page under it", () => {
+    expect(isLinkActive("/dashboard/drills", "/dashboard")).toBe(false);
+  });
+
+  it("does not match a sibling that merely starts the same way", () => {
     expect(
-      isNavItemActive("/dashboard/resumes-archive", "/dashboard/resumes"),
+      isLinkActive("/dashboard/resumes-archive", "/dashboard/resumes"),
     ).toBe(false);
   });
 
-  it("treats the marketing root as exact, not a prefix of the whole app", () => {
-    expect(isNavItemActive("/", "/")).toBe(true);
-    expect(isNavItemActive("/dashboard", "/")).toBe(false);
+  it("lights nothing during an interview", () => {
+    expect(ITEMS.some((item) => isNavItemActive("/simulate/chat", item))).toBe(
+      false,
+    );
+  });
+});
+
+describe("sections", () => {
+  it("open on their first page", () => {
+    for (const { href, pages } of ITEMS) {
+      if (pages) expect(pages[0].href).toBe(href);
+    }
+  });
+});
+
+describe("taskPageFor", () => {
+  it("gives a page reached for one task a way back", () => {
+    expect(taskPageFor("/simulate/report/abc")).toMatchObject({
+      title: "Report",
+      backHref: "/dashboard/sessions",
+    });
+    expect(taskPageFor("/simulate/setup")?.backHref).toBe("/dashboard");
   });
 
-  it("leaves every item unlit on routes with no nav entry", () => {
-    // The live interview has no nav at all; nothing should claim to be active.
-    for (const href of ["/dashboard", "/dashboard/sessions"]) {
-      expect(isNavItemActive("/simulate/chat", href)).toBe(false);
-    }
+  it("leaves the main pages alone", () => {
+    for (const pathname of PAGES) expect(taskPageFor(pathname)).toBeNull();
   });
 });

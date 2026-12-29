@@ -7,12 +7,10 @@ import { useState } from "react";
 
 import {
   isNavItemActive,
-  LIBRARY_NAVIGATION,
   type NavItem,
   PRIMARY_NAVIGATION,
   SECONDARY_NAVIGATION,
 } from "@/modules/shell/domain/navigation";
-import { PANEL_LABEL } from "@/shared/components/page-header";
 import { Button } from "@/shared/components/ui/button";
 import {
   Tooltip,
@@ -32,12 +30,12 @@ export function Sidebar() {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const renderItems = (items: NavItem[]) =>
+  const renderItems = (items: readonly NavItem[]) =>
     items.map((item) => (
       <SidebarNavItem
         key={item.href}
         item={item}
-        isActive={isNavItemActive(pathname, item.href)}
+        isActive={isNavItemActive(pathname, item)}
         isCollapsed={isCollapsed}
       />
     ));
@@ -62,7 +60,7 @@ export function Sidebar() {
             isCollapsed ? "justify-center px-2" : "px-5",
           )}
         >
-          <Link href="/dashboard" aria-label="ConvoTrainer, go to dashboard">
+          <Link href="/dashboard" aria-label="ConvoTrainer, go to home">
             <Wordmark
               compact={isCollapsed}
               className="text-xl whitespace-nowrap text-sidebar-accent-foreground"
@@ -75,31 +73,6 @@ export function Sidebar() {
 
         <nav className="flex-1 overflow-y-auto p-2 pt-3" aria-label="Primary">
           <div className="space-y-1">{renderItems(PRIMARY_NAVIGATION)}</div>
-
-          <div
-            role="group"
-            aria-labelledby="sidebar-library-label"
-            data-tour="library"
-            className={cn("space-y-1", isCollapsed ? "mt-3" : "mt-6")}
-          >
-            <p
-              id="sidebar-library-label"
-              className={cn(
-                PANEL_LABEL,
-                "px-3 pb-1 text-sidebar-muted",
-                isCollapsed && "sr-only",
-              )}
-            >
-              Library
-            </p>
-            {isCollapsed && (
-              <div
-                className="mx-2 mb-3 border-t border-sidebar-border"
-                aria-hidden
-              />
-            )}
-            {renderItems(LIBRARY_NAVIGATION)}
-          </div>
         </nav>
 
         <div className="space-y-1 p-2">{renderItems(SECONDARY_NAVIGATION)}</div>

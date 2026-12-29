@@ -28,10 +28,10 @@ const MODULE_DEPENDENCIES = {
     "sessions",
     "speech",
   ],
-  progress: ["assessment", "rounds", "sessions", "speech"],
+  progress: ["assessment", "personas", "rounds", "sessions", "speech"],
   reports: ["assessment", "personas", "rounds", "sessions"],
   onboarding: ["assessment", "interview", "rounds", "sessions"],
-  marketing: ["assessment", "interview", "rounds"],
+  marketing: ["assessment", "interview", "reports", "rounds"],
   shell: ["auth", "onboarding"],
 };
 

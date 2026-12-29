@@ -3,56 +3,24 @@
 import { Check, X } from "lucide-react";
 import { useState } from "react";
 
-import {
-  STAR_ADVICE,
-  STAR_KEYS,
-  TECHNICAL_AREAS,
-} from "@/modules/assessment/domain/report-insights";
+import { rubricFor } from "@/modules/assessment/domain/rubrics";
 import { ROUND_GUIDES } from "@/modules/onboarding/domain/round-guides";
 import type { InterviewRoundType } from "@/modules/rounds/domain/interview-rounds";
-import {
-  ROUND_TYPE_SPECS,
-  rubricCriteria,
-} from "@/modules/rounds/domain/round-types";
+import { ROUND_TYPE_SPECS } from "@/modules/rounds/domain/round-types";
 import { PANEL_LABEL } from "@/shared/components/page-header";
-import { Badge } from "@/shared/components/ui/badge";
 import { Card } from "@/shared/components/ui/card";
 import { UnderlineToggle } from "@/shared/components/underline-toggle";
-import { capitalise } from "@/shared/lib/text";
 import { cn } from "@/shared/lib/utils";
 
 const ROUND_OPTIONS = (
   Object.keys(ROUND_TYPE_SPECS) as InterviewRoundType[]
 ).map((value) => ({ value, label: ROUND_TYPE_SPECS[value].label }));
 
-/** The parts the report scores, with the advice it prints beside each. */
-function reportBreakdown(
-  type: InterviewRoundType,
-): { title: string; rows: [string, string][] } | null {
-  if (type === "behavioral") {
-    return {
-      title: "Each STAR part is scored",
-      rows: STAR_KEYS.map(([part]) => [part, capitalise(STAR_ADVICE[part])]),
-    };
-  }
-  if (type === "technical_swe") {
-    return {
-      title: "Each area is scored",
-      rows: TECHNICAL_AREAS.map(([, label, advice]) => [
-        label,
-        capitalise(advice),
-      ]),
-    };
-  }
-  return null;
-}
-
 /** What a strong answer looks like, one round type at a time. */
 export function RoundGuides() {
   const [active, setActive] = useState<InterviewRoundType>("behavioral");
   const spec = ROUND_TYPE_SPECS[active];
   const guide = ROUND_GUIDES[active];
-  const breakdown = reportBreakdown(active);
 
   return (
     <div className="space-y-4">
@@ -65,19 +33,7 @@ export function RoundGuides() {
 
       <Card className="gap-0 py-0">
         <div className="border-b border-border px-5 py-4">
-          <p className={PANEL_LABEL}>Scored on</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {rubricCriteria(active).map((criterion) => (
-              <Badge
-                key={criterion}
-                variant="secondary"
-                className="h-6 font-normal"
-              >
-                {capitalise(criterion)}
-              </Badge>
-            ))}
-          </div>
-          <p className="mt-4 font-display text-lg font-semibold tracking-tight text-balance text-foreground">
+          <p className="font-display text-lg font-semibold tracking-tight text-balance text-foreground">
             {guide.shape}
           </p>
           {spec.supports.codeEditor && (
@@ -97,24 +53,30 @@ export function RoundGuides() {
           />
         </div>
 
-        {breakdown && (
-          <div className="border-t border-border px-5 py-4">
-            <p className={PANEL_LABEL}>{breakdown.title}</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Your report names the weakest one and prints the line beside it.
-            </p>
-            <dl className="mt-3 grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
-              {breakdown.rows.map(([label, advice]) => (
-                <div key={label} className="flex gap-3 text-sm">
-                  <dt className="w-24 shrink-0 font-medium text-foreground">
-                    {label}
-                  </dt>
-                  <dd className="text-muted-foreground">{advice}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        )}
+        <div className="border-t border-border px-5 py-4">
+          <p className={PANEL_LABEL}>How each answer is marked</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Every part is marked from 1 to 5. Your score is their average.
+          </p>
+          <dl className="mt-3 divide-y divide-border">
+            {rubricFor(active).map(({ key, label, anchors }) => (
+              <div
+                key={key}
+                className="grid gap-x-6 gap-y-1 py-3 text-sm sm:grid-cols-[10rem_1fr_1fr]"
+              >
+                <dt className="font-medium text-foreground">{label}</dt>
+                <dd className="text-muted-foreground">
+                  <span className="font-medium text-foreground">1</span>{" "}
+                  {anchors[0]}
+                </dd>
+                <dd className="text-muted-foreground">
+                  <span className="font-medium text-foreground">5</span>{" "}
+                  {anchors[4]}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </Card>
     </div>
   );

@@ -243,6 +243,13 @@ export const SCREENING_QUESTIONS: Array<{
     strong:
       "Code review that is taken seriously, because the feedback I got on my first big pull request changed how I work. I also want ownership of a real service early, even a small one, so I can see my changes in production.",
   },
+  {
+    question:
+      "What is one thing you have done that would help you in this job from day one?",
+    weak: "I am a fast learner and I work well with others.",
+    strong:
+      "Running the card retry service in my internship. I was on call for it for six weeks, so I am used to reading payment logs, writing up incidents and fixing the cause rather than the symptom. From what you describe, that is most of what a new joiner on this team does.",
+  },
 ];
 
 export const LOOP_BRIEF =

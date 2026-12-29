@@ -5,44 +5,18 @@ export function makeAnalysis(
   overrides: Partial<AnalysisResult> = {},
 ): AnalysisResult {
   return {
-    overallScore: 80,
-    starAnalysis: {
-      situation: { present: true, quality: 8, context: "" },
-      task: { present: true, quality: 8, clarity: "" },
-      action: {
-        present: true,
-        quality: 8,
-        specificity: 8,
-        ownership: 8,
-        summary: "",
-      },
-      result: { present: true, quality: 8, quantified: true, impact: "" },
-    },
-    specificityMetrics: {
-      hasMetrics: true,
-      metricCount: 2,
-      hasTimeframes: true,
-      hasStakeholders: true,
-      vaguenessScore: 2,
-      concreteExamples: 2,
-    },
-    confidenceIndicators: {
-      hesitationMarkers: 0,
-      assertivenessScore: 8,
-      qualificationCount: 0,
-      revisionsCount: 0,
-      clarity: 8,
-    },
-    responseQuality: {
-      length: 120,
-      isRelevant: true,
-      addressesExplicitly: true,
-      depthLevel: "deep",
-      thinkingVisible: true,
-    },
-    strengths: ["clear ownership"],
+    overallScore: 85,
+    roundType: "behavioral",
+    criteria: { relevance: 5, situation: 4, action: 4, result: 4 },
+    strengths: ["Clear ownership"],
     gaps: [],
-    followupTopics: ["tradeoffs"],
+    nextStep: null,
+    followupTopics: ["trade-offs"],
+    languageSignals: {
+      signals: [],
+      firstPersonSingular: 3,
+      firstPersonPlural: 0,
+    },
     ...overrides,
   };
 }

@@ -1,6 +1,5 @@
-import type { MicroFeedbackTone } from "@/modules/assessment/domain/micro-feedback";
+import type { AnswerTip } from "@/modules/assessment/domain/answer-tip";
 
-import { formatMessageTime } from "./interview-stage-labels";
 import type { ResumedMessage } from "./session-bootstrap";
 
 /** One message as the interview screens show it. */
@@ -8,12 +7,8 @@ export interface TranscriptMessage {
   id: string;
   role: "user" | "ai";
   content: string;
-  timestamp: string;
-  /** Pace, fillers and pauses, for a spoken answer. */
-  delivery?: string | null;
-  feedbackHint?: string | null;
-  feedbackTone?: MicroFeedbackTone;
-  feedbackLoading?: boolean;
+  /** Coaching on this answer; "loading" while it is being marked. */
+  tip?: AnswerTip | "loading" | null;
 }
 
 export function restoreTranscript(
@@ -23,6 +18,15 @@ export function restoreTranscript(
     id: row.id,
     role: row.role === "user" ? "user" : "ai",
     content: row.content,
-    timestamp: formatMessageTime(new Date(row.createdAt)),
   }));
+}
+
+/** `crypto.randomUUID` is missing on insecure origins. */
+export function createMessageId(): string {
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID();
+  }
+  return `msg-${Date.now().toString(36)}-${Math.random()
+    .toString(36)
+    .slice(2, 10)}`;
 }

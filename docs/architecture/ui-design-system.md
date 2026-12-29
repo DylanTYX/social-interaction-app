@@ -19,6 +19,9 @@ CSS 4. This page covers what the components do not decide for you.
 3. **Say only what is true.** Counts on screen come from code.
 4. **One top-level heading per screen.** Section and card titles step down.
 5. **Nothing decorative.** No sparkles, glows, gradient text or icon tiles.
+6. **Ask for little, show the rest on request.** A form asks what it cannot guess.
+   Everything else has a default that can be changed.
+7. **Say what to do before giving a number.** A score never stands alone.
 
 ## Colour
 
@@ -27,14 +30,17 @@ Use tokens, not raw Tailwind colours. Every colour has one job.
 | Colour   | Token                                                           | Use for                                       |
 | -------- | --------------------------------------------------------------- | --------------------------------------------- |
 | Blue     | `primary` and its `subtle`, `muted`, `border`, `emphasis` steps | Actions, links, focus, chart lines            |
-| Navy     | `navy`, `sidebar`                                               | Large numbers, the sidebar, the sign-in panel |
+| Navy     | `navy`, `sidebar`                                               | Large numbers, and the bands listed below     |
 | Neutrals | `foreground`, `muted-foreground`, `border`, `muted`             | Text, borders, quiet surfaces                 |
 | Green    | `success`                                                       | A good result, a completed session            |
-| Amber    | `warning`                                                       | A weak result, an unfinished session          |
+| Amber    | `warning`                                                       | The weakest part of a score, a tip, a warning |
 | Red      | `destructive`                                                   | Errors and destructive actions only           |
 | Identity | `TILE_COLORS`, `TILE_ACCENT`                                    | Telling rounds and people apart               |
 
-- A low score is amber, never red.
+- Navy fills are kept for the sidebar, the sign-in panel, a spoken interview, the
+  finish screen and the one banner at the top of a page (`SpotlightBanner`).
+- A score is navy whatever its value. The words beside it say what it means. In a
+  breakdown, the weakest part is amber.
 - Recording is blue, never red.
 - Rounds use a tinted chip and people use a solid circle, so shape says what the
   thing is and hue says which one.
@@ -66,14 +72,19 @@ Use sentence case for titles, buttons, menus and options.
 
 ## Shared patterns
 
-| Component        | Use                                                         |
-| ---------------- | ----------------------------------------------------------- |
-| `StatTile`       | One headline number with a label                            |
-| `EmptyStateCard` | Nothing here yet, with up to two actions                    |
-| `ErrorStateCard` | A failed load, with a retry                                 |
-| `InitialsAvatar` | A person, in their identity colour                          |
-| `LibraryToolbar` | Search and actions above a library list                     |
-| `Badge`          | Status, using the `success`, `warning` or `outline` variant |
+| Component          | Use                                                         |
+| ------------------ | ----------------------------------------------------------- |
+| `Figure`           | A headline number, always in the display font               |
+| `SpotlightBanner`  | The one thing that matters most on a page                   |
+| `ChoiceCards`      | One choice from a few that need explaining                  |
+| `SegmentedControl` | One choice from two or three short labels                   |
+| `UnderlineToggle`  | Switching what a section shows                              |
+| `StatTile`         | A number with a label, in a row of them                     |
+| `EmptyStateCard`   | Nothing here yet, with up to two actions                    |
+| `ErrorStateCard`   | A failed load, with a retry                                 |
+| `InitialsAvatar`   | A person, in their identity colour                          |
+| `LibraryToolbar`   | Search and actions above a library list                     |
+| `Badge`            | Status, using the `success`, `warning` or `outline` variant |
 
 - **Forms.** Keep the focus style from the primitives. Show errors inline, in
   words that say how to fix them.
@@ -104,16 +115,22 @@ Use sentence case for titles, buttons, menus and options.
 
 Use one name for each thing:
 
-| Thing               | Name                                         |
-| ------------------- | -------------------------------------------- |
-| Start a new one     | New interview                                |
-| Saved record        | Session                                      |
-| Single questions    | Quick drills                                 |
-| Interviewer profile | Persona                                      |
-| Account actions     | Sign in, Create account, Sign out            |
-| Main pages          | Dashboard, Quick drills, Sessions, Analytics |
-| Library pages       | Personas, Job descriptions, Resumes          |
+| Thing               | Name                                    |
+| ------------------- | --------------------------------------- |
+| Start a new one     | New interview                           |
+| Saved record        | Interview                               |
+| Several rounds      | A full day                              |
+| Single questions    | Quick drills                            |
+| Interviewer profile | Interviewer                             |
+| Marks               | Score, always out of 5                  |
+| Account actions     | Sign in, Create account, Sign out       |
+| Main pages          | Home, Quick drills, Progress, Library   |
+| Library pages       | Interviewers, Job descriptions, Resumes |
 
+The code still says `session`, `persona` and `loop` for the saved record, the
+interviewer profile and the full day.
+
+- Write for someone who has never had an interview. Explain a term or avoid it.
 - Use British spelling in text the user reads.
 - Keep the verb in a pending button: "Saving…", "Deleting…".
 - An error says what happened and what to do. It never names a provider, table

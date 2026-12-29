@@ -5,117 +5,28 @@ import { ANALYZER_MODEL } from "@/shared/llm/models";
 import type { UsageCollector } from "@/shared/llm/token-usage";
 
 import { buildAnalysisPrompt } from "./analysis-prompt";
-import {
-  analyzeText,
-  detectBehavioralSignals,
-  type LanguageSignals,
-} from "./text-metrics";
+import { type CriterionLevels, overallScore, readCriteria } from "./criteria";
+import { rubricFor } from "./rubrics";
+import { detectBehavioralSignals, type LanguageSignals } from "./text-metrics";
+import { weightedLevels } from "./weighted-levels";
 
-/** Low, so the same answer gets nearly the same score each time. */
+/** Low, so the same answer gets nearly the same marks each time. */
 const ANALYZER_TEMPERATURE = 0.1;
-const ANALYZER_MAX_TOKENS = 900;
+const ANALYZER_MAX_TOKENS = 600;
 /** For the retry when the first reply is cut off. */
-const ANALYZER_RETRY_MAX_TOKENS = 1600;
-
-/** Every `quality`, `specificity` and `ownership` is 0-10. */
-export interface STARAnalysis {
-  situation: { present: boolean; quality: number; context: string };
-  task: { present: boolean; quality: number; clarity: string };
-  action: {
-    present: boolean;
-    quality: number;
-    specificity: number;
-    ownership: number;
-    summary: string;
-  };
-  result: {
-    present: boolean;
-    quality: number;
-    /** Whether the result was backed by a number. */
-    quantified: boolean;
-    impact: string;
-  };
-}
-
-interface SpecificityMetrics {
-  hasMetrics: boolean;
-  metricCount: number;
-  hasTimeframes: boolean;
-  hasStakeholders: boolean;
-  /** 0-10, where 10 is very vague. */
-  vaguenessScore: number;
-  concreteExamples: number;
-}
-
-interface ConfidenceIndicators {
-  /** Count of phrases such as "I think" and "maybe". */
-  hesitationMarkers: number;
-  /** 0-10. */
-  assertivenessScore: number;
-  /** Count of words such as "but" and "however". */
-  qualificationCount: number;
-  /** Count of self-corrections such as "actually" and "sorry, I mean". */
-  revisionsCount: number;
-  /** 0-10. */
-  clarity: number;
-}
-
-interface ResponseQuality {
-  /** In words. */
-  length: number;
-  isRelevant: boolean;
-  addressesExplicitly: boolean;
-  depthLevel: "surface" | "moderate" | "deep";
-  thinkingVisible: boolean;
-}
-
-/** Each score is 0-10. */
-export interface TechnicalScores {
-  problemFraming: number;
-  approach: number;
-  correctness: number;
-  complexity: number;
-  communication: number;
-  edgeCases: number;
-  codeQuality: number;
-}
-
-/** Fields only the model can judge; the rest are counted in `text-metrics.ts`. */
-const MODEL_OWNED_FIELDS = [
-  ["specificityMetrics", "hasStakeholders"],
-  ["specificityMetrics", "vaguenessScore"],
-  ["specificityMetrics", "concreteExamples"],
-  ["confidenceIndicators", "assertivenessScore"],
-  ["confidenceIndicators", "clarity"],
-  ["responseQuality", "isRelevant"],
-  ["responseQuality", "addressesExplicitly"],
-  ["responseQuality", "depthLevel"],
-  ["responseQuality", "thinkingVisible"],
-] as const satisfies ReadonlyArray<
-  readonly [keyof DeepPartialAnalysis, string]
->;
-
-type DeepPartialAnalysis = {
-  specificityMetrics?: Partial<SpecificityMetrics>;
-  confidenceIndicators?: Partial<ConfidenceIndicators>;
-  responseQuality?: Partial<ResponseQuality>;
-};
+const ANALYZER_RETRY_MAX_TOKENS = 1200;
 
 export interface AnalysisResult {
-  /** 0-100. */
+  /** 0-100: the mean of the criteria that applied, times 20. */
   overallScore: number;
-  roundType?: InterviewRoundType;
-  starAnalysis: STARAnalysis;
-  technicalScores?: TechnicalScores;
-  specificityMetrics: SpecificityMetrics;
-  confidenceIndicators: ConfidenceIndicators;
-  responseQuality: ResponseQuality;
-  languageSignals?: LanguageSignals;
+  roundType: InterviewRoundType;
+  criteria: CriterionLevels;
   strengths: string[];
   gaps: string[];
+  /** The one change that would improve the answer most. */
+  nextStep: string | null;
   followupTopics: string[];
-  /** Fields the model left out, which now hold neutral defaults. */
-  omittedFields?: string[];
+  languageSignals: LanguageSignals;
 }
 
 interface AnalyzeResponseOptions {
@@ -143,34 +54,46 @@ export function sanitizeNotes(value: unknown): string[] {
     .slice(0, MAX_NOTES);
 }
 
-function withStarDefaults(
-  star: Partial<STARAnalysis> | undefined,
-): STARAnalysis {
-  return {
-    situation: {
-      present: star?.situation?.present ?? false,
-      quality: star?.situation?.quality ?? 0,
-      context: star?.situation?.context ?? "",
-    },
-    task: {
-      present: star?.task?.present ?? false,
-      quality: star?.task?.quality ?? 0,
-      clarity: star?.task?.clarity ?? "",
-    },
-    action: {
-      present: star?.action?.present ?? false,
-      quality: star?.action?.quality ?? 0,
-      specificity: star?.action?.specificity ?? 0,
-      ownership: star?.action?.ownership ?? 0,
-      summary: star?.action?.summary ?? "",
-    },
-    result: {
-      present: star?.result?.present ?? false,
-      quality: star?.result?.quality ?? 0,
-      quantified: star?.result?.quantified ?? false,
-      impact: star?.result?.impact ?? "",
-    },
-  };
+interface AnalyzerReply {
+  usage?: Parameters<UsageCollector["record"]>[2];
+  choices?: Array<{
+    finish_reason?: string;
+    message?: { content?: string };
+    logprobs?: { content?: unknown } | null;
+  }>;
+}
+
+/** Cleared if the model refuses to report how likely each token was. */
+let modelReportsLikelihoods = true;
+
+async function requestAnalysis(
+  apiKey: string,
+  request: Record<string, unknown>,
+): Promise<AnalyzerReply> {
+  const send = (extra: Record<string, unknown>) =>
+    fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({ ...request, ...extra }),
+    });
+
+  let response = await send(
+    modelReportsLikelihoods ? { logprobs: true, top_logprobs: 5 } : {},
+  );
+  if (response.status === 400 && modelReportsLikelihoods) {
+    response = await send({});
+    if (response.ok) {
+      modelReportsLikelihoods = false;
+      console.warn(
+        `${ANALYZER_MODEL} does not report token likelihoods; marks will be whole levels.`,
+      );
+    }
+  }
+  if (!response.ok) throw new Error(`OpenAI API error: ${response.status}`);
+  return response.json();
 }
 
 export async function analyzeResponse(
@@ -179,10 +102,10 @@ export async function analyzeResponse(
   openaiApiKey: string,
   options: AnalyzeResponseOptions = {},
 ): Promise<AnalysisResult> {
-  const jobContextBlock =
-    options.jobContext && options.jobContext.trim().length > 0
-      ? `\n\nROLE CONTEXT (use this to judge how the response maps to required competencies, but do NOT invent details that are not in the response):\n${options.jobContext.trim()}`
-      : "";
+  const jobContext = options.jobContext?.trim();
+  const jobContextBlock = jobContext
+    ? `\n\nROLE CONTEXT (use this to judge how the answer relates to the role, but do NOT invent details that are not in the answer):\n${jobContext}`
+    : "";
 
   const roundType = options.roundType ?? "behavioral";
   const { staticScaffold, variable } = buildAnalysisPrompt(
@@ -193,129 +116,63 @@ export async function analyzeResponse(
   );
 
   const callAnalyzer = async (maxTokens: number) => {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${openaiApiKey}`,
-      },
-      body: JSON.stringify({
-        model: ANALYZER_MODEL,
-        prompt_cache_key: `analyzer:${roundType}`,
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are an expert interview analyst. You score candidate responses precisely and consistently, and you always reply with a single valid JSON object and nothing else.\n\n" +
-              staticScaffold,
-          },
-          { role: "user", content: variable },
-        ],
-        ...completionParams(ANALYZER_MODEL, {
-          temperature: ANALYZER_TEMPERATURE,
-          maxTokens,
-          reasoningEffort: "minimal",
-        }),
-        response_format: { type: "json_object" },
+    const reply = await requestAnalysis(openaiApiKey, {
+      model: ANALYZER_MODEL,
+      prompt_cache_key: `analyzer:${roundType}`,
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are an experienced interview assessor. You mark precisely and consistently against written descriptions, and you always reply with a single valid JSON object and nothing else.\n\n" +
+            staticScaffold,
+        },
+        { role: "user", content: variable },
+      ],
+      ...completionParams(ANALYZER_MODEL, {
+        temperature: ANALYZER_TEMPERATURE,
+        maxTokens,
+        reasoningEffort: "minimal",
       }),
+      response_format: { type: "json_object" },
     });
-
-    if (!response.ok) {
-      throw new Error(`OpenAI API error: ${response.status}`);
-    }
-
-    return response.json();
+    options.usage?.record("analyzer", ANALYZER_MODEL, reply.usage);
+    const choice = reply.choices?.[0];
+    if (!choice) throw new Error("Analyzer returned no choices.");
+    return choice;
   };
 
   try {
-    let result = await callAnalyzer(ANALYZER_MAX_TOKENS);
-    options.usage?.record("analyzer", ANALYZER_MODEL, result?.usage);
-
-    const choice = result.choices?.[0];
-    if (!choice) {
-      throw new Error("Analyzer returned no choices.");
-    }
-
+    let choice = await callAnalyzer(ANALYZER_MAX_TOKENS);
     if (choice.finish_reason === "length") {
       console.warn(
         `Analyzer truncated at ${ANALYZER_MAX_TOKENS} tokens; retrying at ${ANALYZER_RETRY_MAX_TOKENS}.`,
       );
-      result = await callAnalyzer(ANALYZER_RETRY_MAX_TOKENS);
-      options.usage?.record("analyzer", ANALYZER_MODEL, result?.usage);
-
-      if (result.choices?.[0]?.finish_reason === "length") {
+      choice = await callAnalyzer(ANALYZER_RETRY_MAX_TOKENS);
+      if (choice.finish_reason === "length") {
         throw new Error(
           `Analyzer response was truncated even at ${ANALYZER_RETRY_MAX_TOKENS} tokens (finish_reason=length).`,
         );
       }
     }
 
-    const rawAnalysis = result.choices?.[0]?.message?.content;
-
-    let analysisData;
-    try {
-      analysisData = parseModelJson(rawAnalysis).value as AnalysisResult;
-    } catch {
-      // Quotes only the start, because the reply may repeat the answer.
+    const reply = parseReply(choice.message?.content ?? "");
+    const criteria = markCriteria(roundType, reply, choice.logprobs?.content);
+    const overall = overallScore(criteria);
+    if (overall === null) {
       throw new Error(
-        `Failed to parse analyzer response as JSON (${rawAnalysis.length} chars, starts with ${JSON.stringify(rawAnalysis.slice(0, 40))}).`,
+        "Analyzer response has no criterion levels; treating the answer as unscored.",
       );
     }
-
-    if (
-      typeof analysisData !== "object" ||
-      analysisData === null ||
-      Array.isArray(analysisData) ||
-      typeof analysisData.overallScore !== "number" ||
-      !Number.isFinite(analysisData.overallScore)
-    ) {
-      throw new Error(
-        `Analyzer response has no numeric overallScore (${rawAnalysis.length} chars); treating the answer as unscored.`,
-      );
-    }
-
-    const counted = analyzeText(candidateResponse);
-    // The model may omit any field, whatever `AnalysisResult` says.
-    const judged = analysisData as DeepPartialAnalysis;
-
-    const omittedFields = MODEL_OWNED_FIELDS.filter(
-      ([parent, leaf]) => judged[parent]?.[leaf as never] === undefined,
-    ).map(([parent, leaf]) => `${parent}.${leaf}`);
 
     return {
-      overallScore: analysisData.overallScore,
+      overallScore: overall,
       roundType,
-      starAnalysis: withStarDefaults(analysisData.starAnalysis),
-      technicalScores: analysisData.technicalScores,
-      specificityMetrics: {
-        hasStakeholders: judged.specificityMetrics?.hasStakeholders ?? false,
-        vaguenessScore: judged.specificityMetrics?.vaguenessScore ?? 5,
-        concreteExamples: judged.specificityMetrics?.concreteExamples ?? 0,
-        hasMetrics: counted.hasMetrics,
-        metricCount: counted.metricCount,
-        hasTimeframes: counted.hasTimeframes,
-      },
-      confidenceIndicators: {
-        assertivenessScore:
-          judged.confidenceIndicators?.assertivenessScore ?? 5,
-        clarity: judged.confidenceIndicators?.clarity ?? 5,
-        hesitationMarkers: counted.hesitationMarkers,
-        qualificationCount: counted.qualificationCount,
-        revisionsCount: counted.revisionsCount,
-      },
-      responseQuality: {
-        isRelevant: judged.responseQuality?.isRelevant ?? true,
-        addressesExplicitly:
-          judged.responseQuality?.addressesExplicitly ?? true,
-        depthLevel: judged.responseQuality?.depthLevel ?? "moderate",
-        thinkingVisible: judged.responseQuality?.thinkingVisible ?? false,
-        length: counted.wordCount,
-      },
-      strengths: sanitizeNotes(analysisData.strengths),
-      gaps: sanitizeNotes(analysisData.gaps),
-      followupTopics: sanitizeNotes(analysisData.followupTopics),
+      criteria,
+      strengths: sanitizeNotes(reply.strengths),
+      gaps: sanitizeNotes(reply.gaps),
+      nextStep: sanitizeNotes([reply.nextStep])[0] ?? null,
+      followupTopics: sanitizeNotes(reply.followupTopics),
       languageSignals: detectBehavioralSignals(candidateResponse),
-      omittedFields,
     };
   } catch (error) {
     const errorMessage =
@@ -324,26 +181,36 @@ export async function analyzeResponse(
   }
 }
 
-/** The follow-up moves the interviewer can make. */
-const INTERVIEW_STRATEGIES = [
-  "CLARIFY_SITUATION",
-  "PROBE_ACTION",
-  "CHALLENGE_OWNERSHIP",
-  "EXPLORE_RESULT",
-  "ACKNOWLEDGE_STRENGTH",
-  "DRILL_SPECIFICITY",
-  "ASSESS_THINKING",
-  "PIVOT_TOPIC",
-  "HYPOTHETICAL_TWIST",
-] as const;
+function parseReply(content: string): Record<string, unknown> {
+  let value: unknown;
+  try {
+    value = parseModelJson(content).value;
+  } catch {
+    // Quotes only the start, because the reply may repeat the answer.
+    throw new Error(
+      `Failed to parse analyzer response as JSON (${content.length} chars, starts with ${JSON.stringify(content.slice(0, 40))}).`,
+    );
+  }
+  return value && typeof value === "object"
+    ? (value as Record<string, unknown>)
+    : {};
+}
 
-export type InterviewStrategy = (typeof INTERVIEW_STRATEGIES)[number];
-
-export function isInterviewStrategy(
-  value: unknown,
-): value is InterviewStrategy {
-  return (
-    typeof value === "string" &&
-    (INTERVIEW_STRATEGIES as readonly string[]).includes(value)
+/** The levels in the reply, refined by the token likelihoods when present. */
+function markCriteria(
+  roundType: InterviewRoundType,
+  reply: Record<string, unknown>,
+  tokens: unknown,
+): CriterionLevels {
+  const whole = readCriteria(roundType, { criteria: reply.criteria ?? {} });
+  const weighted = weightedLevels(
+    tokens,
+    rubricFor(roundType).map(({ key }) => key),
+  );
+  return Object.fromEntries(
+    Object.entries(whole).map(([key, level]) => [
+      key,
+      level === null ? null : Math.round((weighted[key] ?? level) * 100) / 100,
+    ]),
   );
 }

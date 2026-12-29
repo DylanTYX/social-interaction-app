@@ -15,7 +15,7 @@ export const ROUND_GUIDES: Record<InterviewRoundType, RoundGuide> = {
       "Name something specific about this company or role, not a compliment that fits any employer.",
       "Link one strand of your experience to what the role needs, instead of walking through your whole resume.",
       "Keep it to about ninety seconds.",
-      "Finish deliberately, ideally on a question of your own.",
+      "Finish on your strongest point.",
     ],
     costly: [
       "An answer that would work word for word at another company.",
@@ -42,17 +42,17 @@ export const ROUND_GUIDES: Record<InterviewRoundType, RoundGuide> = {
   },
   hr: {
     shape:
-      "What you want, in order; logistics answered plainly; then a question only this company could answer.",
+      "What you want and why, the practical details answered plainly, and one real example of working with other people.",
     good: [
       "Rank what you want, so the trade-offs are clear.",
       "Give a real salary range and a real notice period.",
       "Show a value through something you did, not an adjective.",
-      "Close with a question about this company in particular.",
+      "Give one real example of working with someone else, including their side of it.",
     ],
     costly: [
       "“I'm flexible” as the answer to a logistics question.",
       "Values as adjectives, like “collaborative”, with nothing behind them.",
-      "“No questions from me.”",
+      "Blaming the other person when asked about a disagreement.",
       "Saying what you want without saying what you would give up.",
     ],
   },

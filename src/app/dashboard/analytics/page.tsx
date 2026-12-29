@@ -2,32 +2,28 @@
 
 import { type ReactNode, useMemo } from "react";
 
-import { NewInterviewButton } from "@/app/dashboard/_components/new-interview-button";
-import { useSuggestedSession } from "@/app/dashboard/_hooks/use-suggested-session";
 import { aggregateCoverage } from "@/modules/assessment/domain/competencies";
 import { summariseDelivery } from "@/modules/progress/domain/progress-insights";
+import { buildRoundProgress } from "@/modules/progress/domain/round-progress";
 import {
   computeSessionStats,
   formatPracticeMinutes,
   STATS_WINDOW,
 } from "@/modules/progress/domain/session-stats";
 import { useRubricBreakdown } from "@/modules/progress/hooks/use-rubric-breakdown";
-import { parseDeliverySnapshots } from "@/modules/sessions/domain/session-launch-meta";
+import { readDeliverySnapshots } from "@/modules/sessions/domain/delivery";
 import { type InterviewSessionSummary } from "@/modules/sessions/domain/session-summary";
 import { useInterviewHistory } from "@/modules/sessions/hooks/use-interview-history";
 import { EmptyStateCard } from "@/shared/components/empty-state-card";
 import { ErrorStateCard } from "@/shared/components/error-state-card";
+import { Figure } from "@/shared/components/figure";
 import { PageContainer, PageHeader } from "@/shared/components/page-header";
-import { StatTile } from "@/shared/components/stat-tile";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { formatScore } from "@/shared/lib/format";
 import { CONTENT_ENTER } from "@/shared/lib/motion";
 
-import { NextPracticeCard } from "./_components/next-practice-card";
-import { NotTrackedSection } from "./_components/not-tracked-section";
 import { RoundProgressSection } from "./_components/round-progress-section";
+import { UntouchedTopicsCard } from "./_components/untouched-topics-card";
 import { VoiceDeliveryCard } from "./_components/voice-delivery-card";
-import { useRoundProgress } from "./_hooks/use-round-progress";
 
 function Frame({
   className,
@@ -39,45 +35,32 @@ function Frame({
   return (
     <PageContainer className={className}>
       <PageHeader
-        title="Analytics"
-        description="How you are improving in each kind of round, and what to practise next."
-        actions={<NewInterviewButton />}
+        title="Progress"
+        description="Each type of interview is marked on different things, so each is tracked on its own."
       />
       {children}
     </PageContainer>
   );
 }
 
-function countDaysActive(sessions: InterviewSessionSummary[]): number {
-  const days = sessions
-    .map((session) => new Date(session.createdAt))
-    .filter((date) => !Number.isNaN(date.getTime()))
-    .map((date) => date.toDateString());
-  return new Set(days).size;
-}
-
 function summariseVoiceDelivery(sessions: InterviewSessionSummary[]) {
   return summariseDelivery(
     sessions
       .filter((session) => session.practiceMode === "voice")
-      .flatMap((session) =>
-        parseDeliverySnapshots(
-          (session.metrics as Record<string, unknown> | null | undefined)
-            ?.deliverySnapshots,
-        ),
-      ),
+      .flatMap((session) => readDeliverySnapshots(session.metrics)),
   );
 }
 
-export default function AnalyticsPage() {
+export default function ProgressPage() {
   const { sessions, status, error, refresh } =
     useInterviewHistory(STATS_WINDOW);
   const rubric = useRubricBreakdown();
-  const rounds = useRoundProgress(sessions, rubric.rounds);
-  const suggestion = useSuggestedSession(sessions);
+  const rounds = useMemo(
+    () => buildRoundProgress(sessions, rubric.rounds),
+    [sessions, rubric.rounds],
+  );
 
   const stats = useMemo(() => computeSessionStats(sessions), [sessions]);
-  const daysActive = useMemo(() => countDaysActive(sessions), [sessions]);
   const delivery = useMemo(() => summariseVoiceDelivery(sessions), [sessions]);
   const coverage = useMemo(
     () => aggregateCoverage(sessions.map((entry) => entry.competencyCoverage)),
@@ -88,7 +71,7 @@ export default function AnalyticsPage() {
     return (
       <Frame>
         <ErrorStateCard
-          title="Couldn't load your analytics"
+          title="Couldn't load your progress"
           description={error}
           onRetry={() => void refresh()}
         />
@@ -111,7 +94,7 @@ export default function AnalyticsPage() {
         ) : (
           <EmptyStateCard
             title="Your progress will show up here"
-            description="Complete a few interviews. Each round type gets its own score trend, rubric breakdown and evidence gaps."
+            description="Finish an interview to see your score, what it is made of and how it changes."
             primaryAction={{ label: "New interview", href: "/simulate/setup" }}
           />
         )}
@@ -121,23 +104,20 @@ export default function AnalyticsPage() {
 
   return (
     <Frame className={CONTENT_ENTER}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatTile
-          label="Average score"
-          value={formatScore(stats.averageScore)}
-          caption="All round types together"
-        />
-        <StatTile
-          label="Scored sessions"
-          value={stats.completed}
-          caption={`Of ${stats.total} session${stats.total === 1 ? "" : "s"}`}
-        />
-        <StatTile
-          label="Practice time"
-          value={formatPracticeMinutes(stats.totalMinutes)}
-          caption={`Across ${daysActive} day${daysActive === 1 ? "" : "s"}`}
-        />
-      </div>
+      <dl className="grid grid-cols-3 divide-x divide-border rounded-xl border border-border">
+        {[
+          ["Interviews", stats.total],
+          ["Practice time", formatPracticeMinutes(stats.totalMinutes)],
+          ["Days practised", stats.daysActive],
+        ].map(([label, value]) => (
+          <div key={label} className="flex flex-col-reverse gap-1.5 p-4 sm:p-5">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <Figure as="dd" size="2xl">
+              {value}
+            </Figure>
+          </div>
+        ))}
+      </dl>
 
       <RoundProgressSection
         rounds={rounds}
@@ -145,8 +125,7 @@ export default function AnalyticsPage() {
         onRetryRubric={() => void rubric.refresh()}
       />
       <VoiceDeliveryCard summary={delivery} />
-      <NextPracticeCard suggestion={suggestion} coverage={coverage} />
-      <NotTrackedSection />
+      <UntouchedTopicsCard coverage={coverage} />
     </Frame>
   );
 }

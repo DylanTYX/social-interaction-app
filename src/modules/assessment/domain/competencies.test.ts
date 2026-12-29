@@ -5,9 +5,7 @@ import {
   COMPETENCIES,
   cosineSimilarity,
   COVERAGE_THRESHOLD,
-  coveragePercent,
   emptyCoverage,
-  formatCoverageSteer,
   parseCoverage,
   uncoveredCompetencies,
 } from "./competencies";
@@ -108,12 +106,11 @@ describe("parseCoverage", () => {
   });
 });
 
-describe("uncoveredCompetencies and coveragePercent", () => {
+describe("uncoveredCompetencies", () => {
   it("reports everything uncovered initially", () => {
     expect(uncoveredCompetencies(emptyCoverage())).toHaveLength(
       COMPETENCIES.length,
     );
-    expect(coveragePercent(emptyCoverage())).toBe(0);
   });
 
   it("tracks partial coverage", () => {
@@ -125,63 +122,5 @@ describe("uncoveredCompetencies and coveragePercent", () => {
     expect(uncoveredCompetencies(coverage)).toHaveLength(
       COMPETENCIES.length - 2,
     );
-    expect(coveragePercent(coverage)).toBe(
-      Math.round((2 / COMPETENCIES.length) * 100),
-    );
-  });
-});
-
-describe("formatCoverageSteer", () => {
-  it("says nothing before any question has been asked", () => {
-    expect(formatCoverageSteer(emptyCoverage())).toBeNull();
-  });
-
-  it("names only uncovered competencies", () => {
-    const coverage = applyCoverage(emptyCoverage(), [
-      { id: COMPETENCIES[0].id, similarity: 0.9 },
-    ]);
-
-    const steer = formatCoverageSteer(coverage) ?? "";
-    const named = COMPETENCIES.filter((c) =>
-      steer.includes(c.label.toLowerCase()),
-    );
-
-    expect(named.length).toBeGreaterThan(0);
-    expect(named.map((c) => c.id)).not.toContain(COMPETENCIES[0].id);
-  });
-
-  it("rotates which competencies it names as coverage grows", () => {
-    const namedFor = (coveredCount: number) =>
-      formatCoverageSteer(
-        applyCoverage(
-          emptyCoverage(),
-          COMPETENCIES.slice(0, coveredCount).map((c) => ({
-            id: c.id,
-            similarity: 0.9,
-          })),
-        ),
-      ) ?? "";
-
-    expect(namedFor(1)).not.toBe(namedFor(2));
-  });
-
-  it("says nothing once everything is covered", () => {
-    const coverage = applyCoverage(
-      emptyCoverage(),
-      COMPETENCIES.map((c) => ({ id: c.id, similarity: 0.9 })),
-    );
-    expect(formatCoverageSteer(coverage)).toBeNull();
-  });
-
-  it("caps how many it names", () => {
-    const coverage = applyCoverage(emptyCoverage(), [
-      { id: COMPETENCIES[0].id, similarity: 0.9 },
-    ]);
-
-    const steer = formatCoverageSteer(coverage, 2) ?? "";
-    const named = COMPETENCIES.filter((c) =>
-      steer.includes(c.label.toLowerCase()),
-    );
-    expect(named).toHaveLength(2);
   });
 });

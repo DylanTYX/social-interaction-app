@@ -4,7 +4,6 @@ import {
   DRILL_CATEGORIES,
   DRILL_GROUPS,
   DRILL_QUESTIONS,
-  exampleQuestionForRoundType,
   getCategoryMeta,
   getQuestionsForCategory,
 } from "@/modules/question-bank";
@@ -83,15 +82,6 @@ describe("DRILL_QUESTIONS", () => {
 });
 
 describe("lookups", () => {
-  it("returns a real example question for every round type", () => {
-    for (const type of ROUND_TYPES) {
-      expect(
-        exampleQuestionForRoundType(type),
-        `no example for ${type}`,
-      ).toBeTruthy();
-    }
-  });
-
   it("resolves every category id to its own metadata", () => {
     for (const category of DRILL_CATEGORIES) {
       expect(getCategoryMeta(category.id).id).toBe(category.id);

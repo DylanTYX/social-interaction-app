@@ -79,10 +79,11 @@ const PERSONA: PersonaConfig = {
   nationality: "British",
   industry: "Fintech",
   seniority: "Recruiter",
-  communicationStyle: "diplomatic",
-  strictness: 4,
-  warmth: 8,
   yearsExperience: 8,
+  warmth: "high",
+  challenge: "low",
+  followUps: "medium",
+  surprises: "low",
   personalityTraits: [],
   boundaries: [],
   interestAreas: [],
@@ -92,8 +93,8 @@ const HIRING_MANAGER: PersonaConfig = {
   ...PERSONA,
   name: "Dan Mercer",
   seniority: "Hiring Manager",
-  strictness: 8,
-  warmth: 4,
+  warmth: "medium",
+  challenge: "high",
 };
 
 function loop(
@@ -364,7 +365,7 @@ describe("POST /api/sessions/[id]/next-round — creating the next round", () =>
     const brief: string = created().launchMeta.loopBrief;
     expect(brief).toContain(BRIEF_PREAMBLE);
     expect(brief).toContain("Recruiter screen");
-    expect(brief).toContain("scored 71/100");
+    expect(brief).toContain("scored 3.5 out of 5");
     expect(brief).toContain("Vague on salary expectations");
   });
 

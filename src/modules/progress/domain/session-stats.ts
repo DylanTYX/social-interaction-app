@@ -2,20 +2,13 @@ import type { InterviewSessionSummary } from "@/modules/sessions/domain/session-
 
 export const STATS_WINDOW = 100;
 
-export function describeStatsWindow(total: number): string {
-  return total >= STATS_WINDOW ? `Last ${STATS_WINDOW} sessions` : "All time";
-}
-
 interface SessionStats {
   total: number;
-  /** Sessions that count toward the average; see `isScoredSession`. */
-  completed: number;
-  /** Unrounded; null when nothing is scored. */
-  averageScore: number | null;
-  bestScore: number | null;
+  /** Sessions long enough to count; see `isScoredSession`. */
+  scored: number;
   totalMinutes: number;
-  voiceCount: number;
-  textCount: number;
+  /** Different calendar days with a session on them. */
+  daysActive: number;
 }
 
 /** For older sessions, which have no `scoredTurnCount`. */
@@ -39,34 +32,24 @@ export function isScoredSession(
 export function computeSessionStats(
   sessions: readonly InterviewSessionSummary[],
 ): SessionStats {
-  const scored = sessions.filter(isScoredSession);
-  const voiceCount = sessions.filter(
-    (entry) => entry.practiceMode === "voice",
-  ).length;
-
   return {
     total: sessions.length,
-    completed: scored.length,
-    averageScore:
-      scored.length > 0
-        ? scored.reduce((sum, entry) => sum + entry.averageScore, 0) /
-          scored.length
-        : null,
-    bestScore:
-      scored.length > 0
-        ? scored.reduce((max, entry) => Math.max(max, entry.averageScore), 0)
-        : null,
+    scored: sessions.filter(isScoredSession).length,
     totalMinutes: sessions.reduce(
       (sum, entry) => sum + (entry.durationMinutes ?? 0),
       0,
     ),
-    voiceCount,
-    textCount: sessions.length - voiceCount,
+    daysActive: new Set(
+      sessions
+        .map(({ createdAt }) => new Date(createdAt))
+        .filter((date) => !Number.isNaN(date.getTime()))
+        .map((date) => date.toDateString()),
+    ).size,
   };
 }
 
 export function formatPracticeMinutes(total: number): string {
   if (total <= 0) return "0 min";
   if (total < 60) return `${Math.round(total)} min`;
-  return `${(total / 60).toFixed(1)}h`;
+  return `${(total / 60).toFixed(1)} h`;
 }

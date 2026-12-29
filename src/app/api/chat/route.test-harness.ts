@@ -29,7 +29,7 @@ afterAll(() => {
 export const getCurrentUser = vi.fn();
 export const getSession = vi.fn();
 export const listMessages = vi.fn();
-export const getPreviousTurnSignal = vi.fn();
+export const getPreviousMoves = vi.fn();
 export const appendTurn = vi.fn();
 export const updateSession = vi.fn();
 export const countJobDescriptionChunks = vi.fn();
@@ -62,7 +62,7 @@ vi.mock("@/modules/sessions/server/message-repository", () => ({
 }));
 
 vi.mock("@/modules/sessions/server/turn-analysis-repository", () => ({
-  getPreviousTurnSignal: (...args: unknown[]) => getPreviousTurnSignal(...args),
+  getPreviousMoves: (...args: unknown[]) => getPreviousMoves(...args),
 }));
 
 vi.mock("@/modules/documents/server/job-description-chunks", () => ({
@@ -105,22 +105,18 @@ export const ANSWER =
 export const REPLY_CHUNKS = ["What did the ", "rollback plan ", "look like?"];
 export const REPLY = REPLY_CHUNKS.join("");
 
-export const STEERING_HEADER = "Interviewer notes for your next question";
+export { NOTE_HEADER } from "@/modules/interview/domain/private-note";
 
 export const PERSONA: PersonaConfig = {
   name: "Sam Okafor",
   nationality: "British",
   industry: "Fintech",
   seniority: "Engineering Manager",
-  communicationStyle: "direct",
-  strictness: 6,
-  warmth: 5,
-  pace: 5,
-  pushback: 5,
-  probingDepth: 5,
-  unpredictability: 1,
-  questioningStyle: "conversational",
   yearsExperience: 12,
+  warmth: "medium",
+  challenge: "medium",
+  followUps: "medium",
+  surprises: "low",
   personalityTraits: ["analytical"],
   boundaries: [],
   interestAreas: ["delivery"],
@@ -179,35 +175,14 @@ export function message(
 
 /** What a well-behaved analyzer returns. */
 export const GOOD_ANALYSIS = {
-  starAnalysis: {
-    situation: { present: true, quality: 7, context: "billing migration" },
-    task: { present: true, quality: 6, clarity: "own the cut-over" },
-    action: {
-      present: true,
-      quality: 6,
-      specificity: 6,
-      ownership: 7,
-      summary: "planned and ran the cut-over",
-    },
-    result: { present: false, quality: 0, quantified: false, impact: "" },
-  },
-  specificityMetrics: {
-    hasStakeholders: false,
-    vaguenessScore: 4,
-    concreteExamples: 1,
-  },
-  confidenceIndicators: { assertivenessScore: 7, clarity: 7 },
-  responseQuality: {
-    isRelevant: true,
-    addressesExplicitly: true,
-    depthLevel: "moderate",
-    thinkingVisible: true,
-  },
+  criteria: { relevance: 4, situation: 3, action: 4, result: 1 },
   strengths: ["Clear personal ownership of the cut-over"],
   gaps: ["No measurable outcome"],
+  nextStep: "Say what the migration changed, with a number.",
   followupTopics: ["impact of the migration"],
-  overallScore: 62,
 };
+/** The mean of those four levels, out of 100. */
+export const GOOD_SCORE = 60;
 
 type CallKind = "interviewer" | "analyzer" | "summary" | "embedding";
 type OutgoingBody = Record<string, unknown> & {
@@ -399,7 +374,7 @@ beforeEach(() => {
     getCurrentUser,
     getSession,
     listMessages,
-    getPreviousTurnSignal,
+    getPreviousMoves,
     appendTurn,
     updateSession,
     countJobDescriptionChunks,
@@ -426,7 +401,7 @@ beforeEach(() => {
 
   getSession.mockResolvedValue(makeSession());
   listMessages.mockResolvedValue([message("assistant", OPENING_QUESTION, 0)]);
-  getPreviousTurnSignal.mockResolvedValue({ strategy: null, nextFocus: null });
+  getPreviousMoves.mockResolvedValue({ strategies: [], nextFocus: null });
   appendTurn.mockResolvedValue({ turnCount: 3 });
   updateSession.mockResolvedValue({ id: SESSION_ID });
   countJobDescriptionChunks.mockResolvedValue(0);

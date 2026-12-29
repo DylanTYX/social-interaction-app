@@ -8,24 +8,25 @@ roles.
 
 ## Features
 
-- **Adaptive interviews.** Every answer is scored against the rubric for that
-  round. A decision engine turns the score into one instruction for the next
-  question.
-- **Six round types.** Recruiter screen, behavioural, HR, technical coding,
-  system design and CS fundamentals, each with its own rubric and opening.
-- **Multi-round loops.** Run several rounds in one sitting, with a different
-  interviewer in each. Later interviewers are briefed on the earlier rounds.
-- **Voice or text.** Voice mode transcribes speech, speaks the questions and
-  reports pace, filler words and pauses. Coding rounds add a code editor.
-- **Configurable interviewers.** Six questioning styles and six dials
-  (strictness, warmth, pace, pushback, probing depth, unpredictability). The
-  dials change the questions and never the score.
+- **Quick to start.** Name the role, choose the type of interview and pick a
+  level: Guided, Realistic or Tough. Everything else is filled in.
+- **Questions that follow your answers.** Every answer is marked, and plain code
+  turns the marks into the interviewer's next move.
+- **Six types of interview.** Screening call, behavioural, HR, coding, system
+  design and CS fundamentals, each with its own criteria.
+- **Full days.** Run several rounds in one sitting, with a different interviewer
+  in each. Later interviewers are briefed on the earlier rounds.
+- **Speak or type.** Spoken answers are transcribed, with pace, filler words and
+  pauses. Coding rounds have a code editor.
+- **Interviewers you can adjust.** Four dials (warmth, challenge, follow-ups and
+  surprises), each low, medium or high. They change the questions, never the
+  marks.
 - **Grounded in your documents.** Questions draw on a job description and a
   resume, pasted or uploaded as PDF.
-- **Reports and coaching.** Per-answer scores, strengths, gaps, competency
-  coverage, suggested answers and rewrites.
-- **Drills and analytics.** About 300 single questions across 15 topics, and
-  progress tracked by round type.
+- **A report you can act on.** One thing to change, a score out of 5 with what it
+  is made of, and coaching for every answer.
+- **Drills and progress.** About 300 single questions across 15 topics, and
+  progress tracked for each type of interview.
 
 [Features](docs/product/features.md) describes each one and its limits.
 
@@ -120,9 +121,10 @@ One interview turn works like this:
 
 1. The answer reaches `/api/chat`. The server loads the session and retrieves
    relevant parts of the job description.
-2. A small model scores the answer against the round's rubric.
-3. The decision engine, which is plain code, picks a move such as "drill for
-   specifics" or "change topic".
+2. A small model marks the answer from 1 to 5 on each criterion for that type of
+   interview.
+3. Plain code averages the marks and picks a move, such as "ask for the result"
+   or "change topic".
 4. The interviewer model receives that move as the last line of its prompt and
    streams the next question.
 5. The question, answer and score are saved in one database transaction.
@@ -150,7 +152,8 @@ Tests sit beside the code they cover, as `*.test.ts` or `*.test.tsx`.
 
 ## Evaluation
 
-The AI parts are measured as well as unit tested. In the recorded runs:
+The AI parts are measured as well as unit tested. In the recorded runs of the
+submitted version:
 
 - the scorer put 77.8% of 90 scored answers in the expected band, against
   55.6% for a keyword baseline, and separated strong from weak answers by 43.7
@@ -158,7 +161,8 @@ The AI parts are measured as well as unit tested. In the recorded runs:
 - five of the six interviewer dials had the effect predicted for them. Pace did
   not.
 
-The expected bands come from a single labeller and no user study has been run.
+The marking and the dials have been redesigned since, and need
+[new runs](docs/evaluation/overview.md#paid-runs-still-to-do). The expected bands come from a single labeller and no user study has been run.
 [Evaluation](docs/evaluation/overview.md) gives the method, all results and the
 limits on what they show.
 
@@ -171,4 +175,5 @@ limits on what they show.
 - [Development](docs/guides/development.md),
   [testing](docs/guides/testing.md) and
   [deployment](docs/guides/deployment.md)
-- [Evaluation](docs/evaluation/overview.md)
+- [Evaluation](docs/evaluation/overview.md) and the
+  [evidence](docs/research/evidence.md) behind the design

@@ -5,8 +5,7 @@ import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
 import { sql } from "@codemirror/lang-sql";
 import CodeMirror from "@uiw/react-codemirror";
-import { Send } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import {
   CODE_TIME_UP_NOTE,
@@ -16,11 +15,10 @@ import {
   CODE_ANSWER_TIME_LIMIT_SECONDS,
   CODE_LANGUAGES,
   type CodeLanguage,
-  describeCode,
   formatCodeAnswer,
 } from "@/modules/rounds/domain/code-answer";
-import { AnswerCountdown } from "@/shared/components/answer-countdown";
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -28,8 +26,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { Textarea } from "@/shared/components/ui/textarea";
-import { useAnswerTimer } from "@/shared/hooks/use-answer-timer";
+
+import { AnswerTimer } from "./answer-timer";
 
 function languageExtension(language: CodeLanguage) {
   switch (language) {
@@ -48,63 +46,51 @@ function languageExtension(language: CodeLanguage) {
   }
 }
 
-/** The timed code editor for technical answers. */
+/** The code editor. The code stays in it after each submission. */
 export function CodeInput({
+  code,
+  onCodeChange,
   onSend,
   disabled,
   language,
   onLanguageChange,
+  personaName,
+  turnKey,
 }: {
+  code: string;
+  onCodeChange: (code: string) => void;
   onSend: (message: string) => void;
-  disabled?: boolean;
-  /** Owned by the caller so it survives the remount between turns. */
+  disabled: boolean;
   language: CodeLanguage;
   onLanguageChange: (next: CodeLanguage) => void;
+  personaName: string;
+  /** Changes with every answer, to restart the clock. */
+  turnKey: number;
 }) {
-  const [code, setCode] = useState("");
   const [note, setNote] = useState("");
-
   const extensions = useMemo(() => languageExtension(language), [language]);
-  const canSend = !disabled && code.trim().length > 0;
+  const canSend = !disabled && code.trim() !== "";
 
-  const handleSend = useCallback(() => {
-    if (!canSend) return;
-    onSend(formatCodeAnswer(code, language, note));
-    setCode("");
+  const send = (message: string) => {
+    onSend(message);
     setNote("");
-  }, [canSend, code, language, note, onSend]);
-
-  const { deadlineMs } = useAnswerTimer({
-    timeLimitSeconds: CODE_ANSWER_TIME_LIMIT_SECONDS,
-    disabled,
-    onExpire: () => {
-      if (disabled) return false;
-      // Half-written code is still an answer.
-      onSend(
-        code.trim()
-          ? `${formatCodeAnswer(code, language, note)}\n\n${CODE_TIME_UP_NOTE}`
-          : NO_RESPONSE_MESSAGE,
-      );
-      setCode("");
-      setNote("");
-      return true;
-    },
-  });
+  };
 
   return (
-    <div className="space-y-2">
-      <AnswerCountdown
-        deadlineMs={deadlineMs}
-        timeLimitSeconds={CODE_ANSWER_TIME_LIMIT_SECONDS}
-        paused={disabled}
-      />
-      <div className="flex items-center justify-between gap-2">
+    <section
+      aria-label="Your code"
+      className="flex h-full min-h-0 flex-col bg-navy text-white"
+    >
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
         <Select
           value={language}
           onValueChange={(value) => onLanguageChange(value as CodeLanguage)}
           disabled={disabled}
         >
-          <SelectTrigger className="h-8 w-40" aria-label="Answer language">
+          <SelectTrigger
+            className="h-8 w-36 border-white/20 bg-white/5 text-white [&_svg]:text-white/70!"
+            aria-label="Programming language"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -115,18 +101,32 @@ export function CodeInput({
             ))}
           </SelectContent>
         </Select>
-        <span className="text-xs text-muted-foreground" aria-live="polite">
-          {code.trim() ? describeCode(code) : "Write your solution"}
-        </span>
+        <AnswerTimer
+          key={turnKey}
+          timeLimitSeconds={CODE_ANSWER_TIME_LIMIT_SECONDS}
+          disabled={disabled}
+          // Half-written code is still an answer.
+          onExpire={() =>
+            send(
+              code.trim()
+                ? `${formatCodeAnswer(code, language, note)}\n\n${CODE_TIME_UP_NOTE}`
+                : NO_RESPONSE_MESSAGE,
+            )
+          }
+          className="text-white/70"
+        />
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-border">
+      <div className="min-h-60 flex-1 overflow-hidden border-y border-white/10">
         <CodeMirror
           value={code}
-          height="240px"
+          height="100%"
+          theme="dark"
+          className="h-full text-sm"
           extensions={extensions}
           editable={!disabled}
-          onChange={setCode}
+          onChange={onCodeChange}
+          aria-label="Code editor"
           basicSetup={{
             lineNumbers: true,
             foldGutter: false,
@@ -136,25 +136,25 @@ export function CodeInput({
         />
       </div>
 
-      <Textarea
-        value={note}
-        onChange={(event) => setNote(event.target.value)}
-        disabled={disabled}
-        rows={2}
-        placeholder="Optional: talk through your approach, assumptions, or complexity…"
-        aria-label="Notes on your approach"
-        className="resize-none"
-      />
-
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-muted-foreground">
-          Reviewed by the interviewer, not executed.
-        </p>
-        <Button onClick={handleSend} disabled={!canSend}>
-          Submit answer
-          <Send />
+      <div className="flex flex-col gap-2 p-4 sm:flex-row">
+        <Input
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          disabled={disabled}
+          placeholder={`Add a note for ${personaName} (optional)`}
+          aria-label={`Note for ${personaName}`}
+          className="border-white/20 bg-white/5 text-white placeholder:text-white/60"
+        />
+        <Button
+          onClick={() => {
+            if (canSend) send(formatCodeAnswer(code, language, note));
+          }}
+          disabled={!canSend}
+          className="bg-white text-navy hover:bg-white/90"
+        >
+          Submit code
         </Button>
       </div>
-    </div>
+    </section>
   );
 }

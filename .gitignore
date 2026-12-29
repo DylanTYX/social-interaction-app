@@ -28,6 +28,3 @@ npm-debug.log*
 
 # macOS
 .DS_Store
-
-# Output of the live evaluations
-/eval-output/

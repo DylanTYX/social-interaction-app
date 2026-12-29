@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { SessionRecord } from "@/modules/sessions/server/session-record";
+
 import {
   analyzerResponse,
   ANSWER,
@@ -7,9 +9,14 @@ import {
   callsOf,
   CODE_TIME_UP_NOTE,
   deferred,
+  getSession,
+  GOOD_SCORE,
   handlers,
   installFetch,
   interviewerMessages,
+  listMessages,
+  makeSession,
+  message,
   never,
   NO_RESPONSE_MESSAGE,
   OPENING_QUESTION,
@@ -17,7 +24,7 @@ import {
   readTurn,
   REPLY,
   sseResponse,
-  STEERING_HEADER,
+  NOTE_HEADER,
   turn,
   usageRows,
 } from "./route.test-harness";
@@ -36,17 +43,17 @@ describe("POST /api/chat — a slow or failing scorer", () => {
     const { done, deltas } = await readTurn(await POST(turn()));
 
     expect(deltas).toBe(REPLY);
-    expect(
-      interviewerMessages().some((m) => m.content.includes(STEERING_HEADER)),
-    ).toBe(false);
+    const note = interviewerMessages().at(-1)?.content;
+    expect(note).toContain(NOTE_HEADER);
+    expect(note).not.toContain("Main gap");
 
     // Promoted to the turn's verdict, not just the row's: the client drops a
     // turn whose `analysis` or `strategy` is null.
-    expect(done?.analysis).toMatchObject({ overallScore: 62 });
+    expect(done?.analysis).toMatchObject({ overallScore: GOOD_SCORE });
     expect(done?.strategy).toEqual(expect.any(String));
     expect(appendTurn).toHaveBeenCalledTimes(1);
     expect(appendTurn.mock.calls[0][4]).toMatchObject({
-      overallScore: 62,
+      overallScore: GOOD_SCORE,
       strategy: done?.strategy,
     });
   });
@@ -78,9 +85,9 @@ describe("POST /api/chat — a slow or failing scorer", () => {
     expect(appendTurn).toHaveBeenCalledTimes(1);
     expect(appendTurn.mock.calls[0][4]).toBeNull();
     // Unsteered, but still a normal interviewer turn.
-    expect(
-      interviewerMessages().some((m) => m.content.includes(STEERING_HEADER)),
-    ).toBe(false);
+    const note = interviewerMessages().at(-1)?.content;
+    expect(note).toContain(NOTE_HEADER);
+    expect(note).not.toContain("Main gap");
   });
 
   it("does not fail the turn on unparseable scorer output, and still records what it cost", async () => {
@@ -104,7 +111,7 @@ describe("POST /api/chat — a slow or failing scorer", () => {
     ["a refusal in prose", "Sorry, I cannot score that."],
     ["an empty object", "{}"],
   ])(
-    "leaves the answer unscored when the scorer returns %s, rather than inventing 50",
+    "leaves the answer unscored when the scorer returns %s, rather than inventing a score",
     async (_label, content) => {
       installFetch();
       handlers.analyzer = () => analyzerResponse(content);
@@ -115,10 +122,7 @@ describe("POST /api/chat — a slow or failing scorer", () => {
       expect(done).toMatchObject({ aiMessage: REPLY, analysis: null });
       expect(appendTurn).toHaveBeenCalledTimes(1);
       expect(appendTurn.mock.calls[0][4]).toBeNull();
-      // No "scored 50/100" reaches the interviewer.
-      expect(
-        interviewerMessages().some((m) => m.content.includes("50/100")),
-      ).toBe(false);
+      expect(interviewerMessages().at(-1)?.content).not.toContain("Main gap");
     },
   );
 
@@ -167,7 +171,109 @@ describe("POST /api/chat — a slow or failing scorer", () => {
     expect(messages.at(-1)?.content).toContain(
       "Time ran out on this coding answer",
     );
-    expect(messages.at(-2)?.content).toContain(STEERING_HEADER);
+    expect(messages.at(-2)?.content).toContain(NOTE_HEADER);
     expect(messages.at(-3)).toEqual({ role: "user", content: code });
+  });
+
+  it("moves on after a second non-answer in a row instead of asking a third time", async () => {
+    installFetch();
+    listMessages.mockResolvedValue([
+      message("assistant", OPENING_QUESTION, 0),
+      message("user", NO_RESPONSE_MESSAGE, 1),
+      message("assistant", "Can you hear me? Tell me about that project.", 2),
+    ]);
+
+    const { done } = await readTurn(
+      await POST(turn({ userMessage: NO_RESPONSE_MESSAGE })),
+    );
+
+    expect(callsOf("analyzer")).toHaveLength(0);
+    expect(interviewerMessages().at(-1)?.content).toContain(
+      "no real answer to this question twice",
+    );
+    expect(done?.progress).toMatchObject({ answered: 1 });
+  });
+});
+
+describe("POST /api/chat — the last answer", () => {
+  /** A round of four questions, with this many answered already. */
+  const fourQuestionRound = (answered: number, nextRound?: string) => {
+    const round = (title: string) => ({
+      id: title,
+      title,
+      type: "behavioral",
+      durationMinutes: 8,
+    });
+    getSession.mockResolvedValue(
+      makeSession({
+        launchMeta: {
+          interviewLoop: {
+            enabled: Boolean(nextRound),
+            currentRoundIndex: 0,
+            rounds: ["Behavioural", ...(nextRound ? [nextRound] : [])].map(
+              round,
+            ),
+          },
+        } as unknown as SessionRecord["launchMeta"],
+      }),
+    );
+    listMessages.mockResolvedValue([
+      message("assistant", OPENING_QUESTION, 0),
+      ...Array.from({ length: answered }, (_, index) => [
+        message("user", ANSWER, index * 2 + 1),
+        message("assistant", "And what came next?", index * 2 + 2),
+      ]).flat(),
+    ]);
+  };
+
+  it("scores it, then closes the interview instead of asking again", async () => {
+    installFetch();
+    fourQuestionRound(3);
+
+    const { done } = await readTurn(await POST(turn()));
+
+    const note = interviewerMessages().at(-1)?.content;
+    expect(note).toContain("Do not ask another question");
+    expect(note).toContain("the team will be in touch");
+    expect(done?.progress).toEqual({ answered: 4, total: 4 });
+    expect(done?.analysis).toMatchObject({ overallScore: GOOD_SCORE });
+    // No move followed it.
+    expect(done?.strategy).toBeNull();
+    expect(appendTurn.mock.calls[0][4]).toMatchObject({ strategy: null });
+  });
+
+  it("does not make the closing line wait for the score", async () => {
+    installFetch();
+    fourQuestionRound(3);
+    const verdict = deferred<Response>();
+    handlers.analyzer = () => verdict.promise;
+    handlers.interviewer = () => {
+      verdict.resolve(analyzerResponse());
+      return sseResponse();
+    };
+
+    const { done } = await readTurn(await POST(turn()));
+
+    expect(done?.analysis).toMatchObject({ overallScore: GOOD_SCORE });
+  });
+
+  it("names the next interview of a full day", async () => {
+    installFetch();
+    fourQuestionRound(3, "Coding");
+
+    await readTurn(await POST(turn()));
+
+    expect(interviewerMessages().at(-1)?.content).toContain('for "Coding"');
+  });
+
+  it("tells the interviewer when it is about to ask its last question", async () => {
+    installFetch();
+    fourQuestionRound(2);
+
+    await readTurn(await POST(turn()));
+
+    expect(interviewerMessages().at(-1)?.content).toContain(
+      "This is your last question",
+    );
   });
 });

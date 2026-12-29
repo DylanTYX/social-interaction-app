@@ -11,7 +11,6 @@ import { decideSilence } from "@/modules/speech/domain/silence-detection";
 import {
   analyzeDelivery,
   type DeliveryMetrics,
-  describeDelivery,
   type PhraseTiming,
 } from "@/modules/speech/domain/speech-metrics";
 import { toUserMessage } from "@/shared/lib/user-facing-error";
@@ -25,8 +24,6 @@ export interface SpeechAnswerCompletion {
   transcript: string;
   /** Null when there was no speech to measure. */
   delivery: DeliveryMetrics | null;
-  /** `delivery` as one line of text. */
-  deliveryNote: string | null;
   reason: StopReason;
 }
 
@@ -60,12 +57,16 @@ export function useSpeechAnswer({
   const [silenceDeadline, setSilenceDeadline] =
     useState<SilenceDeadline | null>(null);
   const [answerDeadlineMs, setAnswerDeadlineMs] = useState<number | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
 
   const transcriptBufferRef = useRef("");
   // Mirrors `interimTranscript` for the timeout and the silence watch, whose
   // closures were captured when recording started.
   const interimTranscriptRef = useRef("");
   const phraseTimingsRef = useRef<PhraseTiming[]>([]);
+  /** Where the next phrase starts, after a pause restarted the recognizer. */
+  const offsetBaseRef = useRef(0);
+  const isPausedRef = useRef(false);
   const isRecordingRef = useRef(false);
   const isStoppingRef = useRef(false);
   const isMountedRef = useRef(true);
@@ -117,13 +118,16 @@ export function useSpeechAnswer({
     transcriptBufferRef.current = "";
     interimTranscriptRef.current = "";
     phraseTimingsRef.current = [];
+    offsetBaseRef.current = 0;
+    isPausedRef.current = false;
+    setIsPaused(false);
     setFinalTranscript("");
     setInterimTranscript("");
   }, []);
 
   /** The only path out of recording. */
   const finish = useCallback(
-    async (reason: StopReason | "discard") => {
+    async (reason: StopReason | "discard" | "pause") => {
       if (isStoppingRef.current) return;
       isStoppingRef.current = true;
 
@@ -139,6 +143,21 @@ export function useSpeechAnswer({
           interimTranscriptRef.current,
         );
         const timings = phraseTimingsRef.current;
+
+        if (reason === "pause") {
+          const last = timings.at(-1);
+          offsetBaseRef.current = last
+            ? last.offsetSeconds + last.durationSeconds
+            : 0;
+          transcriptBufferRef.current = combined;
+          interimTranscriptRef.current = "";
+          isPausedRef.current = true;
+          setFinalTranscript(combined);
+          setInterimTranscript("");
+          setIsPaused(true);
+          return;
+        }
+
         clearTranscript();
 
         if (reason === "discard") {
@@ -146,16 +165,13 @@ export function useSpeechAnswer({
           return;
         }
 
-        const delivery = combined ? analyzeDelivery(combined, timings) : null;
-
         // Cleared before the completion runs, because the caller may start the
         // next recording from inside it.
         isStoppingRef.current = false;
 
         await onCompleteRef.current({
           transcript: combined,
-          delivery,
-          deliveryNote: delivery ? describeDelivery(delivery) : null,
+          delivery: combined ? analyzeDelivery(combined, timings) : null,
           reason,
         });
       } catch (error) {
@@ -230,7 +246,12 @@ export function useSpeechAnswer({
 
     try {
       setRecordingError(null);
-      clearTranscript();
+      if (isPausedRef.current) {
+        isPausedRef.current = false;
+        setIsPaused(false);
+      } else {
+        clearTranscript();
+      }
       isStoppingRef.current = false;
       lastSpeechAtRef.current = null;
       hasSpokenRef.current = false;
@@ -265,7 +286,7 @@ export function useSpeechAnswer({
               ) {
                 phraseTimingsRef.current.push({
                   text: finalText,
-                  offsetSeconds: result.offsetSeconds,
+                  offsetSeconds: offsetBaseRef.current + result.offsetSeconds,
                   durationSeconds: result.durationSeconds,
                 });
               }
@@ -317,6 +338,11 @@ export function useSpeechAnswer({
   ]);
 
   const stop = useCallback(() => finish("manual"), [finish]);
+
+  /** Close the microphone but keep the words, for `start` to add to. */
+  const pause = useCallback(async () => {
+    if (isRecordingRef.current) await finish("pause");
+  }, [finish]);
 
   /** Close the microphone and throw the transcript away. */
   const discard = useCallback(async () => {
@@ -387,6 +413,7 @@ export function useSpeechAnswer({
   return {
     ...token,
     isRecording,
+    isPaused,
     interimTranscript,
     finalTranscript,
     recordingError,
@@ -395,6 +422,7 @@ export function useSpeechAnswer({
     answerDeadlineMs,
     start,
     stop,
+    pause,
     discard,
     isBusy,
     isStopping,

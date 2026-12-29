@@ -29,7 +29,7 @@ export function ReportActionsMenu({
     onPinnedChange(next);
     try {
       await patchSessionRequest(sessionId, { pinned: next });
-      toast.success(next ? "Pinned to the top of your sessions" : "Unpinned");
+      toast.success(next ? "Pinned to the top of your interviews" : "Unpinned");
     } catch (err) {
       onPinnedChange(!next);
       toast.error(toUserMessage(err, "Couldn't update this session."));
@@ -59,7 +59,9 @@ export function ReportActionsMenu({
           ) : (
             <Pin className="h-4 w-4" />
           )}
-          {pinned ? "Unpin from your sessions" : "Pin to top of your sessions"}
+          {pinned
+            ? "Unpin from your interviews"
+            : "Pin to top of your interviews"}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void copyLink()}>

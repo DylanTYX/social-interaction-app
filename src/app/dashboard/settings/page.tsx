@@ -39,7 +39,9 @@ function Settings() {
       <PageContainer>
         <EmptyStateCard
           title={
-            error ? "We couldn't verify your session" : "You're signed out"
+            error
+              ? "We couldn't check that you are signed in"
+              : "You're signed out"
           }
           description={error ?? "Sign in to manage your account and your data."}
           primaryAction={{ label: "Sign in", href: "/auth/login" }}
@@ -60,7 +62,7 @@ function Settings() {
       <SettingsSection
         id="security"
         title="Sign-in and security"
-        description="Your password and this browser's session."
+        description="Your password, and signing out of this browser."
       >
         <SecurityCard email={user.email ?? ""} />
       </SettingsSection>
@@ -87,7 +89,7 @@ function Settings() {
       </SettingsSection>
       <SettingsSection
         id="delete"
-        title="Delete sessions"
+        title="Delete interviews"
         description="Permanent. There is no undo."
       >
         <DeleteSessionsCard />

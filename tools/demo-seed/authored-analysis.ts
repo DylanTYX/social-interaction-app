@@ -1,15 +1,20 @@
 /** The analysis stored with each demo answer, written by hand instead of a model. */
 
-import type {
-  AnalysisResult,
-  InterviewStrategy,
-} from "@/modules/assessment/domain/response-analyzer";
 import {
-  analyzeText,
-  detectBehavioralSignals,
-} from "@/modules/assessment/domain/text-metrics";
-import type { InterviewRoundType } from "@/modules/rounds/domain/interview-rounds";
+  type CriterionLevels,
+  overallScore,
+} from "@/modules/assessment/domain/criteria";
+import type { InterviewStrategy } from "@/modules/assessment/domain/interview-strategy";
+import type { AnalysisResult } from "@/modules/assessment/domain/response-analyzer";
+import {
+  HIGHEST_LEVEL,
+  LOWEST_LEVEL,
+  rubricFor,
+} from "@/modules/assessment/domain/rubrics";
+import { detectBehavioralSignals } from "@/modules/assessment/domain/text-metrics";
 import { isTechnicalRound } from "@/modules/rounds/domain/round-types";
+
+import type { PlannedRoundType } from "./plan";
 
 export type Tier = "weak" | "ok" | "strong";
 
@@ -25,15 +30,38 @@ export function round1(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-/** What the analysis says about an answer, besides its scores. */
+/** What the analysis says about an answer, besides its marks. */
 export interface AnswerNotes {
   strength: string;
   gap: string;
   followup: string;
 }
 
+/**
+ * How each part sits around the answer's own level. One part is clearly lowest,
+ * so the Progress page has something to say.
+ */
+const LEANINGS: Record<PlannedRoundType, Record<string, number>> = {
+  behavioral: { relevance: 0.8, situation: 0.4, action: -0.1, result: -1 },
+  technical_swe: {
+    problemFraming: 0.2,
+    approach: 0.4,
+    correctness: 0.4,
+    complexity: -0.2,
+    edgeCases: -1,
+    codeQuality: 0.1,
+    communication: 0.3,
+  },
+  screening: { relevance: 0.5, motivation: -0.7, fit: 0, clarity: 0.2 },
+};
+
+function sentence(text: string): string {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+}
+
 export function authoredAnalysis(input: {
-  type: InterviewRoundType;
+  type: PlannedRoundType;
+  /** The score to aim for, out of 100. */
   score: number;
   answer: string;
   random: () => number;
@@ -41,98 +69,37 @@ export function authoredAnalysis(input: {
 }): AnalysisResult {
   const { type, score, answer, random, notes } = input;
   const tier = tierFor(score);
-  const counted = analyzeText(answer);
-  /** A 0-10 rating near the answer's overall score, nudged at random. */
-  const rating = (offset: number) =>
-    round1(clamp(score / 10 + offset + (random() - 0.5) * 1.2, 0, 10));
-
-  const star = {
-    situation: {
-      present: true,
-      quality: rating(1),
-      context: "Context is set in a sentence.",
-    },
-    task: {
-      present: true,
-      quality: rating(0.4),
-      clarity:
-        tier === "weak"
-          ? "Shared task; personal role unclear."
-          : "Own responsibility stated.",
-    },
-    action: {
-      present: true,
-      quality: rating(tier === "weak" ? -0.6 : 0.3),
-      specificity: tier === "weak" ? 3 : tier === "ok" ? 6 : 8,
-      ownership: tier === "weak" ? 3 : tier === "ok" ? 6 : 8,
-      summary:
-        tier === "weak"
-          ? "Team activity described."
-          : "Specific personal steps described.",
-    },
-    result: {
-      present: tier !== "weak" || random() > 0.35,
-      quality: rating(tier === "strong" ? -0.4 : -1.6),
-      quantified: tier === "strong",
-      impact:
-        tier === "strong"
-          ? "Measured outcome given."
-          : "Outcome stated without a measure.",
-    },
-  };
-
-  const technical = isTechnicalRound(type)
-    ? {
-        problemFraming: rating(tier === "strong" ? 0.8 : -0.4),
-        approach: rating(0.6),
-        correctness: rating(0.4),
-        complexity: rating(tier === "weak" ? -1.4 : -0.2),
-        communication: rating(0.5),
-        // Kept lowest, so the analytics page has a clear weakest part.
-        edgeCases: rating(tier === "strong" ? -0.6 : -1.8),
-        codeQuality: rating(0.2),
-      }
-    : undefined;
+  const rubric = rubricFor(type);
+  const criteria: CriterionLevels = Object.fromEntries(
+    rubric.map(({ key }) => [
+      key,
+      round1(
+        clamp(
+          score / 20 + (LEANINGS[type][key] ?? 0) + (random() - 0.5) * 0.6,
+          LOWEST_LEVEL,
+          HIGHEST_LEVEL,
+        ),
+      ),
+    ]),
+  );
+  const lowest = rubric.reduce((a, b) =>
+    (criteria[b.key] ?? 0) < (criteria[a.key] ?? 0) ? b : a,
+  );
 
   return {
-    overallScore: score,
+    overallScore: overallScore(criteria) ?? score,
     roundType: type,
-    starAnalysis: star,
-    technicalScores: technical,
-    specificityMetrics: {
-      hasMetrics: counted.hasMetrics,
-      metricCount: counted.metricCount,
-      hasTimeframes: counted.hasTimeframes,
-      hasStakeholders: tier !== "weak",
-      vaguenessScore: tier === "weak" ? 7 : tier === "ok" ? 4 : 2,
-      concreteExamples:
-        tier === "weak" ? (random() > 0.5 ? 0 : 1) : tier === "ok" ? 1 : 2,
-    },
-    confidenceIndicators: {
-      hesitationMarkers: counted.hesitationMarkers,
-      assertivenessScore: tier === "weak" ? 5 : tier === "ok" ? 6.5 : 8,
-      clarity: tier === "weak" ? 5 : tier === "ok" ? 7 : 8.5,
-      qualificationCount: counted.qualificationCount,
-      revisionsCount: counted.revisionsCount,
-    },
-    responseQuality: {
-      length: counted.wordCount,
-      isRelevant: true,
-      addressesExplicitly: tier !== "weak" || random() > 0.3,
-      depthLevel:
-        tier === "weak" ? "surface" : tier === "ok" ? "moderate" : "deep",
-      thinkingVisible: tier !== "weak",
-    },
-    languageSignals: detectBehavioralSignals(answer),
+    criteria,
     strengths: tier === "weak" ? [] : [notes.strength],
     gaps: tier === "strong" ? [] : [notes.gap],
+    nextStep: sentence(lowest.advice),
     followupTopics: [notes.followup],
-    omittedFields: [],
+    languageSignals: detectBehavioralSignals(answer),
   };
 }
 
 export function strategyFor(
-  type: InterviewRoundType,
+  type: PlannedRoundType,
   tier: Tier,
 ): InterviewStrategy {
   if (isTechnicalRound(type)) {

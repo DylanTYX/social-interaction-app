@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { NewInterviewButton } from "@/app/dashboard/_components/new-interview-button";
 import {
   type BulkSessionAction,
   bulkSessionsRequest,
@@ -43,7 +42,7 @@ function describeDelete(session: InterviewSessionSummary): string {
   // A loop report averages its rounds, so losing one changes it.
   const loopWarning =
     session.status === "completed"
-      ? " If it was part of an interview loop, that loop's report will lose this round."
+      ? " If it was part of a full day, that report will lose this round."
       : "";
   return `The transcript, every score and any coaching answers for "${displayTitle(session)}" are removed permanently.${loopWarning} Archive it instead to keep the history.`;
 }
@@ -107,7 +106,7 @@ export default function SessionsLibraryPage() {
       toast.success(
         failed > 0
           ? `${updated} ${verb}, ${failed} couldn't be changed`
-          : `${updated} session${updated === 1 ? "" : "s"} ${verb}`,
+          : `${updated} interview${updated === 1 ? "" : "s"} ${verb}`,
       );
       selection.clear();
       await refreshAll();
@@ -124,7 +123,7 @@ export default function SessionsLibraryPage() {
     try {
       const response = await fetch(`/api/sessions/${id}`, { method: "DELETE" });
       if (!response.ok) throw new Error("Failed to delete the session.");
-      toast.success("Session deleted");
+      toast.success("Interview deleted");
       selection.deselect([id]);
       await refreshAll();
     } catch {
@@ -157,7 +156,7 @@ export default function SessionsLibraryPage() {
         session,
         { archived: !session.archivedAt },
         session.archivedAt
-          ? "Moved back to your sessions"
+          ? "Moved back to your interviews"
           : "Archived. Find it under the Archived tab.",
       ),
     onDelete: () => setPendingDelete(session),
@@ -174,7 +173,7 @@ export default function SessionsLibraryPage() {
     if (status === "error") {
       return (
         <ErrorStateCard
-          title="Couldn't load your sessions"
+          title="Couldn't load your interviews"
           description={error}
           onRetry={() => void refresh()}
         />
@@ -184,18 +183,20 @@ export default function SessionsLibraryPage() {
       return hasFilters ? (
         <EmptyStateCard
           title={
-            showArchived ? "No archived sessions here" : "No matching sessions"
+            showArchived
+              ? "No archived interviews here"
+              : "No matching interviews"
           }
           description={
             showArchived
-              ? "Archived sessions matching these filters would show up here."
+              ? "Archived interviews matching these filters would show up here."
               : "Nothing matches the filters you have set."
           }
           primaryAction={{ label: "Clear filters", onClick: filters.clearAll }}
         />
       ) : (
         <EmptyStateCard
-          title="Your first session will show up here"
+          title="Your first interview will show up here"
           description="Run a voice or text interview. The transcript, scores and coaching are saved so you can compare attempts over time."
           primaryAction={{
             label: "Start a voice interview",
@@ -244,7 +245,7 @@ export default function SessionsLibraryPage() {
           <>
             <p className="text-sm text-muted-foreground tabular-nums">
               Showing {sessions.length} of {total}
-              {hasFilters ? " matching" : ""} session{total === 1 ? "" : "s"}
+              {hasFilters ? " matching" : ""} interview{total === 1 ? "" : "s"}
             </p>
             {hasMore && (
               <Button
@@ -265,9 +266,8 @@ export default function SessionsLibraryPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Sessions"
+        title="Past interviews"
         description="Every interview you've run. Open one for its report, or tick two to compare."
-        actions={<NewInterviewButton />}
       />
 
       <SessionFilterBar filters={filters} tags={tags} />
@@ -302,7 +302,7 @@ export default function SessionsLibraryPage() {
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
         }}
-        title="Delete this session?"
+        title="Delete this interview?"
         description={pendingDelete ? describeDelete(pendingDelete) : ""}
         // Not awaited: the dialog closes at once and the row shows the rest.
         onConfirm={() => {
@@ -313,9 +313,9 @@ export default function SessionsLibraryPage() {
       <ConfirmDeleteDialog
         open={confirmingBulkDelete}
         onOpenChange={setConfirmingBulkDelete}
-        title={`Delete ${selection.ids.length} session${selection.ids.length === 1 ? "" : "s"}?`}
+        title={`Delete ${selection.ids.length} interview${selection.ids.length === 1 ? "" : "s"}?`}
         description="Their transcripts, scores and coaching answers are removed permanently. Archive them instead to keep the history."
-        confirmLabel="Delete sessions"
+        confirmLabel="Delete interviews"
         onConfirm={async () => {
           setConfirmingBulkDelete(false);
           await runBulk("delete");

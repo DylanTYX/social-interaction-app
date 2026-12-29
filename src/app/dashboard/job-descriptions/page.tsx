@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 
-import { NewInterviewButton } from "@/app/dashboard/_components/new-interview-button";
 import {
   emptyDraft,
   JobDescriptionAddForm,
@@ -77,7 +76,6 @@ export default function JobDescriptionsPage() {
       <PageHeader
         title="Job descriptions"
         description="Save the postings you're preparing for, and reuse them across interviews. The interviewer draws its questions from the one you pick."
-        actions={<NewInterviewButton />}
       />
 
       <SectionCard

@@ -233,6 +233,6 @@ describe("POST /api/coach/suggested-answer", () => {
     );
     const systemPrompt = body.messages[0].content as string;
     expect(systemPrompt).not.toContain("etc/passwd");
-    expect(systemPrompt).toContain("STAR");
+    expect(systemPrompt).toContain("Situation, Task, Action, Result");
   });
 });

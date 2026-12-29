@@ -116,14 +116,6 @@ export function LandingPanel({
   );
 }
 
-export function PanelLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-      {children}
-    </p>
-  );
-}
-
 /** A list whose items are marked with a small square. */
 export function SquareListItem({
   markClassName = "bg-primary",

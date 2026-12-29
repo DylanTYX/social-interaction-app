@@ -1,244 +1,221 @@
 # How the interviewer works
 
-After each answer, the app scores it, picks a move, and tells the interviewer
-model what to do next. The scoring uses one model, the writing uses another, and
+After each answer, the app marks it, picks the next move, and tells the
+interviewer model what to do. One model marks, another writes the question, and
 the decision between them is plain code.
 
-| Part                 | Where                           | Kind                                  |
-| -------------------- | ------------------------------- | ------------------------------------- |
-| Scoring              | `src/modules/assessment/domain` | Model call, plus text metrics in code |
-| Choosing a move      | `src/modules/interview/domain`  | Deterministic code                    |
-| Persona and dials    | `src/modules/personas/domain`   | Deterministic code and prompt text    |
-| Writing the question | `src/app/api/chat`              | Model call                            |
+| Part                 | Where                                       | Kind                               |
+| -------------------- | ------------------------------------------- | ---------------------------------- |
+| Marking              | `src/modules/assessment/domain`             | Model call, with the total in code |
+| Choosing a move      | `src/modules/interview/domain/next-move.ts` | Deterministic code                 |
+| Interviewer dials    | `src/modules/personas/domain/dials.ts`      | Deterministic code and prompt text |
+| Writing the question | `src/modules/interview/server`              | Model call                         |
 
-## Scoring
+The research behind each part, and how strong it is, is in
+[Evidence](../research/evidence.md).
 
-The scorer returns a score from 0 to 100, sub-scores, strengths and gaps. The
-scale has fixed anchors:
+## Marking an answer
 
-| Score  | Meaning               |
-| ------ | --------------------- |
-| 0-25   | No real engagement    |
-| 26-45  | Fails on fundamentals |
-| 46-65  | Partial               |
-| 66-80  | Solid                 |
-| 81-100 | Strong                |
+Each round type has its own criteria. The model gives each one a level from 1 to
+5, using a written description of what an answer at that level looks like. It
+gives no mark to a criterion the question did not ask for.
 
-A confident, well-presented answer that is wrong belongs in the lower bands.
+| Round           | Criteria                                                                                            |
+| --------------- | --------------------------------------------------------------------------------------------------- |
+| Screening call  | Answers the question, motivation, match with the role, clear and concise                            |
+| Behavioural     | Answers the question, situation and task, your own actions, result                                  |
+| HR              | Answers the question, motivation, working with others, clear expectations                           |
+| Coding          | Understanding the problem, approach, correctness, cost, edge cases, code quality, thinking out loud |
+| System design   | Requirements, overall design, depth, trade-offs, scale and failure, clear explanation               |
+| CS fundamentals | Accuracy, how and why, real example, alternatives                                                   |
 
-Rounds fall into two families with different sub-scores:
+The descriptions are in `rubrics.ts`. The Help page shows the candidate the same
+ones.
 
-- **Behavioural** (screening, behavioural, HR): situation, task, action and
-  result.
-- **Technical** (technical coding, system design, CS fundamentals): problem
-  framing, approach, correctness, complexity, communication, edge cases and code
-  quality.
+Four rules hold for every mark:
 
-Two rules hold for every score:
-
-- **The scorer never sees the persona.** `analyzeResponse` takes no persona
+- **Code works out the score.** An answer's score is the average of its criteria.
+  The model is never asked for a total.
+- **The marker never sees the interviewer.** `analyzeResponse` takes no persona
   argument, and a test checks that two personas send identical requests. A warm
-  interviewer cannot inflate a score.
-- **Code counts what can be counted.** Word counts, hedges, fillers and vague
-  phrases come from `text-metrics.ts`, not from the model.
+  interviewer cannot raise a score.
+- **Length and confidence earn nothing.** The prompt says so. How well this is
+  followed has not been measured yet.
+- **Notes come before marks,** so each mark follows from something the answer
+  said.
+
+### Marks between two levels
+
+A model that picks whole levels would give many answers the same score. The app
+therefore also asks how likely the model found each level. An answer it saw as
+60% level 3 and 40% level 4 gets 3.4. This comes back in the same reply, so it
+needs no extra call.
+
+If the model does not report likelihoods, the app uses the whole level it chose.
+Averaging several criteria still gives a score between two levels. Whether the
+current model reports them is on the
+[list of paid runs still to do](../evaluation/overview.md#paid-runs-still-to-do).
+
+Scores are stored from 0 to 100 and shown out of 5 with one decimal. Interviews
+marked before this rubric existed are read through `readCriteria`, so they still
+open.
 
 ## Round types
 
-| Round           | Scored on                                                                                   | Default length |
-| --------------- | ------------------------------------------------------------------------------------------- | -------------- |
-| Screening       | Clarity, motivation, fit, concision                                                         | 15 min         |
-| Behavioural     | STAR, clarity, specificity                                                                  | 20 min         |
-| HR              | Motivation, values fit, logistics, questions for the company                                | 20 min         |
-| Technical SWE   | Problem framing, approach, correctness, complexity, communication, edge cases, code quality | 25 min         |
-| System design   | Requirements, architecture, depth, trade-offs, scalability, communication                   | 30 min         |
-| CS fundamentals | Precision, contrast, concrete grounding, stated trade-offs                                  | 20 min         |
+Each round type is one record in `src/modules/rounds/domain/round-types.ts`,
+holding its guidance, opening question and the shorter opening used later in a
+full day. Only the coding round has an editor.
 
-Each round type is one record in `src/modules/rounds/domain`, holding its
-rubric, length, opening question and the shorter opening used later in a loop.
-Only the technical SWE round has a code editor.
+A round is set by its number of questions, and follow-ups count. The setup page
+offers 4, 6, 8, 10 or 12. Time is an estimate: two minutes a question, or five in
+a coding round.
 
-The number of questions follows from the length: about two minutes an exchange,
-or five in a coding round, with a minimum of 4 and a maximum of 20.
+The app counts the questions and ends the interview after the last answer.
+Silence, or a word or two such as "ready", is not an answer. The question is
+asked again the first time and used up the second time, so an interview always
+ends.
 
 ## Choosing the next move
 
-`decideInterviewAction` returns one of nine strategies:
+`decideNextMove` works down this list and stops at the first that applies:
 
-| Strategy               | Used when                                                                    |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| `CLARIFY_SITUATION`    | The context is missing, or the problem was misread                           |
-| `DRILL_SPECIFICITY`    | The actions are vague, or complexity and edge cases are missing              |
-| `CHALLENGE_OWNERSHIP`  | It is unclear what the candidate did, or why they chose this solution        |
-| `EXPLORE_RESULT`       | The outcome is missing or has no number                                      |
-| `ASSESS_THINKING`      | Technical rounds: the reasoning is weak or not explained                     |
-| `PROBE_ACTION`         | The answer is adequate and can go deeper, or a technical answer is incorrect |
-| `ACKNOWLEDGE_STRENGTH` | The score is above 75, so raise the bar                                      |
-| `PIVOT_TOPIC`          | Curveball: open a competency the round has not covered                       |
-| `HYPOTHETICAL_TWIST`   | Curveball: change a fact in the candidate's own scenario                     |
+1. **The topic has had its follow-ups.** Move to a new topic.
+2. **The answer missed the basics,** such as the question itself or the
+   situation. Sort that out first.
+3. **A claim has nothing behind it.** Quote the candidate's words and ask for the
+   evidence.
+4. **A criterion is weak.** Ask the question written for that criterion.
+5. **A surprise is due.** Ask something unexpected.
+6. **The answer holds up.** Go one level deeper the first time, then change
+   topic.
 
-The order of precedence is fixed:
+A criterion below 2.5 counts as missed, and the first one missed in rubric order
+is asked about. If none was missed, the lowest is asked about when it is below
+3.5.
 
-1. **Clarification.** If the situation is missing or the problem was misread, sort
-   that out first.
-2. **Evidence probes.** Follow up vague or unowned wording.
-3. **Curveballs.** These only replace `ACKNOWLEDGE_STRENGTH` or `PROBE_ACTION`,
-   so they never interrupt a needed follow-up.
+The move is saved with the answer as one of nine strategies in
+`interview-strategy.ts`.
 
-### Evidence probes
+### Claims without evidence
 
-Seven signals are found by pattern matching, and each keeps the candidate's
-exact words so the interviewer can quote them:
+Seven kinds of wording are found by pattern matching. In order of priority:
 
-- unclear ownership ("helped with")
-- unclear decision maker ("we decided")
-- a leadership claim without evidence
-- an outcome credited to outside factors
-- an impact with no number
-- a technical claim with no detail
-- a lesson with no example
+1. unclear part in the work ("helped with")
+2. unclear decision maker ("we decided")
+3. a leadership claim with no detail
+4. an outcome put down to outside factors
+5. an impact with nothing to show its size
+6. a technical claim with no explanation
+7. a lesson with no change
 
-There is at most one probe per turn. The probing depth dial decides which
-signals are worth a question.
+The Challenge dial decides how many of them are worth a question: none at low,
+the first four at medium, and all seven at high.
 
-### Curveballs
+### Surprises
 
-The chance of a curveball rises with the unpredictability dial, the questioning
-style, and whether recent moves have repeated. At unpredictability 1 it is
-always zero.
+A surprise is asked only after an answer that holds up, so it never replaces a
+question about a weakness, and never twice in a row. The draw is seeded from the
+session and turn. The same interview therefore always makes the same choice,
+which makes it testable.
 
-The random draw is seeded from the session id and turn number. The same session
-state therefore always gives the same decision, which makes the engine testable
-and a session reproducible.
+## Telling the model
 
-### Difficulty
-
-The next question's difficulty, from 1 to 10, comes from the score, repetition,
-and the difference between strictness and warmth. A strict interviewer asks
-harder questions after the same answer. This is why scores are not directly
-comparable across interviewers, and the report says how demanding each one was.
-
-## Steering the model
-
-The decision becomes a short steering note: the approach and why, what to focus
-on, the difficulty, one strength, one gap, and how to deliver the question.
+The decision becomes a short private note: the next move, the main gap, a topic
+to pick up, and how to deliver the question.
 
 The note is the last message in the prompt. Placed before the conversation, it
-was mostly ignored. In the recorded persona run, with the note last, every topic
-change the engine asked for opened the subject it named.
+was mostly ignored.
 
 Prompt order:
 
-1. Fixed instructions, persona, round rubric, short job description and resume
+1. Fixed instructions, interviewer, round guidance, short job description and
+   resume
 2. Retrieved job description excerpts and the rolling summary
 3. The last six messages
 4. The candidate's answer
-5. The steering note
+5. The private note
 
 The fixed part comes first because the provider discounts a repeated prefix.
 
-## Personas
+## Interviewers
 
-A persona has an identity (name, nationality, industry, seniority,
-communication style, years of experience), a questioning style and six dials
-from 1 to 10.
-
-### Questioning styles
-
-| Style            | Behaviour                                                |
-| ---------------- | -------------------------------------------------------- |
-| `supportive`     | Gives room to think, clarifies, never pressures          |
-| `socratic`       | Answers with the next question: why, what if             |
-| `deep_dive`      | Stays on one subject and asks for detail                 |
-| `bar_raiser`     | Wants evidence for every claim                           |
-| `conversational` | Natural discussion that picks up the candidate's threads |
-| `stress`         | Applies pressure without reassurance                     |
+An interviewer has a background (name, nationality, industry, seniority, years of
+experience and interests), four dials and a speaking speed.
 
 ### Dials
 
-| Dial             | Low to high effect in the current code                                         |
-| ---------------- | ------------------------------------------------------------------------------ |
-| Strictness       | Acceptance bar from 32 to 95; required specifics from 1 to 5; harder questions |
-| Warmth           | From 0 to 18 words of friendliness before the question                         |
-| Pace             | Question length from 61 down to 16 words; speech rate from -20% to +25%        |
-| Pushback         | From accepting claims to challenging every one                                 |
-| Probing depth    | Follow-ups per subject from 1 to 5; more signals trigger a probe               |
-| Unpredictability | Curveball chance from 0% to 89%, depending on style and repetition             |
+Every dial has three levels, each described by what the candidate will notice.
 
-Dials work in two ways. Some feed the decision engine, and all of them add
-concrete lines to the prompt or the steering note. A number alone, such as
-"strictness 8", had little effect on the model, so each level is written out as
-an instruction. [Evaluation](../evaluation/overview.md#interviewer-dials) shows
-which dials have a measured effect.
+| Dial       | Low                      | Medium                     | High                                     | Set by       |
+| ---------- | ------------------------ | -------------------------- | ---------------------------------------- | ------------ |
+| Warmth     | No reassurance           | Polite and even            | One friendly remark before each question | Prompt       |
+| Challenge  | Accepts what is said     | Asks for proof if vague    | Gives a counterargument                  | Code, prompt |
+| Follow-ups | 1 a topic, then moves on | Up to 2                    | Up to 3                                  | Code         |
+| Surprises  | None                     | At most 1 in the interview | Up to 4 in the interview                 | Code         |
+
+The first version had six dials from 1 to 10 and a questioning style. They were
+replaced for these reasons:
+
+- **Three levels, not ten.** Nobody could say what separated a 6 from a 7, and at
+  one dial there was no difference at all.
+- **Strictness and pushback became Challenge.** Both made questions more
+  demanding.
+- **Probing depth became Follow-ups,** a count that code can guarantee.
+- **Pace became speaking speed.** It changed the voice, and its predicted effect
+  on tone failed.
+- **Questioning style was removed.** Each style was a combination of dials.
+
+Saved interviewers from the old version are converted when they are read.
 
 ### Presets
 
-The dial columns are strictness, warmth, pace, pushback, probing depth and
-unpredictability.
+| Interviewer        | Warmth | Challenge | Follow-ups | Surprises | Speaks |
+| ------------------ | ------ | --------- | ---------- | --------- | ------ |
+| Isabella Rodriguez | High   | Low       | Low        | Low       | Slowly |
+| Marcus Johnson     | Medium | Low       | Low        | Medium    | Fast   |
+| Sarah Chen         | Medium | Medium    | Medium     | Low       | Medium |
+| Priya Sharma       | High   | High      | Medium     | Low       | Medium |
+| Lars Petersen      | Low    | High      | Low        | High      | Fast   |
+| Aisyah Rahman      | Low    | High      | High       | Medium    | Medium |
 
-| Persona            | Style            | S   | W   | Pace | Push | Probe | Unp. |
-| ------------------ | ---------------- | --- | --- | ---- | ---- | ----- | ---- |
-| Sarah Chen         | `deep_dive`      | 5   | 5   | 2    | 5    | 9     | 2    |
-| Marcus Johnson     | `conversational` | 2   | 5   | 9    | 2    | 2     | 5    |
-| Aisyah Rahman      | `bar_raiser`     | 9   | 2   | 5    | 9    | 9     | 5    |
-| Priya Sharma       | `socratic`       | 9   | 9   | 5    | 5    | 5     | 2    |
-| Lars Petersen      | `stress`         | 5   | 2   | 9    | 9    | 2     | 9    |
-| Isabella Rodriguez | `supportive`     | 2   | 9   | 2    | 2    | 5     | 2    |
+The three levels at setup each start with one of these: Guided uses Isabella
+Rodriguez, Realistic uses Sarah Chen and Tough uses Aisyah Rahman.
 
 ### Nationality and accent
 
 Nationality is biography. The prompt tells the model it does not affect
-behaviour, and a test checks that changing only the nationality changes only
-that word in the prompt.
+behaviour, and a test checks that changing only the nationality changes only that
+word in the prompt.
 
 In voice mode, nationality also selects an accent. The voice is chosen on the
-speech path only, and the interviewer model is never told about it. A
-nationality without an accepted voice uses neutral English, and the setup screen
-says so. See
+speech path only, and the interviewer model is never told about it. A nationality
+without an accepted voice uses neutral English. See
 [voice accents](../evaluation/overview.md#voice-accents).
 
 ## Memory within and across rounds
 
-**Within a round.** The prompt lists questions already asked and competencies
-not yet covered. Messages older than the last six are folded into a rolling
-summary, refreshed every two turns.
+**Within a round.** The prompt lists the questions already asked. Messages older
+than the last six are folded into a rolling summary, refreshed every two turns. A
+behavioural round also keeps track of which of 12 competencies it has covered, so
+that a new topic is really new.
 
-**Across a loop.** Each round is its own session, linked by a `loop_id`. When a
-round ends, the next interviewer gets a short brief: earlier scores, repeated
+**Across a full day.** Each round is its own session, linked by a `loop_id`. When
+a round ends, the next interviewer gets a short brief: earlier scores, repeated
 strengths and gaps, and up to four earlier questions to avoid. Questions are
 passed only between rounds of the same family, because a coding problem tells an
-HR interviewer nothing useful. Competency coverage restarts in each round.
+HR interviewer nothing useful.
 
 ## Voice
 
 Azure transcribes speech in the browser. Four seconds of silence submits the
-answer. Pace, filler words and pauses longer than 2.5 seconds are computed from
-the recogniser's timings and shown as feedback. They are never sent to the
-scorer.
+answer. Pace, filler words and pauses longer than 2.5 seconds are worked out from
+the recogniser's timings and shown as information. They are never sent to the
+marker.
 
-The interviewer's words are hidden by default in voice mode, as they would be in
-a real interview. One button shows the transcript, and it appears by itself if
-audio fails. Coding problems are always shown on screen.
+The interviewer's words are shown while they are spoken, and one button hides
+them for practice closer to the real thing. Coding problems stay on screen.
 
 ## Not built
 
 - Hints when a candidate is stuck
 - Checking a claim against something said several turns earlier
-- Reordering rounds during setup
-
-## Sources
-
-- [Microsoft: technical interviewing](https://careers.microsoft.com/v2/global/en/hiring-tips/technical-interviewing):
-  what interviewers probe
-- [Amazon: how Amazon hires](https://www.aboutamazon.com/news/workplace/how-amazon-hires)
-  and [Leadership Principles in interviews](https://www.aboutamazon.co.uk/news/working-at-amazon/amazon-leadership-principles-interviewer):
-  the bar raiser and deep dive styles
-- [SHRM: reducing bias in hiring](https://www.shrm.org/topics-tools/news/talent-acquisition/7-practical-ways-to-reduce-bias-hiring-process):
-  persona-blind scoring
-- [HackerRank: interview best practices](https://support.hackerrank.com/articles/5533854049-hackerrank-interview-best-practices)
-  and [candidate experience](https://support.hackerrank.com/articles/6477583642-ensuring-a-great-candidate-experience):
-  rubrics and the supportive style
-- [MIT: the STAR method](https://capd.mit.edu/resources/the-star-method-for-behavioral-interviews/)
-  and [Caltech: behavioural interview guide](https://hr.caltech.edu/departments/recruiting-services/behavioral-interview-guide):
-  the behavioural rubric
-- [arXiv 2608.10412](https://arxiv.org/abs/2608.10412): AI interviewers rarely
-  probe deeper unless told to

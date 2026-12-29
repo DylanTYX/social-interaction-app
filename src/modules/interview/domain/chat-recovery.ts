@@ -1,7 +1,8 @@
+import { countAnswers } from "./answers";
 import type { ChatTurnResponse } from "./chat-contract";
 
 interface ResumeTranscript {
-  messages?: Array<{ role: string; content: string }>;
+  messages?: Array<{ role: "user" | "assistant"; content: string }>;
   session?: { turnCount?: number; summary?: string | null };
 }
 
@@ -11,6 +12,7 @@ interface ResumeTranscript {
 export async function recoverPersistedTurn(
   sessionId: string,
   expectedUserMessage: string,
+  totalQuestions: number,
 ): Promise<ChatTurnResponse | null> {
   try {
     const response = await fetch(
@@ -35,15 +37,14 @@ export async function recoverPersistedTurn(
       aiMessage: last.content,
       turnCount: payload.session?.turnCount ?? messages.length,
       summary: payload.session?.summary ?? null,
+      progress: {
+        answered: countAnswers(messages).answered,
+        total: totalQuestions,
+      },
       // The analysis was in the final frame, which never arrived.
       analysis: null,
       strategy: null,
-      decisionReason: null,
-      confidence: null,
-      shouldEscalate: null,
-      shouldSlowDown: null,
-      followupSummary: null,
-      microFeedback: null,
+      tip: null,
     };
   } catch {
     // The caller falls back to an ordinary retry.

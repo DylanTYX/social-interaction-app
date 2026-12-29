@@ -1,17 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import { exampleQuestionForRoundType } from "@/modules/question-bank";
+import {
+  DRILL_CATEGORIES,
+  drillCategoryForRoundType,
+  DRILL_QUESTIONS,
+  getCategoryMeta,
+  isDrillCategory,
+} from "@/modules/question-bank";
 import { TILE_COLOR_NAMES, tileColorForKey } from "@/shared/lib/tile-colors";
 
 import {
-  applyRoundType,
+  changeRoundType,
   type InterviewRoundConfig,
   ROUND_TYPES,
+  roundTypeInText,
 } from "./interview-rounds";
 import {
   isTechnicalRound,
   ROUND_TYPE_SPECS,
-  rubricCriteria,
   supportsCodeEditor,
 } from "./round-types";
 
@@ -21,12 +27,8 @@ describe("the round-type registry", () => {
       const spec = ROUND_TYPE_SPECS[type];
       expect(spec, type).toBeDefined();
       expect(spec.label.length, type).toBeGreaterThan(0);
-      expect(spec.rubric.length, type).toBeGreaterThan(0);
-      expect(spec.playbookId.length, type).toBeGreaterThan(0);
-      expect(spec.tags.length, type).toBeGreaterThan(0);
+      expect(spec.hint.length, type).toBeGreaterThan(0);
       expect(spec.defaults.focus.length, type).toBeGreaterThan(0);
-      expect(spec.defaults.durationMinutes, type).toBeGreaterThanOrEqual(5);
-      expect(spec.defaults.durationMinutes, type).toBeLessThanOrEqual(90);
     }
   });
 
@@ -57,57 +59,41 @@ describe("the round-type registry", () => {
   });
 });
 
-describe("applyRoundType", () => {
+describe("changeRoundType", () => {
   const base: InterviewRoundConfig = {
     id: "r1",
-    title: "Round 1",
+    title: "Behavioural",
     type: "behavioral",
-    durationMinutes: ROUND_TYPE_SPECS.behavioral.defaults.durationMinutes,
+    durationMinutes: 12,
     practiceMode: "text",
     focus: ROUND_TYPE_SPECS.behavioral.defaults.focus,
   };
 
-  it("re-applies the new type's defaults when nothing was edited", () => {
-    const next = applyRoundType(base, "system_design");
-    expect(next.type).toBe("system_design");
-    expect(next.durationMinutes).toBe(30);
-    expect(next.focus).toBe("Requirements, architecture, and tradeoffs.");
+  it("takes on the new type's title and focus", () => {
+    expect(changeRoundType(base, "system_design")).toMatchObject({
+      id: "r1",
+      type: "system_design",
+      title: "System design",
+      focus: ROUND_TYPE_SPECS.system_design.defaults.focus,
+    });
   });
+});
 
-  it("never overwrites a duration the user chose", () => {
-    const edited = { ...base, durationMinutes: 45 };
-    expect(applyRoundType(edited, "system_design").durationMinutes).toBe(45);
-  });
-
-  it("never overwrites a focus the user wrote", () => {
-    const edited = { ...base, focus: "Ask me about the payments migration." };
-    expect(applyRoundType(edited, "technical_swe").focus).toBe(
-      "Ask me about the payments migration.",
-    );
-  });
-
-  it("replaces the generic placeholder focus a blank round starts with", () => {
-    const blank = { ...base, focus: "What you want this round to focus on." };
-    expect(applyRoundType(blank, "cs_fundamentals").focus).toBe(
-      ROUND_TYPE_SPECS.cs_fundamentals.defaults.focus,
-    );
-  });
-
-  it("clears answerFormat, so a code override cannot follow the round", () => {
-    const coding = {
-      ...base,
-      type: "technical_swe" as const,
-      answerFormat: "code" as const,
-    };
-    expect(applyRoundType(coding, "behavioral").answerFormat).toBeUndefined();
+describe("roundTypeInText", () => {
+  it("lower-cases a label inside a sentence, except an abbreviation", () => {
+    expect(ROUND_TYPES.map(roundTypeInText)).toEqual([
+      "behavioural",
+      "coding",
+      "system design",
+      "CS fundamentals",
+      "screening call",
+      "HR",
+    ]);
   });
 });
 
 describe("drill coverage", () => {
-  it("has questions for every round type", async () => {
-    const { DRILL_CATEGORIES, DRILL_QUESTIONS } =
-      await import("@/modules/question-bank");
-
+  it("has questions for every round type", () => {
     for (const type of ROUND_TYPES) {
       const categories = DRILL_CATEGORIES.filter((c) => c.roundType === type);
       expect(
@@ -126,41 +112,27 @@ describe("drill coverage", () => {
   });
 });
 
+describe("drill topics", () => {
+  it.each(ROUND_TYPES)("a %s report links to a drill of that type", (type) => {
+    const topic = drillCategoryForRoundType(type);
+    expect(getCategoryMeta(topic).roundType).toBe(type);
+  });
+
+  it("rejects a made-up topic in the address", () => {
+    expect(isDrillCategory(DRILL_CATEGORIES[0].id)).toBe(true);
+    expect(isDrillCategory("nonsense")).toBe(false);
+    expect(isDrillCategory(null)).toBe(false);
+  });
+});
+
 describe("round type identity", () => {
   it("gives every round type an icon and an accent", () => {
-    // The setup wizard crashes if either lookup is missing.
+    // The setup page crashes if either lookup is missing.
     for (const type of ROUND_TYPES) {
       const spec = ROUND_TYPE_SPECS[type];
       expect(spec.icon, `no icon for ${type}`).toBeTruthy();
       expect(TILE_COLOR_NAMES, `bad accent for ${type}`).toContain(spec.accent);
     }
-  });
-
-  it("splits the rubric into criteria the card can list", () => {
-    for (const type of ROUND_TYPES) {
-      const criteria = rubricCriteria(type);
-      expect(criteria.length, `no criteria for ${type}`).toBeGreaterThan(0);
-      expect(criteria.every((c) => c.length > 0)).toBe(true);
-    }
-  });
-
-  it("returns a real example question for every round type", () => {
-    for (const type of ROUND_TYPES) {
-      expect(
-        exampleQuestionForRoundType(type),
-        `no example for ${type}`,
-      ).toBeTruthy();
-    }
-  });
-
-  it("keeps the example stable for a given seed and varies it across rounds", () => {
-    // Picking a new example on every keystroke would make the card flicker.
-    expect(exampleQuestionForRoundType("behavioral", 0)).toBe(
-      exampleQuestionForRoundType("behavioral", 0),
-    );
-    expect(exampleQuestionForRoundType("behavioral", 0)).not.toBe(
-      exampleQuestionForRoundType("behavioral", 1),
-    );
   });
 });
 

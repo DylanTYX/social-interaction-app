@@ -1,4 +1,5 @@
 import type { AnalysisResult } from "@/modules/assessment/domain/response-analyzer";
+import { formatScore } from "@/modules/assessment/domain/score-display";
 import type { RoundFamily } from "@/modules/rounds/domain/round-types";
 import { inlineValue } from "@/shared/llm/untrusted-content";
 
@@ -84,7 +85,9 @@ export function buildLoopBrief(
 
     lines.push(
       `${round.title} (${round.roundTypeLabel})${
-        round.averageScore !== null ? ` — scored ${round.averageScore}/100` : ""
+        round.averageScore !== null
+          ? ` — scored ${formatScore(round.averageScore)} out of 5`
+          : ""
       }`,
     );
     if (strengths.length)

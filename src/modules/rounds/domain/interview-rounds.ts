@@ -1,9 +1,6 @@
 import type { PracticeMode } from "./practice-mode";
-import {
-  defaultAnswerFormat,
-  ROUND_TYPE_SPECS,
-  supportsCodeEditor,
-} from "./round-types";
+import { minutesPerQuestion, questionsForRound } from "./round-length";
+import { isTechnicalRound, ROUND_TYPE_SPECS } from "./round-types";
 
 export const ROUND_TYPES = [
   "behavioral",
@@ -16,8 +13,6 @@ export const ROUND_TYPES = [
 
 export type InterviewRoundType = (typeof ROUND_TYPES)[number];
 
-export type AnswerFormat = "prose" | "code";
-
 export interface InterviewRoundConfig {
   id: string;
   title: string;
@@ -25,25 +20,8 @@ export interface InterviewRoundConfig {
   durationMinutes: number;
   practiceMode: PracticeMode;
   focus: string;
-  /** See `resolveAnswerFormat` for the default. */
-  answerFormat?: AnswerFormat;
   /** The persona library entry that runs this round. */
   personaLibraryId?: string;
-}
-
-/**
- * The round type decides whether an editor is available; voice rounds open
- * without it.
- */
-export function resolveAnswerFormat(
-  round:
-    | Pick<InterviewRoundConfig, "type" | "practiceMode" | "answerFormat">
-    | undefined,
-): AnswerFormat {
-  if (!round || !supportsCodeEditor(round.type)) return "prose";
-  if (round.answerFormat) return round.answerFormat;
-  if (round.practiceMode === "voice") return "prose";
-  return defaultAnswerFormat(round.type);
 }
 
 export interface InterviewLoopConfig {
@@ -59,42 +37,34 @@ export const ROUND_TYPE_LABELS: Record<InterviewRoundType, string> =
     ROUND_TYPES.map((type) => [type, ROUND_TYPE_SPECS[type].label]),
   ) as Record<InterviewRoundType, string>;
 
-export const ROUND_RUBRIC_LABELS: Record<InterviewRoundType, string> =
-  Object.fromEntries(
-    ROUND_TYPES.map((type) => [type, ROUND_TYPE_SPECS[type].rubric]),
-  ) as Record<InterviewRoundType, string>;
+/** The label inside a sentence: "behavioural", but still "HR" and "CS". */
+export function roundTypeInText(type: InterviewRoundType): string {
+  const label = ROUND_TYPE_LABELS[type];
+  return /^[A-Z]{2}/.test(label)
+    ? label
+    : label.charAt(0).toLowerCase() + label.slice(1);
+}
 
-/** Placeholder focus texts; see `isUneditedFocus`. */
-const BLANK_ROUND_FOCUS = "What you want this round to focus on.";
-const MISSING_ROUND_FOCUS = "Practice this interview round.";
+/** What an older session's unnamed round is told to focus on. */
+const MISSING_ROUND_FOCUS = "What matters most for this role.";
 
-export const SINGLE_ROUND: InterviewRoundConfig = {
-  id: "single-behavioral",
-  title: "Practice round",
-  type: "behavioral",
-  durationMinutes: 15,
-  practiceMode: "voice",
-  focus: "A focused interview practice round using the selected scenario.",
-};
+const DEFAULT_DURATION_MINUTES = 15;
 
-const CUSTOM_LOOP_ROUNDS: InterviewRoundConfig[] = [
-  {
-    id: "round-1",
-    title: "Screening / intro",
-    type: "screening",
-    durationMinutes: 15,
-    practiceMode: "text",
-    focus: "Background, motivation, and role fit.",
-  },
-  {
-    id: "round-2",
-    title: "Behavioral",
-    type: "behavioral",
-    durationMinutes: 20,
-    practiceMode: "text",
-    focus: "STAR stories, ownership, conflict, and ambiguity.",
-  },
-];
+const newId = () => `round-${Math.random().toString(36).slice(2, 10)}`;
+
+function createRound(
+  type: InterviewRoundType,
+  practiceMode: PracticeMode,
+): InterviewRoundConfig {
+  return {
+    id: newId(),
+    title: ROUND_TYPE_LABELS[type],
+    type,
+    durationMinutes: DEFAULT_DURATION_MINUTES,
+    practiceMode,
+    focus: ROUND_TYPE_SPECS[type].defaults.focus,
+  };
+}
 
 export function createDefaultInterviewLoop(
   practiceMode: PracticeMode = "voice",
@@ -104,58 +74,26 @@ export function createDefaultInterviewLoop(
     templateId: "single",
     breakMinutes: 5,
     currentRoundIndex: 0,
-    rounds: [{ ...SINGLE_ROUND, practiceMode }],
+    // A fixed id, because the server and the browser both render this.
+    rounds: [{ ...createRound("behavioral", practiceMode), id: "single" }],
   };
 }
 
-export function createLoopFromTemplate(
-  templateId: string,
-  practiceMode: PracticeMode,
-): InterviewLoopConfig {
-  const isCustom = templateId === "custom";
-  const id = isCustom ? "custom" : "single";
-  return {
-    enabled: isCustom,
-    templateId: id,
-    breakMinutes: 5,
-    currentRoundIndex: 0,
-    rounds: (isCustom ? CUSTOM_LOOP_ROUNDS : [SINGLE_ROUND]).map(
-      (round, index) => ({
-        ...round,
-        id: `${id}-round-${index + 1}-${Math.random().toString(36).slice(2, 7)}`,
-        practiceMode,
-      }),
-    ),
-  };
-}
-
-function createBlankRound(
-  index: number,
-  practiceMode: PracticeMode,
-): InterviewRoundConfig {
-  return {
-    id: `round-${Date.now().toString(36)}-${index}`,
-    title: `Round ${index + 1}`,
-    type: "behavioral",
-    durationMinutes: 15,
-    practiceMode,
-    focus: BLANK_ROUND_FOCUS,
-  };
-}
-
+/** Another round of the same length. */
 export function appendRoundToLoop(
   loop: InterviewLoopConfig,
-  practiceMode: PracticeMode,
+  type: InterviewRoundType,
 ): InterviewLoopConfig {
-  const nextRounds = [
+  const last = loop.rounds[loop.rounds.length - 1];
+  const rounds = [
     ...loop.rounds,
-    createBlankRound(loop.rounds.length, practiceMode),
+    changeRoundType({ ...last, id: newId() }, type),
   ];
   return {
     ...loop,
-    enabled: nextRounds.length > 1,
+    enabled: rounds.length > 1,
     templateId: "custom",
-    rounds: nextRounds,
+    rounds,
   };
 }
 
@@ -174,60 +112,49 @@ export function removeRoundFromLoop(
   };
 }
 
-export function suggestLoopFromJobDescription(
-  text: string,
-  practiceMode: PracticeMode,
+const SOFTWARE_ROLE =
+  /\b(software|developer|programmer|swe|full[- ]?stack|back[- ]?end|front[- ]?end|devops)\b/i;
+
+const SOFTWARE_DAY: InterviewRoundType[] = [
+  "screening",
+  "technical_swe",
+  "system_design",
+  "behavioral",
+];
+const GENERAL_DAY: InterviewRoundType[] = ["screening", "behavioral", "hr"];
+
+/** The rounds a day of interviews for this role usually has. */
+export function createFullDay(
+  current: InterviewRoundConfig,
+  /** The role, and the job description if there is one. */
+  roleText: string,
 ): InterviewLoopConfig {
-  const lower = text.toLowerCase();
-  const rounds: InterviewRoundConfig[] = [];
-  const push = (round: Omit<InterviewRoundConfig, "id" | "practiceMode">) =>
-    rounds.push({
-      ...round,
-      id: `suggested-${rounds.length + 1}-${Math.random().toString(36).slice(2, 6)}`,
-      practiceMode,
-    });
-
-  push({
-    title: "Recruiter screen",
-    type: "screening",
-    durationMinutes: 15,
-    focus: "Background, motivation, and role fit.",
-  });
-
-  const isSwe =
-    lower.includes("software engineer") ||
-    lower.includes("backend") ||
-    lower.includes("frontend") ||
-    lower.includes("full stack") ||
-    lower.includes("developer");
-  if (isSwe) {
-    push({
-      title: "Technical 1",
-      type: "technical_swe",
-      durationMinutes: 25,
-      focus: "Algorithmic problem solving and communication.",
-    });
-    push({
-      title: "System design",
-      type: "system_design",
-      durationMinutes: 30,
-      focus: "Requirements, architecture, and tradeoffs.",
-    });
-  }
-
-  push({
-    title: "Behavioral",
-    type: "behavioral",
-    durationMinutes: 20,
-    focus: "Leadership, conflict, ownership, and STAR structure.",
-  });
-
+  const isSoftware =
+    isTechnicalRound(current.type) || SOFTWARE_ROLE.test(roleText);
   return {
-    enabled: rounds.length > 1,
+    enabled: true,
     templateId: "custom",
     breakMinutes: 5,
     currentRoundIndex: 0,
-    rounds,
+    rounds: (isSoftware ? SOFTWARE_DAY : GENERAL_DAY).map((type) =>
+      changeRoundType({ ...current, id: newId() }, type),
+    ),
+  };
+}
+
+/** Back to one interview, keeping the first round's length. */
+export function createSingleRound(
+  loop: InterviewLoopConfig,
+  type: InterviewRoundType = "behavioral",
+): InterviewLoopConfig {
+  return {
+    ...loop,
+    enabled: false,
+    templateId: "single",
+    currentRoundIndex: 0,
+    rounds: [
+      { ...changeRoundType(loop.rounds[0], type), personaLibraryId: undefined },
+    ],
   };
 }
 
@@ -248,7 +175,7 @@ export function normalizeInterviewLoop(
           durationMinutes:
             typeof round.durationMinutes === "number"
               ? Math.max(5, Math.min(90, round.durationMinutes))
-              : 15,
+              : DEFAULT_DURATION_MINUTES,
           practiceMode:
             round.practiceMode === "voice" || round.practiceMode === "text"
               ? round.practiceMode
@@ -257,10 +184,6 @@ export function normalizeInterviewLoop(
             typeof round.focus === "string" && round.focus.trim()
               ? round.focus
               : MISSING_ROUND_FOCUS,
-          answerFormat:
-            round.answerFormat === "code" || round.answerFormat === "prose"
-              ? round.answerFormat
-              : undefined,
           personaLibraryId:
             typeof round.personaLibraryId === "string" && round.personaLibraryId
               ? round.personaLibraryId
@@ -287,7 +210,11 @@ export function normalizeInterviewLoop(
 export function getCurrentRound(
   loop: InterviewLoopConfig,
 ): InterviewRoundConfig {
-  return loop.rounds[loop.currentRoundIndex] ?? loop.rounds[0] ?? SINGLE_ROUND;
+  return (
+    loop.rounds[loop.currentRoundIndex] ??
+    loop.rounds[0] ??
+    createRound("behavioral", "text")
+  );
 }
 
 export function getNextRoundLoop(
@@ -325,7 +252,6 @@ export function buildRoundScenarioDescription(
     "",
     roundLine,
     `Round type: ${ROUND_TYPE_LABELS[round.type]}.`,
-    `Evaluation rubric: ${ROUND_RUBRIC_LABELS[round.type]}.`,
     `Round focus: ${round.focus}`,
   ].join("\n");
 }
@@ -337,36 +263,16 @@ export function isRoundType(value: unknown): value is InterviewRoundType {
   );
 }
 
-/**
- * Switches type, replacing the duration and focus unless the user edited them.
- */
-export function applyRoundType(
+/** A round of another type, for the same number of questions. */
+export function changeRoundType(
   round: InterviewRoundConfig,
-  nextType: InterviewRoundType,
+  type: InterviewRoundType,
 ): InterviewRoundConfig {
-  const previous = ROUND_TYPE_SPECS[round.type].defaults;
-  const next = ROUND_TYPE_SPECS[nextType].defaults;
-
   return {
     ...round,
-    type: nextType,
-    durationMinutes:
-      round.durationMinutes === previous.durationMinutes
-        ? next.durationMinutes
-        : round.durationMinutes,
-    focus: isUneditedFocus(round.focus, previous.focus)
-      ? next.focus
-      : round.focus,
-    answerFormat: undefined,
+    type,
+    title: ROUND_TYPE_LABELS[type],
+    focus: ROUND_TYPE_SPECS[type].defaults.focus,
+    durationMinutes: questionsForRound(round) * minutesPerQuestion(type),
   };
-}
-
-function isUneditedFocus(current: string, previousDefault: string): boolean {
-  const generic = [
-    previousDefault,
-    BLANK_ROUND_FOCUS,
-    MISSING_ROUND_FOCUS,
-    SINGLE_ROUND.focus,
-  ];
-  return generic.some((value) => value.trim() === current.trim());
 }

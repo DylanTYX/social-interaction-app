@@ -3,20 +3,20 @@
 import { INTERVIEWER_MODEL, JUDGE_MODEL } from "@/shared/llm/models";
 import { UsageCollector } from "@/shared/llm/token-usage";
 
-import { DIAL_KEYS } from "./dial-consumers";
 import {
   analyseDial,
   describeShape,
   type DialResult,
   type Followup,
-  scoresAt,
+  scoresOn,
 } from "./experiment-analysis";
 import {
   buildCells,
   HELD_CONSTANT,
   JUDGE_AXES,
   type JudgeAxis,
-  steeringFor,
+  JUDGED_DIALS,
+  noteFor,
 } from "./experiment-design";
 import { generateFollowup, judgeEvidence } from "./followups";
 import { askJudge, type OpenAIAccess } from "../lib/openai";
@@ -79,12 +79,12 @@ export async function runExperiment(
     onProgress(`  [${index + 1}/${cells.length}] ${cell.label}`);
     for (let run = 0; run < runs; run += 1) {
       try {
-        const steering = steeringFor(cell, run);
+        const steering = noteFor(cell, run);
         const text = await generateFollowup(
           access,
           cell.persona,
           HELD_CONSTANT,
-          steering?.block,
+          steering?.note,
         );
         const { scores, reasoning } = await judgeFollowup(access, text);
         followups.push({
@@ -108,9 +108,12 @@ export async function runExperiment(
     runs,
     model: INTERVIEWER_MODEL,
     judgeModel: JUDGE_MODEL,
-    dials: DIAL_KEYS.map((dial) => analyseDial(dial, followups)),
+    dials: JUDGED_DIALS.map((dial) => analyseDial(dial, followups)),
     control: JUDGE_AXES.map((axis) => {
-      const values = scoresAt(followups, null, null, axis);
+      const values = scoresOn(
+        axis,
+        followups.filter((row) => row.level === null),
+      );
       return { axis, mean: mean(values), stdDev: stdDev(values) };
     }),
     followups,

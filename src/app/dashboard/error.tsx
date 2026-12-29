@@ -15,8 +15,8 @@ export default function DashboardError({
       error={error}
       reset={reset}
       title="This page hit an error"
-      description="Nothing was lost — your sessions and settings are stored server-side. Try again, or head back to the dashboard."
-      exit={{ label: "Back to dashboard", href: "/dashboard" }}
+      description="Nothing was lost. Try again, or go back to home."
+      exit={{ label: "Back to home", href: "/dashboard" }}
       className="min-h-[60vh]"
     />
   );

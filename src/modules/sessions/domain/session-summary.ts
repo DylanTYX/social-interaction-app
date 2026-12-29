@@ -1,3 +1,4 @@
+import type { DialLevel } from "@/modules/personas/domain/dials";
 import type { SessionLaunchMeta } from "@/modules/sessions/domain/session-launch-meta";
 
 export interface InterviewSessionSummary {
@@ -21,7 +22,7 @@ export interface InterviewSessionSummary {
   competencyCoverage?: unknown;
   /** The setup it was launched with, including its round type. */
   launchMeta?: SessionLaunchMeta | null;
-  personaConfig?: { strictness?: number; warmth?: number } | null;
+  personaConfig?: { challenge: DialLevel } | null;
   title?: string | null;
   tags?: string[];
   pinned?: boolean;

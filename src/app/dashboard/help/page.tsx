@@ -16,15 +16,15 @@ import { ProgressGuide } from "./_components/progress-guide";
 import { SpeakingGuide } from "./_components/speaking-guide";
 
 export const metadata = {
-  title: "Tips & guides · ConvoTrainer",
+  title: "Help · ConvoTrainer",
 };
 
 export default function HelpPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Tips & guides"
-        description="How your answers are judged here, and how to use that to get better with every interview."
+        title="Help"
+        description="How your answers are marked, and how to use that to get better."
         actions={
           <Button asChild>
             <Link href="/simulate/setup">
@@ -37,8 +37,8 @@ export default function HelpPage() {
 
       <HowPracticeWorks />
       <GuideSection
-        title="What each round is scored on"
-        description="Each round type has its own rubric, so a strong screening answer and a strong system design answer look nothing alike."
+        title="What each type of interview is marked on"
+        description="Every part is marked from 1 to 5 against a written description, and your score is the average of the parts."
       >
         <RoundGuides />
       </GuideSection>
@@ -49,7 +49,7 @@ export default function HelpPage() {
       <Card className="gap-0 divide-y divide-border py-0">
         <GuideAction
           title="Take the tour"
-          description="A short walk around the dashboard: where to start, how to track your progress and where your documents live."
+          description="A short walk around: where to start, how to track your progress and where your documents live."
         >
           <Button
             asChild

@@ -6,6 +6,8 @@ interface OpeningBriefInput {
   roundType?: InterviewRoundType;
   /** The handover note from the previous round of a loop. */
   loopBrief?: string | null;
+  /** How warm to sound. */
+  delivery?: string;
 }
 
 const REAL_INTERVIEW =
@@ -17,6 +19,7 @@ export const NO_READINESS_CHECK =
 export function buildOpeningInstruction({
   roundType,
   loopBrief,
+  delivery,
 }: OpeningBriefInput): string {
   // The same fallback as `analyzeResponse`.
   const spec = ROUND_TYPE_SPECS[roundType ?? "behavioral"];
@@ -41,5 +44,6 @@ export function buildOpeningInstruction({
     "End your turn on the question itself, so the candidate knows exactly what to answer.",
     "",
     "Keep the whole thing to four or five sentences.",
+    ...(delivery ? [delivery] : []),
   ].join("\n");
 }

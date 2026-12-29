@@ -71,7 +71,7 @@ export function EditableTitle({
           value={draft}
           maxLength={MAX_SESSION_TITLE_CHARS}
           disabled={saving}
-          aria-label="Session title"
+          aria-label="Interview title"
           onChange={(event) => setDraft(event.target.value)}
           onBlur={() => void save()}
           onKeyDown={(event) => {
@@ -97,7 +97,7 @@ export function EditableTitle({
         variant="ghost"
         size="inline"
         onClick={start}
-        title="Rename this session"
+        title="Rename this interview"
         className="group max-w-full items-start text-left text-3xl font-bold whitespace-normal hover:bg-transparent hover:text-foreground focus-visible:ring-primary-muted"
       >
         <span className="min-w-0 break-words">{shown}</span>

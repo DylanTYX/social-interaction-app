@@ -120,7 +120,7 @@ describe("sanitizeLaunchMeta", () => {
     );
   });
 
-  it("still normalizes the loop, so answerFormat survives", () => {
+  it("still normalizes the loop, so an unknown round type is replaced", () => {
     const result = sanitizeLaunchMeta(
       {
         interviewLoop: {
@@ -131,11 +131,10 @@ describe("sanitizeLaunchMeta", () => {
             {
               id: "r1",
               title: "Coding",
-              type: "technical_swe",
+              type: "nonsense",
               durationMinutes: 30,
               practiceMode: "text",
               focus: "algorithms",
-              answerFormat: "code",
             },
           ],
         },
@@ -143,6 +142,6 @@ describe("sanitizeLaunchMeta", () => {
       "text",
     );
 
-    expect(result?.interviewLoop.rounds[0].answerFormat).toBe("code");
+    expect(result?.interviewLoop.rounds[0].type).toBe("behavioral");
   });
 });

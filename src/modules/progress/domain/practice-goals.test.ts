@@ -2,10 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { InterviewSessionSummary } from "@/modules/sessions/domain/session-summary";
 
-import {
-  computePracticeProgress,
-  MIN_TURNS_TO_PRACTISE,
-} from "./practice-goals";
+import { countThisWeek, MIN_TURNS_TO_PRACTISE } from "./practice-goals";
 
 // Wednesday 16 September 2026, local time.
 const NOW = new Date(2026, 8, 16, 12, 0, 0);
@@ -34,55 +31,29 @@ function session(
   };
 }
 
-describe("computePracticeProgress", () => {
-  it("counts a real session toward the week", () => {
-    const progress = computePracticeProgress([session(), session()], NOW);
-    expect(progress.thisWeek).toBe(2);
+describe("countThisWeek", () => {
+  it("counts from Monday", () => {
+    expect(
+      countThisWeek(
+        [
+          session({ createdAt: at(14) }), // Monday
+          session({ createdAt: at(16) }), // Wednesday
+          session({ createdAt: at(12) }), // last Saturday
+        ],
+        NOW,
+      ),
+    ).toBe(2);
   });
 
-  it("does not count a launch that never became an interview", () => {
-    const progress = computePracticeProgress(
-      [session({ turnCount: 0 }), session({ turnCount: 0 })],
-      NOW,
-    );
-    expect(progress.thisWeek).toBe(0);
-    expect(progress.days.every((day) => day.sessions === 0)).toBe(true);
+  it("counts Sunday as the end of the week, not the start", () => {
+    const sunday = new Date(2026, 8, 20, 12);
+    expect(countThisWeek([session({ createdAt: at(14) })], sunday)).toBe(1);
   });
 
-  it("counts a short session — showing up is the point", () => {
-    const progress = computePracticeProgress(
-      [session({ turnCount: MIN_TURNS_TO_PRACTISE })],
-      NOW,
-    );
-    expect(progress.thisWeek).toBe(1);
-  });
-
-  it("lays out Monday to Sunday with each day's sessions", () => {
-    const progress = computePracticeProgress(
-      [
-        session({ createdAt: at(14) }), // Monday
-        session({ createdAt: at(16) }), // Wednesday
-        session({ createdAt: at(16, 18) }),
-        session({ createdAt: at(12) }), // last Saturday: not this week
-      ],
-      NOW,
-    );
-
-    expect(progress.days.map((day) => day.label)).toEqual([
-      "Mon",
-      "Tue",
-      "Wed",
-      "Thu",
-      "Fri",
-      "Sat",
-      "Sun",
-    ]);
-    expect(progress.days.map((day) => day.sessions)).toEqual([
-      1, 0, 2, 0, 0, 0, 0,
-    ]);
-    expect(progress.thisWeek).toBe(3);
-    expect(progress.days[2]).toMatchObject({ isToday: true, isFuture: false });
-    expect(progress.days[3].isFuture).toBe(true);
-    expect(progress.days[1].isFuture).toBe(false);
+  it("counts a short session, but not one that never got going", () => {
+    const count = (turnCount: number) =>
+      countThisWeek([session({ turnCount })], NOW);
+    expect(count(MIN_TURNS_TO_PRACTISE)).toBe(1);
+    expect(count(MIN_TURNS_TO_PRACTISE - 1)).toBe(0);
   });
 });

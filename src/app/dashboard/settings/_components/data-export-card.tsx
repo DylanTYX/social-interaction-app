@@ -41,7 +41,7 @@ export function DataExportCard() {
           exportData.error ? (
             <SettingsRowError>{exportData.error}</SettingsRowError>
           ) : (
-            "A JSON file with your profile, every session and its transcript, your personas, your job descriptions and your resumes."
+            "A JSON file with your profile, every interview and its transcript, your interviewers, your job descriptions and your resumes."
           )
         }
       >

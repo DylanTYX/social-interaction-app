@@ -39,7 +39,7 @@ export function phraseTimings(
       offsetSeconds: offset,
       durationSeconds: duration,
     });
-    const pause = index > 0 && index <= longPauses ? 1.9 : 0.35;
+    const pause = index > 0 && index <= longPauses ? 2.8 : 0.35;
     offset += duration + pause;
   });
   return phrases;

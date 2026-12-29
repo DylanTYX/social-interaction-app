@@ -71,7 +71,7 @@ describe("buildLoopBrief", () => {
     expect(brief).toContain("Recruiter screen");
     expect(brief).toContain("clear motivation");
     expect(brief).toContain("vague on impact");
-    expect(brief).toContain("72/100");
+    expect(brief).toContain("scored 3.6 out of 5");
   });
 
   it("tells the interviewer not to read it aloud", () => {
@@ -80,7 +80,7 @@ describe("buildLoopBrief", () => {
 
   it("omits the score when the round was not scored", () => {
     const brief = buildLoopBrief([{ ...round, averageScore: null }]) ?? "";
-    expect(brief).not.toContain("/100");
+    expect(brief).not.toContain("scored");
     expect(brief).toContain("Recruiter screen");
   });
 

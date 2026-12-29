@@ -1,10 +1,25 @@
-import type { AnalysisResult } from "@/modules/assessment/domain/response-analyzer";
+import {
+  averageCriteria,
+  type CriterionAverage,
+  type CriterionLevels,
+  readCriteria,
+} from "@/modules/assessment/domain/criteria";
+import { sanitizeNotes } from "@/modules/assessment/domain/response-analyzer";
+import { rubricFor } from "@/modules/assessment/domain/rubrics";
+import {
+  type LanguageNote,
+  readLanguageNotes,
+} from "@/modules/assessment/domain/signal-readings";
 import type { PersonaConfig } from "@/modules/personas/domain/persona-engine";
 import {
   getCurrentRound,
-  type InterviewRoundConfig,
+  type InterviewRoundType,
 } from "@/modules/rounds/domain/interview-rounds";
-import { isTechnicalRound } from "@/modules/rounds/domain/round-types";
+import {
+  deliveryFigures,
+  type DeliveryFigures,
+  readDeliverySnapshots,
+} from "@/modules/sessions/domain/delivery";
 import {
   readLaunchMeta,
   type SessionLaunchMeta,
@@ -34,7 +49,6 @@ export interface ReportSession {
   launchMeta: SessionLaunchMeta | null;
   jobDescriptionId: string | null;
   resumeId: string | null;
-  summary: string | null;
   averageScore: number | null;
   durationMinutes: number | null;
   metrics: Record<string, unknown> | null;
@@ -59,51 +73,146 @@ export interface ReportTurnAnalysis {
   strategy: string | null;
 }
 
-export interface ReportFigures {
-  round: InterviewRoundConfig | null;
-  /** Whether the round was scored on the technical rubric rather than STAR. */
-  technical: boolean;
-  analyses: Partial<AnalysisResult>[];
-  scoredAnswers: number;
-  /** A percentage, or null when nothing was scored. */
-  overall: number | null;
-  /** Averages out of 10, as the metrics store them. */
-  communication: number | null;
-  rubric: number | null;
+export interface ReportCriterion extends CriterionAverage {
+  /** What answers at about this level look like. */
+  description: string;
 }
 
-function readMetric(
-  metrics: Record<string, unknown> | null,
-  key: string,
-): number | null {
-  const value = metrics?.[key];
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
+/** Openings of a request that has no question mark. */
+const REQUEST =
+  /^(tell|describe|walk|talk|take|give|explain|think|design|write|imagine|suppose|compare)\b/i;
+
+/** The part of a message that asks something, without the pleasantries. */
+export function askedPart(message: string): string {
+  const sentences = message.trim().split(/(?<=[.!?])\s+/);
+  const start = sentences.findIndex(
+    (sentence) => sentence.endsWith("?") || REQUEST.test(sentence),
+  );
+  return start === -1 ? message.trim() : sentences.slice(start).join(" ");
+}
+
+/** One question and what was said to it. */
+export interface ReportAnswer {
+  turnIndex: number;
+  question: string;
+  answer: string;
+  /** Null when the answer was too short to mark. */
+  score: number | null;
+  strengths: string[];
+  gaps: string[];
+  nextStep: string | null;
+  languageNotes: LanguageNote[];
+}
+
+export interface ReportFocus {
+  criterion: ReportCriterion;
+  /** The analyzer's advice on the answer that did worst on it. */
+  nextStep: string | null;
+}
+
+export interface ReportFigures {
+  roundType: InterviewRoundType;
+  scoredAnswers: number;
+  /** From 0 to 100, or null when nothing was scored. */
+  overall: number | null;
+  /** In rubric order. */
+  criteria: ReportCriterion[];
+  /** The one thing to work on next. */
+  focus: ReportFocus | null;
+  answers: ReportAnswer[];
+  /** Null when nothing was spoken. */
+  delivery: DeliveryFigures | null;
+}
+
+function readNextStep(analysis: Record<string, unknown> | null): string | null {
+  return sanitizeNotes([analysis?.nextStep])[0] ?? null;
+}
+
+function pairAnswers(
+  messages: readonly ReportMessage[],
+  turnAnalyses: readonly ReportTurnAnalysis[],
+): ReportAnswer[] {
+  const byTurn = new Map(turnAnalyses.map((row) => [row.turnIndex, row]));
+  const spoken = messages.filter((message) => message.role !== "system");
+  return spoken.flatMap((message, index) => {
+    if (message.role !== "user") return [];
+    const question = spoken
+      .slice(0, index)
+      .findLast((earlier) => earlier.role === "assistant");
+    const scored = byTurn.get(message.turnIndex);
+    const analysis = scored?.analysis ?? null;
+    return [
+      {
+        turnIndex: message.turnIndex,
+        question: question?.content ?? "",
+        answer: message.content,
+        score: scored?.overallScore ?? null,
+        strengths: sanitizeNotes(analysis?.strengths),
+        gaps: sanitizeNotes(analysis?.gaps),
+        nextStep: readNextStep(analysis),
+        languageNotes: readLanguageNotes(analysis),
+      },
+    ];
+  });
+}
+
+/** Nothing is worth fixing once every part is about this good. */
+const NOTHING_TO_FIX_FROM = 4.5;
+
+function chooseFocus(
+  criteria: readonly ReportCriterion[],
+  marked: ReadonlyArray<{
+    levels: CriterionLevels;
+    analysis: Record<string, unknown> | null;
+  }>,
+): ReportFocus | null {
+  if (criteria.length === 0) return null;
+  // The first of equals wins: a rubric lists its most important part first.
+  const criterion = criteria.reduce((a, b) => (b.average < a.average ? b : a));
+  if (criterion.average >= NOTHING_TO_FIX_FROM) return null;
+
+  const level = ({ levels }: { levels: CriterionLevels }) =>
+    levels[criterion.key] ?? Infinity;
+  const worst = marked.reduce((a, b) => (level(b) < level(a) ? b : a));
+  return { criterion, nextStep: readNextStep(worst.analysis) };
 }
 
 /** What a report says about a session, worked out from what was stored. */
 export function readReportFigures({
   session,
+  messages,
   turnAnalyses,
-}: Pick<SessionReport, "session" | "turnAnalyses">): ReportFigures {
-  const { metrics } = session;
-  // Not gated on the loop being enabled: a single targeted round has a type
-  // too, and it decides the rubric.
+}: Pick<
+  SessionReport,
+  "session" | "messages" | "turnAnalyses"
+>): ReportFigures {
+  // Not gated on the loop being enabled: a single round has a type too.
   const loop = readLaunchMeta(session)?.interviewLoop;
-  const round = loop ? getCurrentRound(loop) : null;
-  return {
-    round,
-    technical: isTechnicalRound(round?.type),
-    analyses: turnAnalyses.flatMap(({ analysis }) =>
-      analysis ? [analysis as Partial<AnalysisResult>] : [],
-    ),
-    scoredAnswers: turnAnalyses.length,
-    overall: readMetric(metrics, "averageOverallScore") ?? session.averageScore,
-    communication: readMetric(metrics, "averageConfidenceScore"),
-    rubric: readMetric(metrics, "averageSTARScore"),
-  };
-}
+  const roundType = loop ? getCurrentRound(loop).type : "behavioral";
+  const marked = turnAnalyses.map(({ analysis }) => ({
+    analysis,
+    levels: readCriteria(roundType, analysis),
+  }));
+  const rubric = rubricFor(roundType);
+  const criteria = averageCriteria(
+    roundType,
+    marked.map(({ levels }) => levels),
+  ).map((criterion) => ({
+    ...criterion,
+    description:
+      rubric.find(({ key }) => key === criterion.key)?.anchors[
+        Math.round(criterion.average) - 1
+      ] ?? "",
+  }));
+  const spoken = readDeliverySnapshots(session.metrics);
 
-/** A score out of 10 as a percentage. */
-export function tenthsToPercent(score: number | null): number | null {
-  return score === null ? null : score * 10;
+  return {
+    roundType,
+    scoredAnswers: turnAnalyses.length,
+    overall: session.averageScore,
+    criteria,
+    focus: chooseFocus(criteria, marked),
+    answers: pairAnswers(messages, turnAnalyses),
+    delivery: spoken.length > 0 ? deliveryFigures(spoken) : null,
+  };
 }

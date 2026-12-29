@@ -1,13 +1,18 @@
-import {
-  type PersonaConfig,
-  PRESET_PERSONAS,
-} from "@/modules/personas/domain/persona-engine";
+import type { PersonaConfig } from "@/modules/personas/domain/persona-engine";
+import { parsePersonaConfig } from "@/modules/personas/domain/persona-schema";
 import {
   createDefaultInterviewLoop,
   type InterviewLoopConfig,
   normalizeInterviewLoop,
 } from "@/modules/rounds/domain/interview-rounds";
 import type { PracticeMode } from "@/modules/rounds/domain/practice-mode";
+
+import {
+  DEFAULT_LEVEL,
+  isPracticeLevel,
+  levelDefaults,
+  type PracticeLevel,
+} from "./practice-level";
 
 export interface VoiceSetupConfig {
   ttsEnabled: boolean;
@@ -42,8 +47,9 @@ export interface ResumeSetupConfig {
 }
 
 export interface InterviewSetupState {
+  level?: PracticeLevel;
   scenarioValue: string;
-  /** Free-text brief when `scenarioValue` is `custom`. */
+  /** The role, in the user's words, when `scenarioValue` is `custom`. */
   customScenarioBrief?: string;
   streamResponses: boolean;
   liveCoachingEnabled: boolean;
@@ -154,27 +160,12 @@ function normalizeJobDescriptionConfig(
 export function normalizeSetup(
   setup: Partial<InterviewSetupState> | null | undefined,
 ): InterviewSetupState {
-  const baseConfig = {
-    ...PRESET_PERSONAS["sarah chen"],
-    strictness: 8,
-    warmth: 6,
-    pace: 8,
-    pushback: 8,
-    probingDepth: 8,
-    unpredictability: 6,
-  } as const;
-
   const defaultSetup: InterviewSetupState = {
     scenarioValue: "custom",
     customScenarioBrief: "",
     streamResponses: true,
-    liveCoachingEnabled: true,
-    personaConfig: {
-      ...baseConfig,
-      name: "Adaptive Interviewer",
-    },
+    ...levelDefaults(DEFAULT_LEVEL, createDefaultInterviewLoop("voice")),
     practiceMode: "voice",
-    interviewLoop: createDefaultInterviewLoop("voice"),
     voiceConfig: createDefaultVoiceConfig(),
     jobDescription: createDefaultJobDescriptionConfig(),
     resume: createDefaultResumeConfig(),
@@ -187,7 +178,10 @@ export function normalizeSetup(
   return {
     ...defaultSetup,
     ...setup,
-    personaConfig: setup.personaConfig ?? defaultSetup.personaConfig,
+    // A draft saved before levels existed has none, and no level is shown chosen.
+    level: isPracticeLevel(setup.level) ? setup.level : undefined,
+    personaConfig:
+      parsePersonaConfig(setup.personaConfig) ?? defaultSetup.personaConfig,
     personaLibraryId: setup.personaLibraryId,
     customScenarioBrief:
       typeof setup.customScenarioBrief === "string"

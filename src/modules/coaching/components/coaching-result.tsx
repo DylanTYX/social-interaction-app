@@ -46,10 +46,11 @@ function Diff({
           )}
         >
           <h3 className={cn(LABEL, "text-foreground/80")}>
-            Your answer, tightened
+            A stronger version
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            Your own facts, restructured. You could say this tomorrow.
+            Built from what you said. Check that every detail is true before you
+            use it.
           </p>
           <p className={cn(BODY, "mt-2 text-foreground/80")}>{rewrite}</p>
         </div>

@@ -48,16 +48,10 @@ describe("GET /api/analytics/rubric", () => {
     listRecentAnswerScores.mockResolvedValue([
       {
         roundType: "behavioral",
-        star: {
-          situation: { quality: 8 },
-          task: { quality: 7 },
-          action: { quality: 6 },
-          result: { quality: 3 },
+        analysis: {
+          criteria: { relevance: 4, situation: 4, action: 3, result: 2 },
+          nextStep: "Give the outcome a number.",
         },
-        technical: null,
-        specificity: { concreteExamples: 0 },
-        quality: { addressesExplicitly: true },
-        omitted: [],
         notes: ["No number on the outcome."],
       },
     ]);
@@ -77,7 +71,12 @@ describe("GET /api/analytics/rubric", () => {
     expect(body.rounds[0].weakest).toBeNull();
     expect(
       body.rounds[0].criteria.map((c: { label: string }) => c.label),
-    ).toEqual(["Situation", "Task", "Action", "Result"]);
-    expect(JSON.stringify(body)).not.toContain("starAnalysis");
+    ).toEqual([
+      "Answers the question",
+      "Situation and task",
+      "Your own actions",
+      "Result",
+    ]);
+    expect(JSON.stringify(body)).not.toContain("Give the outcome a number.");
   });
 });

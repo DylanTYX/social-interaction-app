@@ -8,6 +8,7 @@ import {
   type InterviewLoopConfig,
   type InterviewRoundConfig,
 } from "@/modules/rounds/domain/interview-rounds";
+import { withQuestions } from "@/modules/rounds/domain/round-length";
 import { ROUND_TYPE_SPECS } from "@/modules/rounds/domain/round-types";
 import {
   buildLaunchMetaFromSetup,
@@ -17,7 +18,7 @@ import { createDefaultInterviewSetup } from "@/modules/sessions/domain/setup-con
 
 import { type Tier, tierFor } from "./authored-analysis";
 import { BRIEFS, DEMO_RESUME_TEXT, LOOP_BRIEF } from "./content";
-import { PLAN, type PlannedSession } from "./plan";
+import { PLAN, type PlannedSession, ROUND_QUESTIONS } from "./plan";
 import {
   type DemoAnalysisRow,
   type DemoMessageRow,
@@ -58,14 +59,17 @@ function roundConfig(
   id: string,
 ): InterviewRoundConfig {
   const spec = ROUND_TYPE_SPECS[type];
-  return {
-    id,
-    title: spec.label,
-    type,
-    durationMinutes: spec.defaults.durationMinutes,
-    practiceMode: voice ? "voice" : "text",
-    focus: spec.defaults.focus,
-  };
+  return withQuestions(
+    {
+      id,
+      title: spec.label,
+      type,
+      durationMinutes: 0,
+      practiceMode: voice ? "voice" : "text",
+      focus: spec.defaults.focus,
+    },
+    ROUND_QUESTIONS[type],
+  );
 }
 
 /** The rounds of every loop in the plan, by loop group. */
@@ -143,7 +147,6 @@ export function buildDemoDataset({
     );
     const { questions, covered } = pickQuestions(plan);
     const { messages, analyses, metrics, endedAt } = playSession({
-      id,
       plan,
       questions,
       startedAt,

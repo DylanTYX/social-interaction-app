@@ -3,7 +3,6 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { targetTurnsForRound } from "@/modules/interview/domain/interview-progress";
 import { updateInterviewSetup } from "@/modules/interview/domain/interview-setup";
 import { getScenarioByValue } from "@/modules/interview/domain/scenarios";
 import {
@@ -11,6 +10,7 @@ import {
   DEFAULT_CODE_LANGUAGE,
 } from "@/modules/rounds/domain/code-answer";
 import type { PracticeMode } from "@/modules/rounds/domain/practice-mode";
+import { questionsForRound } from "@/modules/rounds/domain/round-length";
 import { ROUND_TYPE_SPECS } from "@/modules/rounds/domain/round-types";
 
 import {
@@ -19,7 +19,13 @@ import {
 } from "./use-interview-session-bootstrap";
 import { useInterviewTurnState } from "./use-interview-turn-state";
 
-/** Session loading and scoring state shared by the text and voice screens. */
+interface CodeDraft {
+  /** The problem the code is for. */
+  problem: string | null;
+  code: string;
+}
+
+/** Session loading and progress shared by the text and voice screens. */
 export function useInterviewScreen(mode: PracticeMode) {
   const router = useRouter();
   const bootstrap = useInterviewSessionBootstrap(useSearchParams(), mode);
@@ -32,14 +38,15 @@ export function useInterviewScreen(mode: PracticeMode) {
   );
   const turn = useInterviewTurnState({
     sessionId,
-    personaName: bootstrap.personaConfig.name,
-    targetTurns: targetTurnsForRound(activeRound),
-    initialAnalyses: resumed?.analyses,
-    initialDecision: resumed?.lastDecision,
-    initialDeliverySnapshots: resumed?.deliverySnapshots,
+    totalQuestions: questionsForRound(activeRound),
+    resumed,
   });
 
-  // Held here rather than in the editor, which remounts after every turn.
+  // Held here because leaving the editor unmounts it.
+  const [codeDraft, setCodeDraft] = useState<CodeDraft>({
+    problem: null,
+    code: "",
+  });
   const [codeLanguage, setCodeLanguage] = useState<CodeLanguage>(
     ROUND_TYPE_SPECS[activeRound?.type ?? "technical_swe"].defaults.language ??
       DEFAULT_CODE_LANGUAGE,
@@ -66,6 +73,8 @@ export function useInterviewScreen(mode: PracticeMode) {
     turn,
     codeLanguage,
     setCodeLanguage,
+    codeDraft,
+    setCodeDraft,
     goToReport,
   };
 }

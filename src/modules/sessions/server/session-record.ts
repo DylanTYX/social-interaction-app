@@ -1,5 +1,6 @@
 import type { CompetencyCoverage } from "@/modules/assessment/domain/competencies";
 import type { PersonaConfig } from "@/modules/personas/domain/persona-engine";
+import { readStoredPersona } from "@/modules/personas/domain/persona-schema";
 import type { PracticeMode } from "@/modules/rounds/domain/practice-mode";
 import type {
   LoopProgress,
@@ -130,7 +131,7 @@ export function rowToSession(row: SessionRow): SessionRecord {
     jobDescriptionId: row.job_description_id,
     resumeId: row.resume_id,
     personaName: row.persona_name,
-    personaConfig: row.persona_config,
+    personaConfig: readStoredPersona(row.persona_config),
     status: row.status,
     summary: row.summary,
     turnCount: row.turn_count,

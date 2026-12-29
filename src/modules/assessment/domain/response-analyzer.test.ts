@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   generatePersonaPrompt,
@@ -6,6 +6,8 @@ import {
 } from "@/modules/personas/domain/persona-engine";
 
 import { analyzeResponse, sanitizeNotes } from "./response-analyzer";
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("sanitizeNotes", () => {
   it("keeps ordinary coaching notes intact", () => {
@@ -63,7 +65,11 @@ describe("analyzeResponse is persona-blind", () => {
       return {
         ok: true,
         json: async () => ({
-          choices: [{ message: { content: '{"overallScore":70}' } }],
+          choices: [
+            {
+              message: { content: '{"criteria":{"relevance":4,"approach":4}}' },
+            },
+          ],
         }),
       } as unknown as Response;
     };
@@ -108,11 +114,10 @@ describe("analyzeResponse is persona-blind", () => {
 
     const body = bodies[0].toLowerCase();
     for (const term of [
-      "strictness",
       "warmth",
-      "pushback",
-      "unpredictability",
-      "probingdepth",
+      "challenge",
+      "followups",
+      "surprises",
       "aisyah",
       "isabella",
     ]) {
@@ -142,8 +147,8 @@ describe("analyzeResponse is persona-blind", () => {
   });
 });
 
-/** Without a score, the defaults would produce a believable 50/100. */
-describe("analyzeResponse refuses a reply with no score", () => {
+/** A made-up score would look just as believable as a real one. */
+describe("analyzeResponse refuses a reply with no marks", () => {
   async function analyzeWithReply(content: string) {
     const original = globalThis.fetch;
     globalThis.fetch = (async () =>
@@ -171,18 +176,85 @@ describe("analyzeResponse refuses a reply with no score", () => {
     ["a refusal in prose", "Sorry, I cannot score that."],
     ["prose that jsonrepair turns into a string", "not json at all"],
     ["an empty object", "{}"],
-    ["a score given as a string", '{"overallScore":"72"}'],
-    ["a null score", '{"overallScore":null}'],
+    ["marks for parts the rubric does not have", '{"criteria":{"style":4}}'],
+    ["marks given as null", '{"criteria":{"relevance":null}}'],
     ["a JSON array", "[1, 2, 3]"],
-  ])("throws on %s instead of inventing 50", async (_label, content) => {
+  ])("throws on %s instead of inventing a score", async (_label, content) => {
     await expect(analyzeWithReply(content)).rejects.toThrow(
-      /no numeric overallScore/,
+      /no criterion levels/,
     );
   });
 
-  it("keeps a real score, and still defaults the fields the model left out", async () => {
-    const result = await analyzeWithReply('{"overallScore":72}');
-    expect(result.overallScore).toBe(72);
-    expect(result.omittedFields?.length).toBeGreaterThan(0);
+  it("averages the parts that applied and leaves out the others", async () => {
+    const result = await analyzeWithReply(
+      '{"criteria":{"relevance":5,"situation":4,"action":3,"result":null}}',
+    );
+    expect(result.criteria).toEqual({
+      relevance: 5,
+      situation: 4,
+      action: 3,
+      result: null,
+    });
+    expect(result.overallScore).toBe(80);
+  });
+
+  it("keeps a mark given outside the scale on the scale", async () => {
+    const result = await analyzeWithReply(
+      '{"criteria":{"relevance":9,"situation":0}}',
+    );
+    expect(result.criteria).toMatchObject({ relevance: 5, situation: 1 });
+  });
+});
+
+describe("analyzeResponse and token likelihoods", () => {
+  const CONTENT = '{"criteria":{"relevance":3}}';
+  /** The reply split into tokens, with the mark torn between 3 and 4. */
+  const LOGPROBS = {
+    content: [
+      { token: '{"criteria":{"relevance":', logprob: 0 },
+      {
+        token: "3",
+        logprob: Math.log(0.6),
+        top_logprobs: [
+          { token: "3", logprob: Math.log(0.6) },
+          { token: "4", logprob: Math.log(0.4) },
+        ],
+      },
+      { token: "}}", logprob: 0 },
+    ],
+  };
+
+  const analyze = () =>
+    analyzeResponse("I led the migration.", "Tell me about it.", "test-key");
+
+  it("marks between two levels when the model was torn between them", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      Response.json({
+        choices: [{ message: { content: CONTENT }, logprobs: LOGPROBS }],
+      }),
+    );
+
+    const result = await analyze();
+
+    expect(result.criteria.relevance).toBeCloseTo(3.4);
+    expect(result.overallScore).toBe(68);
+  });
+
+  // Last in the file: the module remembers that the model refused.
+  it("falls back to whole marks, once and for all, when the model cannot report them", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const asked: boolean[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+      const { logprobs } = JSON.parse(String(init?.body));
+      asked.push(Boolean(logprobs));
+      return logprobs
+        ? new Response("unsupported parameter", { status: 400 })
+        : Response.json({ choices: [{ message: { content: CONTENT } }] });
+    });
+
+    expect((await analyze()).criteria.relevance).toBe(3);
+    await analyze();
+
+    expect(asked).toEqual([true, false, false]);
   });
 });

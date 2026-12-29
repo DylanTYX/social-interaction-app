@@ -11,50 +11,10 @@ interface ScenarioOption {
 
 const CUSTOM_SCENARIO_OPTION: ScenarioOption = {
   value: CUSTOM_SCENARIO_VALUE,
-  title: "Your interview brief",
-  description:
-    "Describe what you're preparing for in your own words — the interviewer adapts to your brief.",
+  title: "Practice interview",
+  description: "The role was not given, so keep the questions general.",
   icon: Wand2,
 };
-
-interface BriefQuickStart {
-  id: string;
-  label: string;
-  template: string;
-}
-
-export const BRIEF_QUICK_STARTS: BriefQuickStart[] = [
-  {
-    id: "behavioral",
-    label: "Behavioral / STAR",
-    template:
-      "I want to practice behavioral interview questions using the STAR format. Common topics: leadership, conflict, ambiguity, and ownership.",
-  },
-  {
-    id: "full-loop",
-    label: "Full job interview",
-    template:
-      "I'm preparing for an end-to-end interview for a [role] at a [company type]. I expect a mix of background, behavioral, and role-specific questions.",
-  },
-  {
-    id: "negotiation",
-    label: "Negotiation",
-    template:
-      "I want to rehearse a negotiation conversation — pushing back on scope, asking for a raise, or handling a difficult stakeholder.",
-  },
-  {
-    id: "presentation",
-    label: "Stakeholder presentation",
-    template:
-      "I'm presenting [topic] to senior stakeholders. Help me handle tough questions, pushback, and clarifying drills.",
-  },
-  {
-    id: "intro",
-    label: "Recruiter screen",
-    template:
-      "Recruiter screening call for a [role] role. Test motivation, role fit, and a quick walk through my background.",
-  },
-];
 
 /** Older sessions stored ids such as "qbr" or "conflict". */
 const LEGACY_SCENARIO_TITLES: Record<
@@ -114,11 +74,6 @@ export function briefTitle(brief: string): string {
   return trimmed.length > 56 ? `${trimmed.slice(0, 56)}…` : trimmed;
 }
 
-/** Bracketed placeholders such as "[role]" that are still in the brief. */
-export function unfilledPlaceholders(brief: string): string[] {
-  return [...brief.matchAll(/\[[^\]\n]{1,40}\]/g)].map((match) => match[0]);
-}
-
 export function getScenarioByValue(
   value: string,
   customBrief?: string,
@@ -159,9 +114,13 @@ export function resolveScenarioForLaunch(setup: {
     setup.scenarioValue,
     setup.customScenarioBrief,
   );
+  const role = setup.customScenarioBrief?.trim();
   return {
     value: scenario.value,
     title: scenario.title,
-    description: scenario.description,
+    description:
+      scenario.value === CUSTOM_SCENARIO_VALUE && role
+        ? `The candidate is interviewing for: ${role}`
+        : scenario.description,
   };
 }

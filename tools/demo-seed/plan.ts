@@ -18,7 +18,8 @@ export interface PlannedSession {
   score: number;
   persona: keyof typeof PRESET_PERSONAS;
   voice: boolean;
-  answers: number;
+  /** Answers given before leaving early. */
+  leftAfter?: number;
   status?: "completed" | "abandoned";
   title?: string;
   tags?: string[];
@@ -28,6 +29,13 @@ export interface PlannedSession {
   loop?: { group: string; index: number };
 }
 
+/** How many questions a round of each type has. */
+export const ROUND_QUESTIONS: Record<PlannedRoundType, number> = {
+  behavioral: 6,
+  technical_swe: 4,
+  screening: 4,
+};
+
 export const PLAN: PlannedSession[] = [
   {
     type: "screening",
@@ -36,7 +44,6 @@ export const PLAN: PlannedSession[] = [
     score: 66,
     persona: "isabella rodriguez",
     voice: false,
-    answers: 3,
     archived: true,
   },
   {
@@ -46,7 +53,6 @@ export const PLAN: PlannedSession[] = [
     score: 54,
     persona: "priya sharma",
     voice: false,
-    answers: 5,
   },
   {
     type: "behavioral",
@@ -55,7 +61,6 @@ export const PLAN: PlannedSession[] = [
     score: 57,
     persona: "marcus johnson",
     voice: true,
-    answers: 5,
   },
   {
     type: "technical_swe",
@@ -64,7 +69,6 @@ export const PLAN: PlannedSession[] = [
     score: 49,
     persona: "sarah chen",
     voice: false,
-    answers: 4,
   },
   {
     type: "behavioral",
@@ -73,7 +77,6 @@ export const PLAN: PlannedSession[] = [
     score: 55,
     persona: "aisyah rahman",
     voice: false,
-    answers: 5,
   },
   {
     type: "behavioral",
@@ -82,7 +85,6 @@ export const PLAN: PlannedSession[] = [
     score: 60,
     persona: "priya sharma",
     voice: true,
-    answers: 5,
   },
   {
     type: "technical_swe",
@@ -91,7 +93,6 @@ export const PLAN: PlannedSession[] = [
     score: 53,
     persona: "lars petersen",
     voice: false,
-    answers: 4,
   },
   {
     type: "behavioral",
@@ -100,7 +101,6 @@ export const PLAN: PlannedSession[] = [
     score: 62,
     persona: "marcus johnson",
     voice: false,
-    answers: 5,
     withResume: true,
   },
   {
@@ -110,7 +110,6 @@ export const PLAN: PlannedSession[] = [
     score: 71,
     persona: "marcus johnson",
     voice: true,
-    answers: 3,
     withResume: true,
   },
   {
@@ -120,7 +119,6 @@ export const PLAN: PlannedSession[] = [
     score: 58,
     persona: "aisyah rahman",
     voice: true,
-    answers: 5,
     withResume: true,
   },
   {
@@ -130,7 +128,6 @@ export const PLAN: PlannedSession[] = [
     score: 58,
     persona: "sarah chen",
     voice: false,
-    answers: 4,
     withResume: true,
   },
   {
@@ -140,7 +137,7 @@ export const PLAN: PlannedSession[] = [
     score: 61,
     persona: "priya sharma",
     voice: false,
-    answers: 2,
+    leftAfter: 2,
     status: "abandoned",
   },
   {
@@ -150,7 +147,6 @@ export const PLAN: PlannedSession[] = [
     score: 65,
     persona: "priya sharma",
     voice: false,
-    answers: 5,
     withResume: true,
   },
   {
@@ -160,7 +156,6 @@ export const PLAN: PlannedSession[] = [
     score: 67,
     persona: "marcus johnson",
     voice: true,
-    answers: 5,
     withResume: true,
   },
   {
@@ -170,7 +165,6 @@ export const PLAN: PlannedSession[] = [
     score: 73,
     persona: "isabella rodriguez",
     voice: false,
-    answers: 3,
     withResume: true,
   },
   {
@@ -180,7 +174,6 @@ export const PLAN: PlannedSession[] = [
     score: 61,
     persona: "lars petersen",
     voice: false,
-    answers: 4,
     withResume: true,
   },
   {
@@ -190,7 +183,6 @@ export const PLAN: PlannedSession[] = [
     score: 63,
     persona: "aisyah rahman",
     voice: false,
-    answers: 5,
     withResume: true,
   },
   // One interview day: a loop of three rounds.
@@ -201,7 +193,6 @@ export const PLAN: PlannedSession[] = [
     score: 76,
     persona: "marcus johnson",
     voice: true,
-    answers: 3,
     withResume: true,
     loop: { group: "day", index: 0 },
     tags: ["Northwind Pay", "final round"],
@@ -213,7 +204,6 @@ export const PLAN: PlannedSession[] = [
     score: 70,
     persona: "priya sharma",
     voice: true,
-    answers: 5,
     withResume: true,
     loop: { group: "day", index: 1 },
     tags: ["Northwind Pay", "final round"],
@@ -225,7 +215,6 @@ export const PLAN: PlannedSession[] = [
     score: 64,
     persona: "lars petersen",
     voice: false,
-    answers: 4,
     withResume: true,
     loop: { group: "day", index: 2 },
     tags: ["Northwind Pay", "final round"],
@@ -237,7 +226,6 @@ export const PLAN: PlannedSession[] = [
     score: 72,
     persona: "marcus johnson",
     voice: true,
-    answers: 5,
     withResume: true,
     title: "Northwind Pay final round rehearsal",
     pinned: true,
@@ -250,7 +238,6 @@ export const PLAN: PlannedSession[] = [
     score: 66,
     persona: "sarah chen",
     voice: false,
-    answers: 4,
     withResume: true,
   },
   {
@@ -260,7 +247,6 @@ export const PLAN: PlannedSession[] = [
     score: 74,
     persona: "priya sharma",
     voice: true,
-    answers: 5,
     withResume: true,
   },
 ];

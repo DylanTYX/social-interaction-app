@@ -11,7 +11,6 @@ import {
 
 import { requestOpening } from "@/modules/interview/client/chat-requests";
 import { recoverPersistedOpening } from "@/modules/interview/domain/chat-recovery";
-import { formatMessageTime } from "@/modules/interview/domain/interview-stage-labels";
 import type { BootstrapState } from "@/modules/interview/domain/session-bootstrap";
 import {
   restoreTranscript,
@@ -103,7 +102,6 @@ export function useVoiceOpening({
           id: `msg-${Date.now()}-opening`,
           role: "ai",
           content: opening,
-          timestamp: formatMessageTime(),
         },
       ]);
       await askAloud(opening);

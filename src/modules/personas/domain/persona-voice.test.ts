@@ -12,12 +12,11 @@ import { generatePersonaPrompt, PRESET_PERSONAS } from "./persona-engine";
 import { NATIONALITY_POOL } from "./persona-pools";
 import {
   describeResolvedVoice,
-  describeVoiceBriefly,
   localeForNationality,
   normalizeNationality,
   pickVoiceFrom,
-  type ResolvedVoice,
   resolveVoiceForPersona,
+  voiceDelivery,
 } from "./persona-voice";
 
 const ALL_NATIONALITIES = [
@@ -299,41 +298,26 @@ describe("describeResolvedVoice", () => {
   });
 });
 
-describe("describeVoiceBriefly", () => {
-  const accented: ResolvedVoice = {
-    uri: "en-SG-LunaNeural",
-    locale: "en-SG",
-    label: "Luna — en-SG",
-    source: "nationality",
-    reason: null,
-  };
-  const neutral: ResolvedVoice = {
-    uri: "en-US-AriaNeural",
-    locale: "en-US",
-    label: "Aria — en-US",
-    source: "default",
-    reason: "no-accent-for-nationality",
-  };
+describe("voiceDelivery", () => {
+  const warm = { speakingSpeed: "medium", warmth: "high" } as const;
 
-  it("names the accent and the voice when both resolved", () => {
-    expect(describeVoiceBriefly(accented, "Singaporean", "female")).toBe(
-      "Singaporean accent · Female",
-    );
-    expect(describeVoiceBriefly(accented, "Singaporean", "unspecified")).toBe(
-      "Singaporean accent",
-    );
+  it("speaks slower or faster with the speaking speed", () => {
+    const rate = (speakingSpeed: "low" | "medium" | "high" | undefined) =>
+      voiceDelivery({ ...warm, speakingSpeed }, "en-US-AriaNeural").ratePercent;
+    expect(rate("low")).toBeLessThan(0);
+    expect(rate("medium")).toBe(0);
+    expect(rate("high")).toBeGreaterThan(0);
+    expect(rate(undefined)).toBe(0);
   });
 
-  it("claims only neutral English on any fallback", () => {
-    expect(describeVoiceBriefly(neutral, "Swedish", "female")).toBe(
-      "Neutral English",
-    );
+  it("gives only a warm interviewer the voice's warm style", () => {
+    expect(voiceDelivery(warm, "en-US-AriaNeural").style).toBe("friendly");
     expect(
-      describeVoiceBriefly(
-        { ...neutral, reason: "accents-off" },
-        "Swedish",
-        undefined,
-      ),
-    ).toBe("Neutral English");
+      voiceDelivery({ ...warm, warmth: "medium" }, "en-US-AriaNeural").style,
+    ).toBeUndefined();
+  });
+
+  it("has no style for a voice without a fitting one", () => {
+    expect(voiceDelivery(warm, "en-SG-LunaNeural").style).toBeUndefined();
   });
 });

@@ -44,7 +44,7 @@ describe("recoverPersistedTurn", () => {
   it("adopts the stored reply when the transcript ends with this answer and a reply to it", async () => {
     fetchSpy.mockResolvedValue(resumeReply(landed));
 
-    const turn = await recoverPersistedTurn(SESSION_ID, ANSWER);
+    const turn = await recoverPersistedTurn(SESSION_ID, ANSWER, 6);
 
     expect(fetchSpy).toHaveBeenCalledWith(
       `/api/sessions/${SESSION_ID}/resume`,
@@ -56,14 +56,10 @@ describe("recoverPersistedTurn", () => {
       aiMessage: REPLY,
       turnCount: 5,
       summary: "- Discussed a migration.",
+      progress: { answered: 1, total: 6 },
       analysis: null,
       strategy: null,
-      decisionReason: null,
-      confidence: null,
-      shouldEscalate: null,
-      shouldSlowDown: null,
-      followupSummary: null,
-      microFeedback: null,
+      tip: null,
     });
   });
 
@@ -71,7 +67,7 @@ describe("recoverPersistedTurn", () => {
     // The route trims the answer before storing it.
     fetchSpy.mockResolvedValue(resumeReply(landed));
 
-    const turn = await recoverPersistedTurn(SESSION_ID, `  ${ANSWER}\n`);
+    const turn = await recoverPersistedTurn(SESSION_ID, `  ${ANSWER}\n`, 6);
 
     expect(turn?.aiMessage).toBe(REPLY);
   });
@@ -79,7 +75,7 @@ describe("recoverPersistedTurn", () => {
   it("falls back to the message count when the session block is missing", async () => {
     fetchSpy.mockResolvedValue(resumeReply(landed, null));
 
-    const turn = await recoverPersistedTurn(SESSION_ID, ANSWER);
+    const turn = await recoverPersistedTurn(SESSION_ID, ANSWER, 6);
 
     expect(turn).toMatchObject({ turnCount: 3, summary: null });
   });
@@ -87,7 +83,7 @@ describe("recoverPersistedTurn", () => {
   it("encodes the session id into the path", async () => {
     fetchSpy.mockResolvedValue(resumeReply(landed));
 
-    await recoverPersistedTurn("../admin?x=1", ANSWER);
+    await recoverPersistedTurn("../admin?x=1", ANSWER, 6);
 
     expect(fetchSpy.mock.calls[0][0]).toBe(
       "/api/sessions/..%2Fadmin%3Fx%3D1/resume",
@@ -102,7 +98,7 @@ describe("recoverPersistedTurn", () => {
       ]),
     );
 
-    expect(await recoverPersistedTurn(SESSION_ID, ANSWER)).toBeNull();
+    expect(await recoverPersistedTurn(SESSION_ID, ANSWER, 6)).toBeNull();
   });
 
   it("does not adopt a reply to a different answer", async () => {
@@ -113,7 +109,7 @@ describe("recoverPersistedTurn", () => {
       ]),
     );
 
-    expect(await recoverPersistedTurn(SESSION_ID, ANSWER)).toBeNull();
+    expect(await recoverPersistedTurn(SESSION_ID, ANSWER, 6)).toBeNull();
   });
 
   it("does not adopt a transcript that ends on the candidate's own answer", async () => {
@@ -124,17 +120,17 @@ describe("recoverPersistedTurn", () => {
       ]),
     );
 
-    expect(await recoverPersistedTurn(SESSION_ID, ANSWER)).toBeNull();
+    expect(await recoverPersistedTurn(SESSION_ID, ANSWER, 6)).toBeNull();
   });
 
   it("reports nothing for a transcript too short to hold a turn", async () => {
     fetchSpy.mockResolvedValueOnce(
       resumeReply([{ role: "assistant", content: REPLY }]),
     );
-    expect(await recoverPersistedTurn(SESSION_ID, ANSWER)).toBeNull();
+    expect(await recoverPersistedTurn(SESSION_ID, ANSWER, 6)).toBeNull();
 
     fetchSpy.mockResolvedValueOnce(Response.json({}));
-    expect(await recoverPersistedTurn(SESSION_ID, ANSWER)).toBeNull();
+    expect(await recoverPersistedTurn(SESSION_ID, ANSWER, 6)).toBeNull();
   });
 
   it("reports nothing when the resume endpoint refuses", async () => {
@@ -142,16 +138,16 @@ describe("recoverPersistedTurn", () => {
       fetchSpy.mockResolvedValueOnce(
         Response.json({ error: "no" }, { status }),
       );
-      expect(await recoverPersistedTurn(SESSION_ID, ANSWER)).toBeNull();
+      expect(await recoverPersistedTurn(SESSION_ID, ANSWER, 6)).toBeNull();
     }
   });
 
   it("swallows a network failure or a body that is not JSON", async () => {
     fetchSpy.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    expect(await recoverPersistedTurn(SESSION_ID, ANSWER)).toBeNull();
+    expect(await recoverPersistedTurn(SESSION_ID, ANSWER, 6)).toBeNull();
 
     fetchSpy.mockResolvedValueOnce(new Response("<html>proxy error</html>"));
-    expect(await recoverPersistedTurn(SESSION_ID, ANSWER)).toBeNull();
+    expect(await recoverPersistedTurn(SESSION_ID, ANSWER, 6)).toBeNull();
   });
 });
 

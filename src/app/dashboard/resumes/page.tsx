@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 
-import { NewInterviewButton } from "@/app/dashboard/_components/new-interview-button";
 import {
   emptyResumeDraft,
   ResumeAddForm,
@@ -60,7 +59,6 @@ export default function ResumesPage() {
       <PageHeader
         title="Resumes"
         description="Save the resume you're applying with, and reuse it across interviews. The interviewer reads the one you pick and asks about what's actually on it."
-        actions={<NewInterviewButton />}
       />
 
       <SectionCard

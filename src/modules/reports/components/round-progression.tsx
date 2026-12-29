@@ -1,3 +1,4 @@
+import { formatScore, toFive } from "@/modules/assessment/domain/score-display";
 import { cn } from "@/shared/lib/utils";
 
 interface Point {
@@ -5,7 +6,7 @@ interface Point {
   score: number | null;
 }
 
-/** Score progression across the rounds of an interview loop. */
+/** The score of each round in a full day, out of 5. */
 export function RoundProgression({ points }: { points: Point[] }) {
   const scored = points.filter(
     (p): p is Point & { score: number } => typeof p.score === "number",
@@ -24,13 +25,13 @@ export function RoundProgression({ points }: { points: Point[] }) {
       className="flex items-end gap-3 overflow-x-auto pb-2"
       role="img"
       aria-label={`Score by round: ${scored
-        .map((p) => `${p.label} ${p.score}`)
+        .map((p) => `${p.label} ${formatScore(p.score)}`)
         .join(", ")}`}
     >
       {points.map((point, index) => {
         const height =
           typeof point.score === "number"
-            ? Math.max(4, Math.round((point.score / 100) * 128))
+            ? Math.round((toFive(point.score) / 5) * 128)
             : 4;
 
         return (
@@ -39,11 +40,11 @@ export function RoundProgression({ points }: { points: Point[] }) {
             className="flex min-w-16 flex-1 flex-col items-center gap-1.5"
           >
             <span className="text-sm font-semibold text-muted-foreground tabular-nums">
-              {point.score ?? "—"}
+              {formatScore(point.score)}
             </span>
             <div
               className={cn(
-                "w-full rounded-t-md",
+                "w-full max-w-14 rounded-t-md",
                 typeof point.score === "number" ? "bg-primary" : "bg-border",
               )}
               style={{ height: `${height}px` }}

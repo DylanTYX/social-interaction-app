@@ -2,11 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import type { AnswerTip } from "@/modules/assessment/domain/answer-tip";
 import { streamTurn } from "@/modules/interview/client/chat-requests";
 import { VOICE_ANSWER_TIME_LIMIT_SECONDS } from "@/modules/interview/domain/answer-time-limits";
 import { NO_RESPONSE_MESSAGE } from "@/modules/interview/domain/chat-contract";
-import { formatMessageTime } from "@/modules/interview/domain/interview-stage-labels";
-import type { TranscriptMessage } from "@/modules/interview/domain/transcript";
+import { splitProblemStatement } from "@/modules/interview/domain/problem-statement";
+import {
+  createMessageId,
+  type TranscriptMessage,
+} from "@/modules/interview/domain/transcript";
 import type { InterviewScreen } from "@/modules/interview/hooks/use-interview-screen";
 import { getSpeechService } from "@/modules/speech/client/speech-service";
 import type { DeliveryMetrics } from "@/modules/speech/domain/speech-metrics";
@@ -16,30 +20,28 @@ import { toUserMessage } from "@/shared/lib/user-facing-error";
 
 import { useAutoMicrophone } from "./use-auto-microphone";
 import { useInterviewerVoice } from "./use-interviewer-voice";
-import type { TranscriptVisibility } from "./use-transcript-visibility";
 import { useVoiceOpening } from "./use-voice-opening";
-
-/** Leaves the last reply on screen before moving to the report. */
-const REPORT_DELAY_MS = 1000;
 
 interface Answer {
   userMessage: string;
-  deliveryNote?: string | null;
   delivery?: DeliveryMetrics | null;
 }
 
 /** The conversation of a spoken interview: listen, send, speak, listen again. */
 export function useVoiceInterview(
-  { bootstrap, scenario, turn, goToReport }: InterviewScreen,
-  transcript: TranscriptVisibility,
+  { bootstrap, scenario, turn }: InterviewScreen,
+  /** Must be stable. Called when the interviewer could not be heard. */
+  showQuestion: () => void,
 ) {
-  const { status, sessionId, personaConfig } = bootstrap;
+  const { status, sessionId, personaConfig, liveCoachingEnabled } = bootstrap;
 
   const [messages, setMessages] = useState<TranscriptMessage[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   /** An answer whose request failed, kept so it can be sent again. */
   const [unsentAnswer, setUnsentAnswer] = useState<Answer | null>(null);
+  /** Coaching on the previous answer. */
+  const [latestTip, setLatestTip] = useState<AnswerTip | null>(null);
   const [isWritingCode, setIsWritingCode] = useState(false);
   const isWritingCodeRef = useRef(false);
   const isMountedRef = useRef(true);
@@ -55,9 +57,9 @@ export function useVoiceInterview(
       bootstrap.jobDescriptionTitle ?? "",
       scenario.title,
     ],
-    onComplete: async ({ transcript, delivery, deliveryNote, reason }) => {
+    onComplete: async ({ transcript, delivery, reason }) => {
       if (transcript) {
-        await sendAnswer({ userMessage: transcript, deliveryNote, delivery });
+        await sendAnswer({ userMessage: transcript, delivery });
         return;
       }
       if (reason !== "timeout") {
@@ -74,7 +76,7 @@ export function useVoiceInterview(
   const voice = useInterviewerVoice({
     bootstrap,
     isMountedRef,
-    onUnheard: transcript.showAll,
+    onUnheard: showQuestion,
   });
 
   // "idle" is pending too: the greeting would otherwise be spoken in the render
@@ -83,8 +85,8 @@ export function useVoiceInterview(
     speech.tokenStatus === "idle" || speech.tokenStatus === "fetching";
 
   useEffect(() => {
-    isCompleteRef.current = turn.stage === "report";
-  }, [turn.stage]);
+    isCompleteRef.current = turn.isOver;
+  }, [turn.isOver]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -121,7 +123,7 @@ export function useVoiceInterview(
 
   const opening = useVoiceOpening({
     bootstrap,
-    isSpeechReady: !isTokenPending && !speech.tokenError,
+    isSpeechReady: !isTokenPending && !speech.tokenError && !turn.isOver,
     messages,
     setMessages,
     setError,
@@ -140,6 +142,17 @@ export function useVoiceInterview(
     voice.setUnheardMessage(null);
     voice.clearIssue();
     if (!isCompleteRef.current) await microphone.autoStart();
+  };
+
+  const currentQuestion =
+    messages.findLast(({ role }) => role === "ai")?.content ?? "";
+
+  /** Say the question again, keeping anything already answered. */
+  const repeatQuestion = async () => {
+    await speech.pause();
+    voice.stop();
+    const heard = await voice.speak(currentQuestion);
+    if (heard) await microphone.autoStart();
   };
 
   const setWritingCode = async (next: boolean) => {
@@ -162,9 +175,7 @@ export function useVoiceInterview(
     if (isSending) return;
 
     if (!sessionId) {
-      setError(
-        "This session is not connected to the database. Please start a new interview from the setup page.",
-      );
+      setError("This interview could not be found. Please start a new one.");
       return;
     }
 
@@ -173,8 +184,8 @@ export function useVoiceInterview(
       setUnsentAnswer(null);
       setIsSending(true);
 
-      const sentAt = Date.now();
-      const replyId = `msg-${sentAt}-ai`;
+      const answerId = createMessageId();
+      const replyId = createMessageId();
       const patchReply = (patch: (content: string) => string) => {
         if (!isMountedRef.current) return;
         setMessages((current) =>
@@ -193,24 +204,25 @@ export function useVoiceInterview(
           ? []
           : [
               {
-                id: `msg-${sentAt}-user`,
+                id: answerId,
                 role: "user" as const,
                 content: answer.userMessage,
-                timestamp: formatMessageTime(),
-                delivery: answer.deliveryNote ?? null,
               },
             ]),
         {
           id: replyId,
           role: "ai",
           content: "",
-          timestamp: formatMessageTime(),
         },
       ]);
 
       const reply = voice.beginReply();
       const { turn: result, streamBroke } = await streamTurn(
-        { sessionId, userMessage: answer.userMessage },
+        {
+          sessionId,
+          userMessage: answer.userMessage,
+          totalQuestions: turn.progress.total,
+        },
         (chunk) => {
           patchReply((content) => content + chunk);
           reply.addChunk(chunk);
@@ -222,22 +234,18 @@ export function useVoiceInterview(
       const isSpoken = reply.finish();
       patchReply(() => aiMessage);
 
+      if (!isMountedRef.current) return;
+
+      // Before listening again, so the last answer does not open the microphone.
+      isCompleteRef.current = turn.applyTurn(result, answer.delivery).isOver;
+      setLatestTip(liveCoachingEnabled ? result.tip : null);
+
       if (isSpoken) {
         void voice
           .waitUntilSpoken()
           .then((heard) => listenAfter(aiMessage, heard));
       } else if (!isCompleteRef.current) {
         void microphone.autoStart();
-      }
-
-      if (!isMountedRef.current) return;
-
-      const applied = turn.applyTurn(result, { delivery: answer.delivery });
-      if (applied?.isComplete) {
-        isCompleteRef.current = true;
-        setTimeout(() => {
-          if (isMountedRef.current) goToReport();
-        }, REPORT_DELAY_MS);
       }
     } catch (requestError) {
       reportClientError(
@@ -275,19 +283,21 @@ export function useVoiceInterview(
 
   return {
     messages,
+    question: splitProblemStatement(currentQuestion),
+    latestTip,
     error,
     isSending,
     isWritingCode,
-    isComplete: turn.stage === "report",
     isLoading:
       status === "loading" ||
       !opening.isHydrated ||
-      (status === "ready" && isTokenPending),
+      (status === "ready" && isTokenPending && !turn.isOver),
     isRetryingOpening: opening.isRetrying,
     unsentAnswer,
     speech,
     voice,
     startAnswering: microphone.start,
+    repeatQuestion,
     replayUnheard,
     resendAnswer: () => {
       if (unsentAnswer) void sendAnswer(unsentAnswer, true);

@@ -43,7 +43,9 @@ export function PersonaEditorDialog({
     >
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{isNew ? "New persona" : "Edit persona"}</DialogTitle>
+          <DialogTitle>
+            {isNew ? "New interviewer" : "Edit interviewer"}
+          </DialogTitle>
           <DialogDescription>
             {isNew
               ? "Saved to your library and available in every interview setup."
@@ -51,7 +53,11 @@ export function PersonaEditorDialog({
           </DialogDescription>
         </DialogHeader>
         {draft && (
-          <PersonaConfigEditor value={draft.config} onChange={onChange} />
+          <PersonaConfigEditor
+            key={draft.id}
+            value={draft.config}
+            onChange={onChange}
+          />
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
@@ -64,7 +70,11 @@ export function PersonaEditorDialog({
               isSaving || !draft || !personaIdentityComplete(draft.config)
             }
           >
-            {isSaving ? "Saving…" : isNew ? "Create persona" : "Save changes"}
+            {isSaving
+              ? "Saving…"
+              : isNew
+                ? "Create interviewer"
+                : "Save changes"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parsePersonaConfig } from "./persona-schema";
+import { parsePersonaConfig, readStoredPersona } from "./persona-schema";
 
 const MINIMAL = {
   name: "Alex Chen",
@@ -28,42 +28,17 @@ describe("parsePersonaConfig", () => {
     const config = parsePersonaConfig(MINIMAL);
 
     expect(config).not.toBeNull();
-    expect(config!.communicationStyle).toBe("direct");
-    expect(config!.strictness).toBe(5);
-    expect(config!.warmth).toBe(5);
+    expect(config!.warmth).toBe("medium");
+    expect(config!.challenge).toBe("medium");
     expect(config!.yearsExperience).toBe(0);
     expect(config!.personalityTraits).toEqual([]);
     expect(config!.boundaries).toEqual([]);
     expect(config!.interestAreas).toEqual([]);
   });
 
-  it("clamps out-of-range dials instead of trusting them", () => {
-    const config = parsePersonaConfig({
-      ...MINIMAL,
-      strictness: 99,
-      warmth: -4,
-      pace: 7.6,
-    });
-
-    expect(config!.strictness).toBe(10);
-    expect(config!.warmth).toBe(1);
-    expect(config!.pace).toBe(8);
-  });
-
-  it("falls back on an unrecognised communication style", () => {
-    const config = parsePersonaConfig({
-      ...MINIMAL,
-      communicationStyle: "telepathic",
-    });
-    expect(config!.communicationStyle).toBe("direct");
-  });
-
-  it("keeps a valid communication style", () => {
-    const config = parsePersonaConfig({
-      ...MINIMAL,
-      communicationStyle: "analytical",
-    });
-    expect(config!.communicationStyle).toBe("analytical");
+  it("replaces a level it does not know instead of trusting it", () => {
+    const config = parsePersonaConfig({ ...MINIMAL, warmth: "scorching" });
+    expect(config!.warmth).toBe("medium");
   });
 
   it("drops non-string entries from list fields", () => {
@@ -97,12 +72,42 @@ describe("blank persona round trip", () => {
       nationality: "British",
       industry: "Computing",
       seniority: "Principal Engineer",
-      questioningStyle: "bar_raiser" as const,
       voiceGender: "female" as const,
-      probingDepth: 9 as const,
-      unpredictability: 2 as const,
+      followUps: "high" as const,
+      surprises: "medium" as const,
     };
     expect(personaIdentityComplete(filled)).toBe(true);
     expect(parsePersonaConfig(filled)).toEqual(filled);
+  });
+});
+
+it("brings an interviewer stored with 1-10 dials up to date", () => {
+  const stored = {
+    ...MINIMAL,
+    communicationStyle: "direct",
+    questioningStyle: "stress",
+    strictness: 9,
+    warmth: 2,
+    pace: 9,
+    pushback: 9,
+    probingDepth: 2,
+    unpredictability: 9,
+    yearsExperience: 14,
+    personalityTraits: ["candid"],
+    boundaries: [],
+    interestAreas: [],
+  };
+  expect(readStoredPersona(stored as never)).toEqual({
+    ...MINIMAL,
+    warmth: "low",
+    challenge: "high",
+    followUps: "low",
+    surprises: "high",
+    speakingSpeed: "high",
+    voiceGender: undefined,
+    yearsExperience: 14,
+    personalityTraits: ["candid"],
+    boundaries: [],
+    interestAreas: [],
   });
 });

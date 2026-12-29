@@ -32,7 +32,7 @@ export function SessionListLoading() {
 function ColumnHeadings() {
   return (
     <div className={cn(SESSION_GRID, "h-11")}>
-      <span className={PANEL_LABEL}>Session</span>
+      <span className={PANEL_LABEL}>Interview</span>
       <span className={cn(PANEL_LABEL, "hidden md:block")}>Mode</span>
       <span className={cn(PANEL_LABEL, "hidden md:block")}>Date</span>
       <span className={cn(PANEL_LABEL, "hidden text-right sm:block")}>

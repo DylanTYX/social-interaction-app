@@ -1,7 +1,7 @@
+import { rubricFor } from "@/modules/assessment/domain/rubrics";
 import { formatSignalLines } from "@/modules/assessment/domain/text-metrics";
 import {
   type InterviewRoundType,
-  ROUND_RUBRIC_LABELS,
   ROUND_TYPE_LABELS,
 } from "@/modules/rounds/domain/interview-rounds";
 import { completionParams } from "@/shared/llm/model-params";
@@ -29,9 +29,12 @@ export const COACH_FALLBACK_ROUND_TYPE: InterviewRoundType = "behavioral";
 
 function rubricGuidance(roundType: InterviewRoundType): string {
   const rubric = COACH_RUBRICS[roundType];
+  const criteria = rubricFor(roundType)
+    .map(({ label }) => label)
+    .join(", ");
 
   return [
-    `This is a ${ROUND_TYPE_LABELS[roundType]} round. It is scored on: ${ROUND_RUBRIC_LABELS[roundType]}.`,
+    `This is a ${ROUND_TYPE_LABELS[roundType]} round. It is scored on: ${criteria}.`,
     `A strong answer is shaped: ${rubric.shape}`,
     "A strong answer shows:",
     ...rubric.signals.map((signal) => `- ${signal}`),

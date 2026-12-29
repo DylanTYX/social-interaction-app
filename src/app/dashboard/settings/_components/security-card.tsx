@@ -67,7 +67,7 @@ export function SecurityCard({ email }: { email: string }) {
       </SettingsRow>
       <SettingsRow
         title="Sign out of this browser"
-        description="Your sessions and documents stay in your account."
+        description="Your interviews and documents stay in your account."
       >
         <Button variant="outline" onClick={() => void handleSignOut()}>
           <LogOut />

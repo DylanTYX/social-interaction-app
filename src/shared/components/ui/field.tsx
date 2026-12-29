@@ -53,26 +53,6 @@ export function Field({
   );
 }
 
-/** A titled group of fields. */
-export function FieldSection({
-  title,
-  className,
-  children,
-}: {
-  title: ReactNode;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className={cn("space-y-2", className)}>
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {title}
-      </h4>
-      <div className="space-y-6">{children}</div>
-    </section>
-  );
-}
-
 /** The id `Field` will give its hint, so a control can point at it. */
 export function fieldHintId(htmlFor: string): string {
   return `${htmlFor}-hint`;

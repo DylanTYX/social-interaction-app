@@ -1,102 +1,116 @@
 # Features
 
-You describe a role, choose the rounds you want, and practise with an AI
+You name a role, choose the type of interview, and practise with an AI
 interviewer that reacts to your answers. Afterwards you get a report and
 coaching.
 
 ## Setting up an interview
 
-Setup has four steps. Only a short description of the role is required. Voice is
-the default, and text is one choice away.
+Setup is one page with three questions. A panel beside them shows what the
+choices add up to, and holds everything that is optional.
 
-### 1. Brief
+**What role is it for?** A few words are enough. You can also add:
 
-Describe the role in at least 20 characters, or start from an example. You can
-also attach:
-
-- **A job description**, pasted or uploaded as a PDF. Questions draw on its
-  actual responsibilities. "Tidy this up" removes page clutter from a pasted
-  posting and can be undone.
-- **A resume**, pasted or uploaded as a PDF. The interviewer reads the whole
-  text and asks about it.
+- **A job description**, pasted or uploaded as a PDF. Questions draw on its actual
+  responsibilities. "Tidy this up" removes page clutter from a pasted posting and
+  can be undone.
+- **A resume**, pasted or uploaded as a PDF. The interviewer reads the whole text
+  and asks about it.
 
 Both are saved to your library for next time.
 
-### 2. Rounds
+**Which kind of interview?** Each type has its own criteria, opening and
+questions.
 
-Start from a preset, let the app suggest rounds from the job description, or
-build your own. Each round has a type, a length from 5 to 90 minutes and an
-optional focus.
-
-| Round           | Opens with                       |
+| Type            | What it is about                 |
 | --------------- | -------------------------------- |
-| Screening       | What drew you to the role        |
-| Behavioural     | How you got to where you are     |
-| HR              | What you want next               |
-| Technical SWE   | A coding problem, with an editor |
-| System design   | A system and its scale           |
-| CS fundamentals | A concept to explain             |
+| Screening call  | Your background and motivation   |
+| Behavioural     | Stories from your past work      |
+| HR              | Motivation, teamwork, logistics  |
+| Coding          | Solving a problem in an editor   |
+| System design   | Sketching out a large system     |
+| CS fundamentals | Short questions on core concepts |
 
-What each round is scored on is in
-[round types](../architecture/interviewer.md#round-types).
+What each is marked on is in
+[Marking an answer](../architecture/interviewer.md#marking-an-answer).
 
-Two or more rounds make a loop. Each round can have a different interviewer.
-Later interviewers know how earlier rounds went, skip the background questions,
-and avoid problems you have already been given.
+**How hard should it be?** The level fills in the rest.
 
-### 3. Interviewer
+| Level     | For               | Interviewer           | Questions | Tip after each answer |
+| --------- | ----------------- | --------------------- | --------- | --------------------- |
+| Guided    | New to interviews | Friendly, accepting   | 4         | Yes                   |
+| Realistic | Interviewing soon | Even, asks for proof  | 6         | No                    |
+| Tough     | Want to be pushed | Reserved, argues back | 8         | No                    |
 
-Choose one of six presets or a persona you have saved, and adjust it if you
-like. A persona has a background, a questioning style and six dials: strictness,
-warmth, pace, pushback, probing depth and unpredictability. The dials change
-what you are asked. They never change how an answer is scored.
+If you change something a level filled in, its card says so ("Guided, adjusted")
+and you can reset it. Choosing a level replaces those changes, and "Restore my
+changes" brings them back.
 
-### 4. Ready
+### Changing the details
 
-Check the summary, choose whether to stream replies and show live coaching, and
-start. For a voice interview the app checks the microphone first and offers a
-text interview if it fails.
+In the panel you can change the interviewer, the number of questions and the tips,
+and choose to speak or type. For a voice interview you can also turn off the
+spoken questions or the accents.
+
+**Interviewers.** Choose one of six or one you have saved, and set four dials to
+low, medium or high: warmth, challenge, follow-ups and surprises. A sample
+question shows how the tone changes. Changes here apply to this interview only.
+The dials change what you are asked, never how it is marked.
+
+**A full day.** "Practise a full day of rounds" adds more rounds, chosen to suit
+the role. Each can have its own interviewer. Later interviewers know how earlier
+rounds went, skip the background questions, and avoid problems you have already
+been given.
+
+For a voice interview the app checks the microphone first, and offers typing if it
+fails.
 
 ## During the interview
 
-- **Questions follow your answers.** Vague answers get a request for specifics.
-  Strong ones get a harder question.
-- **Voice mode** transcribes as you speak. Four seconds of silence sends the
-  answer. The question is spoken and not shown, with a button to show the
-  transcript.
-- **Text mode** has a typed answer box and a five-minute limit an answer.
-- **Coding rounds** show the problem on screen and add an editor for Python,
-  JavaScript, TypeScript, Java and SQL. You get 20 minutes for a code answer and
-  can switch between speaking and typing code.
-- **Live coaching** on wide screens shows confidence, relevance and conciseness,
-  plus answer length or speaking pace.
-- **You can stop and return.** Progress is saved every turn, so you can resume
-  later or end early and still get a report.
+- **Questions follow your answers.** A vague answer gets a request for the missing
+  part. A strong one gets a harder question or a new topic.
+- **You can see how far along you are.** The interview ends by itself after the
+  last question.
+- **Speaking.** The app transcribes as you talk. Press "I'm done", or stop for four
+  seconds. The question is spoken and shown, and you can hide the words.
+- **Typing.** A box with a five-minute limit for each answer.
+- **Coding.** The problem stays beside an editor for Python, JavaScript,
+  TypeScript, Java and SQL. A code answer has 20 minutes, and you can switch
+  between talking and writing code.
+- **Tips.** If they are on, each answer is followed by one thing that worked and
+  one to do next.
+- **Silence gets a second chance.** The question is asked again once, then the
+  interview moves on.
+- **You can stop.** "Finish early" gives you a report on what you have answered, or
+  keeps your place so that you can carry on later.
 
-The interviewer stays in role. It does not grade you out loud or explain how to
-answer.
+The interviewer stays in role. It does not say how you did or explain how to
+answer. When it is over, you rate yourself from 1 to 5 before you see the report.
 
 ## Report
 
-- An overall score, with communication and rubric breakdowns
-- A radar chart of the sub-scores
-- The transcript, with a score, strengths and gaps for every answer
-- How the interviewer behaved, and how demanding they were
-- Which of 12 competencies the interview explored
-- A place for your own notes, and a PDF through the print dialog
+In this order:
 
-The first time you open a report, it asks you to predict your score before
-showing it.
+1. The one thing to change next time, with your score out of 5 beside how you
+   rated yourself
+2. What the score is made of, with each criterion from 1 to 5
+3. For spoken interviews, your pace, filler words and pauses, which do not affect
+   the score
+4. Every answer, which opens to show what worked, what was missing and coaching
+5. A place for your own notes
 
-A loop also has a combined report, with scores by round and strengths and gaps
-that recurred.
+You can download it as a PDF. An answer of only a word or two is not marked and
+does not count.
+
+A full day also has a combined report, with a score for each round and the
+strengths and gaps that came up more than once.
 
 ## Coaching
 
 For any answer, the coach gives two to four tips, your answer rewritten, and a
 suggested answer.
 
-- The advice follows the rubric for that round, so a system design answer is not
+- The advice follows the criteria for that type, so a system design answer is not
   coached as a behavioural story.
 - The rewrite is told to use only facts from your answer. It does not always
   comply, so check it before you use it. See
@@ -130,34 +144,35 @@ and code without explanation is one of the things the rubric marks down.
 
 ## Progress and history
 
-- **Dashboard** shows recent sessions, a weekly goal and what to practise next.
-- **Analytics** tracks scores by round type, because each has its own rubric. It
-  also shows weak rubric parts, common gaps, voice delivery and competencies you
-  have not been asked about. A chart appears after four scored sessions of a
-  type, and a claim about improvement after eight.
-- **Sessions** can be searched, filtered, renamed, tagged, pinned, archived,
+- **Home** shows the one thing to do next, your weekly goal, recent interviews and
+  the trend for the type you practise most.
+- **Progress** tracks each type on its own, because each has its own criteria. It
+  shows your scores over time, each criterion, how your speaking has changed, and
+  behavioural topics you have not been asked about. A chart appears after four
+  scored interviews of a type, and a claim about improvement after eight.
+- **Past interviews** can be searched, filtered, renamed, tagged, pinned, archived,
   deleted and compared two at a time.
 
-## Libraries and settings
+## Library, help and settings
 
-- **Libraries** hold personas, job descriptions and resumes. The text of a
+- **Library** holds interviewers, job descriptions and resumes. The text of a
   document cannot be changed while an open interview is using it.
-- **Tips and guides** explains how answers are judged, using the same rules the
-  code applies.
-- **Settings** has your profile, password, token usage and estimated cost, a
-  JSON export, and deletion of all sessions. The export does not include
-  resumes.
+- **Help** explains how answers are marked, using the same descriptions the marker
+  is given.
+- **Settings** has your profile, password, token usage and estimated cost, a JSON
+  export, and deletion of all interviews. The export covers your profile,
+  interviews, transcripts, interviewers, job descriptions and resumes.
 
 ## Limits
 
 - **English only.** Interviewers have accents but always speak English.
 - **Code is not run.** It is reviewed by reading.
 - **No hiring verdict.** You get scores and feedback, not a yes or no.
-- **Scores from different interviewers are not directly comparable.** A strict
-  interviewer asks harder questions.
+- **Scores from different interviewers are not directly comparable.** A demanding
+  interviewer asks harder questions. Progress says so when they change.
 - **The effect of practice has not been measured.** No user study has been run.
-- **Designed for a laptop.** Interviews open on a phone, but live coaching is
-  hidden there.
+- **Coding is easier on a laptop.** Every page works on a phone, but the editor is
+  cramped there.
 - **Voice needs a secure page.** Browsers allow the microphone only on HTTPS or
   `localhost`.
 - **Accents depend on available voices.** Some nationalities use neutral

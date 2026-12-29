@@ -1,5 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import {
+  type InterviewStrategy,
+  isInterviewStrategy,
+} from "@/modules/assessment/domain/interview-strategy";
 import type { AnswerScoreRow } from "@/modules/sessions/domain/answer-score";
 
 /** Far past the longest configured round. */
@@ -11,13 +15,12 @@ export interface TurnAnalysisRecord {
   roundType: string | null;
   overallScore: number | null;
   strategy: string | null;
-  confidence: number | null;
   analysis: Record<string, unknown>;
   createdAt: string;
 }
 
 const TURN_ANALYSIS_COLUMNS =
-  "id, turn_index, round_type, overall_score, strategy, confidence, analysis, created_at";
+  "id, turn_index, round_type, overall_score, strategy, analysis, created_at";
 
 interface TurnAnalysisRow {
   id: string;
@@ -25,7 +28,6 @@ interface TurnAnalysisRow {
   round_type: string | null;
   overall_score: number | null;
   strategy: string | null;
-  confidence: number | null;
   analysis: Record<string, unknown>;
   created_at: string;
 }
@@ -37,7 +39,6 @@ function rowToTurnAnalysis(row: TurnAnalysisRow): TurnAnalysisRecord {
     roundType: row.round_type,
     overallScore: row.overall_score,
     strategy: row.strategy,
-    confidence: row.confidence,
     analysis: row.analysis,
     createdAt: row.created_at,
   };
@@ -61,18 +62,15 @@ export async function listTurnAnalyses(
 
 const MAX_ANSWER_SCORES = 500;
 
-/**
- * Rubric scores and the analyzer's judgements for the user's most recent
- * answers, newest first, across every session. Reads named paths out of the
- * stored analysis, which is mostly raw text this does not need.
- */
+/** The stored marks of the user's most recent answers, newest first. */
 export async function listRecentAnswerScores(
   supabase: SupabaseClient,
 ): Promise<AnswerScoreRow[]> {
+  // Named paths, because the stored analysis is mostly text this does not need.
   const { data, error } = await supabase
     .from("interview_turn_analyses")
     .select(
-      "round_type, star:analysis->starAnalysis, technical:analysis->technicalScores, specificity:analysis->specificityMetrics, quality:analysis->responseQuality, omitted:analysis->omittedFields, notes:analysis->gaps",
+      "round_type, criteria:analysis->criteria, starAnalysis:analysis->starAnalysis, technicalScores:analysis->technicalScores, notes:analysis->gaps",
     )
     .order("created_at", { ascending: false })
     .limit(MAX_ANSWER_SCORES);
@@ -81,52 +79,45 @@ export async function listRecentAnswerScores(
   return (
     (data ?? []) as Array<{
       round_type: string | null;
-      star: unknown;
-      technical: unknown;
-      specificity: unknown;
-      quality: unknown;
-      omitted: unknown;
+      criteria: unknown;
+      starAnalysis: unknown;
+      technicalScores: unknown;
       notes: unknown;
     }>
-  ).map((row) => ({
-    roundType: row.round_type,
-    star: row.star,
-    technical: row.technical,
-    specificity: row.specificity,
-    quality: row.quality,
-    omitted: row.omitted,
-    notes: row.notes,
+  ).map(({ round_type, notes, criteria, starAnalysis, technicalScores }) => ({
+    roundType: round_type,
+    notes,
+    // Without `criteria`, the row predates the current rubrics.
+    analysis: criteria ? { criteria } : { starAnalysis, technicalScores },
   }));
 }
 
-interface PreviousTurnSignal {
-  strategy: string | null;
-  /** What the previous turn decided to probe next. */
+export interface PreviousMoves {
+  /** What the interviewer did after each scored answer, newest first. */
+  strategies: InterviewStrategy[];
+  /** What the previous turn found worth asking about next. */
   nextFocus: string | null;
 }
 
-/** The decision signal carried over from the previous scored turn. */
-export async function getPreviousTurnSignal(
+/** How the interviewer has responded so far in this session. */
+export async function getPreviousMoves(
   supabase: SupabaseClient,
   sessionId: string,
-): Promise<PreviousTurnSignal> {
+): Promise<PreviousMoves> {
   const { data, error } = await supabase
     .from("interview_turn_analyses")
-    .select("strategy, analysis")
+    .select("strategy, topics:analysis->followupTopics")
     .eq("session_id", sessionId)
     .order("turn_index", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(MAX_TURN_ANALYSES);
 
   if (error) throw error;
-  if (!data) return { strategy: null, nextFocus: null };
+  const rows = (data ?? []) as Array<{ strategy: unknown; topics: unknown }>;
+  const topics = rows[0]?.topics;
+  const topic: unknown = Array.isArray(topics) ? topics[0] : null;
 
-  const topics = (data.analysis as { followupTopics?: unknown } | null)
-    ?.followupTopics;
-  const nextFocus =
-    Array.isArray(topics) && typeof topics[0] === "string" && topics[0].trim()
-      ? topics[0].trim()
-      : null;
-
-  return { strategy: data.strategy ?? null, nextFocus };
+  return {
+    strategies: rows.map((row) => row.strategy).filter(isInterviewStrategy),
+    nextFocus: typeof topic === "string" ? topic.trim() || null : null,
+  };
 }

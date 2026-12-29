@@ -52,8 +52,3 @@ export function formatUsd(amount: number): string {
   if (amount < 1) return `$${amount.toFixed(3)}`;
   return `$${amount.toFixed(2)}`;
 }
-
-/** A 0-100 score as "78%", or a dash when there is none. */
-export function formatScore(score: number | null): string {
-  return score === null ? "—" : `${Math.round(score)}%`;
-}
