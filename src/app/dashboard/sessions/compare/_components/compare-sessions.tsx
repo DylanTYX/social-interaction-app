@@ -11,6 +11,7 @@ import {
 } from "@/modules/reports/domain/session-report";
 import { ErrorStateCard } from "@/shared/components/error-state-card";
 import { PageContainer, PageHeader } from "@/shared/components/page-header";
+import { LoadingRegion } from "@/shared/components/page-skeletons";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { readJson } from "@/shared/lib/fetch-json";
@@ -65,6 +66,7 @@ export function CompareSessions() {
     null,
   );
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!a || !b) return;
@@ -80,7 +82,7 @@ export function CompareSessions() {
     return () => {
       cancelled = true;
     };
-  }, [a, b]);
+  }, [a, b, attempt]);
 
   if (!a || !b) {
     return (
@@ -94,6 +96,10 @@ export function CompareSessions() {
         <ErrorStateCard
           title="Couldn't load those interviews"
           description={error}
+          onRetry={() => {
+            setError(null);
+            setAttempt((count) => count + 1);
+          }}
         />
       </Frame>
     );
@@ -102,10 +108,10 @@ export function CompareSessions() {
   if (!pair) {
     return (
       <Frame>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <LoadingRegion className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Skeleton className="h-64 rounded-xl" />
           <Skeleton className="h-64 rounded-xl" />
-        </div>
+        </LoadingRegion>
       </Frame>
     );
   }

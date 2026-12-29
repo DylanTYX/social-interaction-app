@@ -14,14 +14,14 @@ export const runtime = "nodejs";
 
 function parseIds(value: unknown): string[] {
   if (!Array.isArray(value) || value.length === 0) {
-    throw new ClientVisibleError("Choose at least one session.");
+    throw new ClientVisibleError("Choose at least one interview.");
   }
   if (value.length > MAX_BULK_SESSIONS) {
     throw new ClientVisibleError(
-      `Choose up to ${MAX_BULK_SESSIONS} sessions at a time.`,
+      `Choose up to ${MAX_BULK_SESSIONS} interviews at a time.`,
     );
   }
-  return [...new Set(value.map((id) => parseUuid(id, "session id")))];
+  return [...new Set(value.map((id) => parseUuid(id)))];
 }
 
 export const POST = authenticatedRoute(

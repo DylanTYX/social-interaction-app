@@ -1,6 +1,11 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
+import {
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/shared/components/ui/accordion";
 import { cn } from "@/shared/lib/utils";
 
 export function GuideLink({
@@ -26,28 +31,34 @@ export function GuideLink({
   );
 }
 
-/** A section heading outside its content, with one line under it. */
-export function GuideSection({
+/** One topic in the list: its name and a line on it, opened on request. */
+export function GuideTopic({
+  id,
   title,
   description,
   children,
 }: {
+  id: string;
   title: string;
   description: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="space-y-4">
-      <div>
-        <h2 className="font-display text-xl font-semibold tracking-tight text-foreground">
-          {title}
-        </h2>
-        <p className="mt-1 max-w-3xl text-sm text-pretty text-muted-foreground">
-          {description}
-        </p>
-      </div>
-      {children}
-    </section>
+    <AccordionItem value={id}>
+      <AccordionTrigger className="px-5">
+        <span>
+          <span className="block font-display text-base font-semibold tracking-tight">
+            {title}
+          </span>
+          <span className="mt-0.5 block font-normal text-pretty text-muted-foreground">
+            {description}
+          </span>
+        </span>
+      </AccordionTrigger>
+      <AccordionContent className="border-t border-border">
+        {children}
+      </AccordionContent>
+    </AccordionItem>
   );
 }
 

@@ -57,7 +57,7 @@ so replace it with a narrower one if your preview addresses allow it.
 ## 4. Check the deployment
 
 1. The landing page loads.
-2. A new account can register and reach the dashboard.
+2. A new account can register and reach Home.
 3. A text interview asks a question, accepts an answer and follows up.
 4. Ending it opens a report with a score.
 5. If voice is set up, a voice interview hears and speaks.

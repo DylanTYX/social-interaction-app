@@ -9,7 +9,7 @@ import { TrySection } from "@/modules/marketing/components/sections/try-section"
 
 export default function LandingPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <MarketingNav />
       <main id="top">
         <HeroSection />

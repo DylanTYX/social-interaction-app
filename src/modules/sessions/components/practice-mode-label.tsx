@@ -20,7 +20,7 @@ export function PracticeModeLabel({
       className={cn("inline-flex items-center gap-1", className)}
       {...props}
     >
-      <Icon className={cn("h-3.5 w-3.5", iconClassName)} aria-hidden />
+      <Icon className={cn("size-3.5", iconClassName)} aria-hidden />
       {mode === "voice" ? "Spoken" : "Typed"}
     </span>
   );

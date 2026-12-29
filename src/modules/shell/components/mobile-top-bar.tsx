@@ -13,7 +13,7 @@ export function MobileTopBar() {
   if (!page) return null;
 
   return (
-    <div className="sticky top-0 z-30 flex h-13 items-center gap-2 border-b border-border bg-background px-3 lg:hidden print:hidden">
+    <div className="sticky top-0 z-30 flex h-13 items-center gap-2 border-b border-border glass px-3 lg:hidden print:hidden">
       <Button asChild variant="ghost" size="icon">
         <Link href={page.backHref} aria-label="Go back">
           <ArrowLeft />

@@ -88,8 +88,8 @@ export function SetupForm() {
   );
 
   return (
-    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-10">
-      <div className="space-y-9">
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-14">
+      <div className="space-y-12">
         <RoleSection
           setup={setup}
           jobDescriptions={documents.jobDescriptions}
@@ -121,7 +121,7 @@ export function SetupForm() {
       </div>
 
       <aside aria-label="Your interview" className="lg:sticky lg:top-8">
-        <div className="rounded-2xl border border-border bg-muted/50 p-5">
+        <div className="rounded-2xl border border-border p-6">
           <h2 className="mb-5 font-display text-lg font-semibold tracking-tight">
             Your interview
           </h2>
@@ -149,7 +149,7 @@ export function SetupForm() {
         )}
       </aside>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border glass px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
         <SetupBar setup={setup} start={start} onModeChange={changeMode} />
       </div>
 

@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { cn } from "@/shared/lib/utils";
 
 const figureVariants = cva(
-  "font-display font-bold tracking-tight text-navy tabular-nums",
+  "font-display font-semibold tracking-tight text-navy tabular-nums",
   {
     variants: {
       // `leading-none` is part of each size because tailwind-merge drops a line

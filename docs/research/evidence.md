@@ -1,7 +1,7 @@
 # Evidence
 
 This page lists the research behind the marking, the interviewer, the feedback
-and the setup page. It also says where there is none.
+and the interface. It also says where there is none.
 
 Each row says how well the source supports the choice:
 
@@ -62,20 +62,26 @@ this app's scores predict anything.
 
 These are shown as information and never change a score.
 
-| Choice                                 | Support | Source                                                                                                                                                                                                 |
-| -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Up to 3 fillers in 100 words is normal | Good    | Ordinary conversation has about 6 disfluencies in 100 words, of which about 2.6 are fillers †, in [Bortfeld et al.][bortfeld]                                                                          |
-| More than 6 in 100 is worth working on | Partial | Hesitant speech lowered ratings of competence and employability in [Parton et al.][parton], and fewer fillers went with better interview ratings in [Naim et al.][naim] The exact limit is a judgement |
-| 110 to 185 words a minute is ordinary  | Partial | Speech rates differ by situation, in [Tauroza and Allison][rates]. Their figures were not read in the original †, so the exact limits are a judgement                                                  |
-| Pauses count from 2.5 seconds          | Partial | About one second of silence is comfortable in conversation (Jefferson, 1989) †, but waiting three seconds improves answers (Rowe, 1986) †. The app allows more than either                             |
-| "We" is not marked down                | Good    | "We" went with better ratings than "I" in [Naim et al.][naim] The app only asks what the candidate's own part was                                                                                      |
+| Choice                                  | Support | Source                                                                                                                                                                                                 |
+| --------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Up to 3 fillers in 100 words is normal  | Good    | Ordinary conversation has about 6 disfluencies in 100 words, of which about 2.6 are fillers †, in [Bortfeld et al.][bortfeld]                                                                          |
+| More than 6 in 100 is worth working on  | Partial | Hesitant speech lowered ratings of competence and employability in [Parton et al.][parton], and fewer fillers went with better interview ratings in [Naim et al.][naim] The exact limit is a judgement |
+| 110 to 185 words a minute is ordinary   | Partial | Speech rates differ by situation, in [Tauroza and Allison][rates]. Their figures were not read in the original †, so the exact limits are a judgement                                                  |
+| Pauses count from 2.5 seconds           | Partial | About one second of silence is comfortable in conversation (Jefferson, 1989) †, but waiting three seconds improves answers (Rowe, 1986) †                                                              |
+| Silence sends an answer after 6 seconds | Partial | A fixed wait trades speed against cutting people off, in [work on ending spoken requests][endpoint] †. The number itself is a judgement, set longer than both figures above                            |
+| The same wait at every level            | Good    | Inconsistency makes people "learn something new" and adds mental effort, in the [ten usability heuristics][heuristics] † (Nielsen Norman Group)                                                        |
+| "We" is not marked down                 | Good    | "We" went with better ratings than "I" in [Naim et al.][naim] The app only asks what the candidate's own part was                                                                                      |
 
-## Setup page
+## Interface
 
-| Choice                                | Support | Source                                                                                                                    |
-| ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Three questions, with the rest folded | Good    | [Progressive disclosure][disclosure] shows the few important options first and the rest on request (Nielsen Norman Group) |
-| Levels that fill in the other choices | Partial | Same source, and the choice-of-difficulty row above                                                                       |
+| Choice                                    | Support | Source                                                                                                                                                               |
+| ----------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Three questions, with the rest folded     | Good    | [Progressive disclosure][disclosure] shows the few important options first and the rest on request (Nielsen Norman Group)                                            |
+| Levels that fill in the other choices     | Partial | Same source, and the choice-of-difficulty row above                                                                                                                  |
+| Glass only on bars that float over a page | Good    | [Glassmorphism][glass] "is best when utilized sparingly", its main problem is readable text, and people should be able to reduce transparency (Nielsen Norman Group) |
+| An outline of the page while it loads     | Good    | [Skeleton screens][skeleton] suit whole pages that load in under 10 seconds (Nielsen Norman Group)                                                                   |
+| A spinner in a button                     | Partial | The same article keeps spinners for one part of a page, with waits of 2 to 10 seconds. Many of these are shorter                                                     |
+| Errors in plain words, with a next step   | Good    | [Error messages][errors] should avoid jargon, hide codes unless they help with diagnosis, and offer a remedy (Nielsen Norman Group)                                  |
 
 ## What is still missing
 
@@ -84,6 +90,8 @@ These are shown as information and never change a score.
   [paid runs still to do](../evaluation/overview.md#paid-runs-still-to-do).
 - Expected marks in the scoring evaluation come from one person.
 
+[endpoint]: https://arxiv.org/abs/2210.14252
+[heuristics]: https://www.nngroup.com/articles/ten-usability-heuristics/
 [sackett]: https://www.cambridge.org/core/product/A20984B138319E3D432E643978BF026D/core-reader
 [levashina]: https://digitalcommons.usu.edu/manage_facpub/423/
 [kuncel]: https://doi.org/10.1037/a0034156
@@ -111,4 +119,7 @@ These are shown as information and never change a score.
 [bortfeld]: https://heatherbortfeld.com/wp-content/uploads/2016/09/bortfeld_etal_ls2001.pdf
 [parton]: https://aquila.usm.edu/fac_pubs/3581
 [naim]: https://arxiv.org/abs/1504.03425
+[glass]: https://www.nngroup.com/articles/glassmorphism/
+[skeleton]: https://www.nngroup.com/articles/skeleton-screens/
+[errors]: https://www.nngroup.com/articles/error-message-guidelines/
 [disclosure]: https://nngroup.com/articles/progressive-disclosure/

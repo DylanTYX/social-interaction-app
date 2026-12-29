@@ -1,11 +1,10 @@
 import {
-  averageCriteria,
-  type CriterionAverage,
-  type CriterionLevels,
-  readCriteria,
-} from "@/modules/assessment/domain/criteria";
+  type MarkedCriterion,
+  type PracticeFocus,
+  readMarks,
+  readNextStep,
+} from "@/modules/assessment/domain/practice-focus";
 import { sanitizeNotes } from "@/modules/assessment/domain/response-analyzer";
-import { rubricFor } from "@/modules/assessment/domain/rubrics";
 import {
   type LanguageNote,
   readLanguageNotes,
@@ -73,11 +72,6 @@ export interface ReportTurnAnalysis {
   strategy: string | null;
 }
 
-export interface ReportCriterion extends CriterionAverage {
-  /** What answers at about this level look like. */
-  description: string;
-}
-
 /** Openings of a request that has no question mark. */
 const REQUEST =
   /^(tell|describe|walk|talk|take|give|explain|think|design|write|imagine|suppose|compare)\b/i;
@@ -104,28 +98,18 @@ export interface ReportAnswer {
   languageNotes: LanguageNote[];
 }
 
-export interface ReportFocus {
-  criterion: ReportCriterion;
-  /** The analyzer's advice on the answer that did worst on it. */
-  nextStep: string | null;
-}
-
 export interface ReportFigures {
   roundType: InterviewRoundType;
   scoredAnswers: number;
   /** From 0 to 100, or null when nothing was scored. */
   overall: number | null;
   /** In rubric order. */
-  criteria: ReportCriterion[];
+  criteria: MarkedCriterion[];
   /** The one thing to work on next. */
-  focus: ReportFocus | null;
+  focus: PracticeFocus | null;
   answers: ReportAnswer[];
   /** Null when nothing was spoken. */
   delivery: DeliveryFigures | null;
-}
-
-function readNextStep(analysis: Record<string, unknown> | null): string | null {
-  return sanitizeNotes([analysis?.nextStep])[0] ?? null;
 }
 
 function pairAnswers(
@@ -156,27 +140,6 @@ function pairAnswers(
   });
 }
 
-/** Nothing is worth fixing once every part is about this good. */
-const NOTHING_TO_FIX_FROM = 4.5;
-
-function chooseFocus(
-  criteria: readonly ReportCriterion[],
-  marked: ReadonlyArray<{
-    levels: CriterionLevels;
-    analysis: Record<string, unknown> | null;
-  }>,
-): ReportFocus | null {
-  if (criteria.length === 0) return null;
-  // The first of equals wins: a rubric lists its most important part first.
-  const criterion = criteria.reduce((a, b) => (b.average < a.average ? b : a));
-  if (criterion.average >= NOTHING_TO_FIX_FROM) return null;
-
-  const level = ({ levels }: { levels: CriterionLevels }) =>
-    levels[criterion.key] ?? Infinity;
-  const worst = marked.reduce((a, b) => (level(b) < level(a) ? b : a));
-  return { criterion, nextStep: readNextStep(worst.analysis) };
-}
-
 /** What a report says about a session, worked out from what was stored. */
 export function readReportFigures({
   session,
@@ -189,21 +152,10 @@ export function readReportFigures({
   // Not gated on the loop being enabled: a single round has a type too.
   const loop = readLaunchMeta(session)?.interviewLoop;
   const roundType = loop ? getCurrentRound(loop).type : "behavioral";
-  const marked = turnAnalyses.map(({ analysis }) => ({
-    analysis,
-    levels: readCriteria(roundType, analysis),
-  }));
-  const rubric = rubricFor(roundType);
-  const criteria = averageCriteria(
+  const { criteria, focus } = readMarks(
     roundType,
-    marked.map(({ levels }) => levels),
-  ).map((criterion) => ({
-    ...criterion,
-    description:
-      rubric.find(({ key }) => key === criterion.key)?.anchors[
-        Math.round(criterion.average) - 1
-      ] ?? "",
-  }));
+    turnAnalyses.map(({ analysis }) => analysis),
+  );
   const spoken = readDeliverySnapshots(session.metrics);
 
   return {
@@ -211,7 +163,7 @@ export function readReportFigures({
     scoredAnswers: turnAnalyses.length,
     overall: session.averageScore,
     criteria,
-    focus: chooseFocus(criteria, marked),
+    focus,
     answers: pairAnswers(messages, turnAnalyses),
     delivery: spoken.length > 0 ? deliveryFigures(spoken) : null,
   };

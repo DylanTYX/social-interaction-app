@@ -79,7 +79,7 @@ export function CommandPalette() {
       <DialogContent
         showCloseButton={false}
         aria-describedby={undefined}
-        className="top-[14vh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl"
+        className="top-[14dvh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl"
       >
         <DialogTitle className="sr-only">Search pages and actions</DialogTitle>
         <Command filter={matches} loop={false} label="Pages and actions">
@@ -133,7 +133,7 @@ function PaletteItem({
       value={command.label}
       keywords={command.keywords ? [command.keywords] : undefined}
       onSelect={onRun}
-      className="group gap-3 rounded-lg px-3 py-2 text-foreground/80 data-[selected=true]:bg-primary-subtle data-[selected=true]:text-primary-emphasis"
+      className="group gap-3 rounded-lg px-3 py-2 text-foreground/80 data-[selected=true]:bg-primary-muted data-[selected=true]:text-primary-emphasis"
     >
       <Icon className="text-muted-foreground/70 group-data-[selected=true]:text-primary" />
       <span className="min-w-0 flex-1 truncate font-medium">

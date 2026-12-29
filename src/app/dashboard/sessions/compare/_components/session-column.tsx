@@ -5,6 +5,7 @@ import {
   type ReportFigures,
   type ReportSession,
 } from "@/modules/reports/domain/session-report";
+import { ROUND_TYPE_LABELS } from "@/modules/rounds/domain/interview-rounds";
 import { PracticeModeLabel } from "@/modules/sessions/components/practice-mode-label";
 import { displayTitle } from "@/modules/sessions/domain/session-organisation";
 import { Figure, FigureUnit } from "@/shared/components/figure";
@@ -22,7 +23,7 @@ import {
 export function SessionColumn({
   label,
   session,
-  figures: { overall, focus, answers },
+  figures: { roundType, overall, focus, answers },
 }: {
   label: string;
   session: ReportSession;
@@ -39,10 +40,12 @@ export function SessionColumn({
           <Badge variant="outline">
             <PracticeModeLabel
               mode={session.practiceMode}
-              iconClassName="h-3 w-3"
+              iconClassName="size-3"
             />
           </Badge>
-          <span>{session.personaName}</span>
+          <span>
+            {ROUND_TYPE_LABELS[roundType]} with {session.personaName}
+          </span>
           <span>·</span>
           <span>{new Date(session.startedAt).toLocaleDateString()}</span>
         </CardDescription>

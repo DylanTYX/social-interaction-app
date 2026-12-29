@@ -45,37 +45,42 @@ export function Sidebar() {
       <aside
         aria-label="Main navigation"
         className={cn(
-          "relative hidden h-full flex-col bg-sidebar transition-[width] duration-300 ease-out lg:flex",
-          isCollapsed ? "w-16" : "w-64",
+          "hidden h-full flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-300 ease-soft lg:flex",
+          isCollapsed ? "w-17" : "w-62",
         )}
       >
-        <CollapseToggle
-          isCollapsed={isCollapsed}
-          onToggle={() => setIsCollapsed((collapsed) => !collapsed)}
-        />
-
         <div
           className={cn(
-            "flex h-16 items-center overflow-hidden border-b border-sidebar-border transition-all duration-300",
-            isCollapsed ? "justify-center px-2" : "px-5",
+            "flex items-center gap-2",
+            isCollapsed ? "flex-col px-2 pt-5 pb-2" : "h-18 pr-3 pl-5",
           )}
         >
-          <Link href="/dashboard" aria-label="ConvoTrainer, go to home">
+          <Link
+            href="/dashboard"
+            aria-label="ConvoTrainer, go to home"
+            className="min-w-0 overflow-hidden"
+          >
             <Wordmark
               compact={isCollapsed}
               className="text-xl whitespace-nowrap text-sidebar-accent-foreground"
               accentClassName="text-sidebar-primary"
             />
           </Link>
+          <CollapseToggle
+            isCollapsed={isCollapsed}
+            onToggle={() => setIsCollapsed((collapsed) => !collapsed)}
+          />
         </div>
 
         <SidebarActions isCollapsed={isCollapsed} />
 
-        <nav className="flex-1 overflow-y-auto p-2 pt-3" aria-label="Primary">
+        <nav className="flex-1 overflow-y-auto px-3 pt-4" aria-label="Primary">
           <div className="space-y-1">{renderItems(PRIMARY_NAVIGATION)}</div>
         </nav>
 
-        <div className="space-y-1 p-2">{renderItems(SECONDARY_NAVIGATION)}</div>
+        <div className="space-y-1 px-3 pb-2">
+          {renderItems(SECONDARY_NAVIGATION)}
+        </div>
 
         <SidebarAccount isCollapsed={isCollapsed} />
       </aside>
@@ -98,14 +103,14 @@ function CollapseToggle({
       <TooltipTrigger asChild>
         <Button
           type="button"
-          variant="outline"
-          size="icon"
+          variant="ghost"
+          size="icon-sm"
           onClick={onToggle}
           aria-label={label}
           aria-expanded={!isCollapsed}
-          className="absolute top-1/2 -right-3 z-20 size-6 -translate-y-1/2 rounded-full text-muted-foreground shadow-soft duration-200 hover:border-input hover:shadow-soft-md active:scale-95"
+          className="ml-auto text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
         >
-          <Icon className="size-3.5" />
+          <Icon />
         </Button>
       </TooltipTrigger>
       <TooltipContent side="right" sideOffset={8}>

@@ -84,12 +84,16 @@ export default function ProgressPage() {
       <Frame>
         {status === "loading" ? (
           <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid max-w-2xl grid-cols-3 gap-6">
               {[0, 1, 2].map((index) => (
-                <Skeleton key={index} className="h-28 rounded-xl" />
+                <div key={index} className="space-y-2.5">
+                  <Skeleton className="h-9 w-16" />
+                  <Skeleton className="h-4 w-24 max-w-full" />
+                </div>
               ))}
             </div>
-            <Skeleton className="h-80 rounded-xl" />
+            <Skeleton className="h-6 w-56" />
+            <Skeleton className="h-72 rounded-xl" />
           </>
         ) : (
           <EmptyStateCard
@@ -104,15 +108,15 @@ export default function ProgressPage() {
 
   return (
     <Frame className={CONTENT_ENTER}>
-      <dl className="grid grid-cols-3 divide-x divide-border rounded-xl border border-border">
+      <dl className="grid max-w-2xl grid-cols-3 gap-6">
         {[
           ["Interviews", stats.total],
           ["Practice time", formatPracticeMinutes(stats.totalMinutes)],
           ["Days practised", stats.daysActive],
         ].map(([label, value]) => (
-          <div key={label} className="flex flex-col-reverse gap-1.5 p-4 sm:p-5">
+          <div key={label} className="flex flex-col-reverse justify-end gap-2">
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <Figure as="dd" size="2xl">
+            <Figure as="dd" size="4xl" className="max-sm:text-2xl">
               {value}
             </Figure>
           </div>

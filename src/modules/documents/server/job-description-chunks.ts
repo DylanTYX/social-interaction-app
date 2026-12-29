@@ -78,7 +78,7 @@ export async function replaceJobDescriptionChunks(input: {
   const { error: insertError } = await insertChunkRows(input.supabase, rows);
   if (insertError) {
     throw new Error(
-      "The job description text was saved but its search index could not be rebuilt. Edit and save it again to restore it.",
+      "Your changes were saved, but interviews can't use the new text yet. Edit and save it again.",
     );
   }
 }

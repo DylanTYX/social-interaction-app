@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { Criterion } from "@/modules/assessment/domain/rubrics";
 import type {
   AnswerMode,
   SuggestedAnswerResult,
@@ -18,8 +19,7 @@ import { ClientVisibleError } from "@/shared/server/errors";
 import { getCoachAnswer, saveCoachAnswer } from "./coach-answer-repository";
 
 const LOG_SCOPE = "[POST /api/coach/suggested-answer]";
-const COACHING_FAILED =
-  "Could not generate coaching for that answer. Try again.";
+const COACHING_FAILED = "Couldn't write coaching for that answer. Try again.";
 
 /** Coach one answer. Given a turn, the result is stored and reused. */
 export async function coachAnswer(
@@ -29,6 +29,8 @@ export async function coachAnswer(
     answer: string;
     roundType: InterviewRoundType | undefined;
     answerMode: AnswerMode;
+    /** The part being practised, when a drill was opened for one. */
+    focus: Criterion | null;
     /** Absent for a drill, which belongs to no session. */
     turn: { sessionId: string; turnIndex: number } | null;
   },
@@ -63,6 +65,7 @@ async function generateCoaching(
     answer: string;
     roundType: InterviewRoundType | undefined;
     answerMode: AnswerMode;
+    focus: Criterion | null;
   },
 ): Promise<SuggestedAnswerResult> {
   const usage = new UsageCollector();
@@ -71,6 +74,7 @@ async function generateCoaching(
     answer: input.answer,
     roundType: input.roundType,
     answerMode: input.answerMode,
+    focus: input.focus,
     apiKey: requireOpenAIKey(),
     usage,
   }).catch((error: unknown) => {

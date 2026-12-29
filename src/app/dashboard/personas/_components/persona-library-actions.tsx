@@ -22,13 +22,18 @@ export function PersonaLibraryActions({
 }) {
   return (
     <>
-      <Button variant="outline" onClick={onCreate}>
+      <Button onClick={onCreate}>
         <Plus />
         New interviewer
       </Button>
-      <Button variant="outline" onClick={onAddRandom} disabled={isAddingRandom}>
+      <Button
+        variant="outline"
+        onClick={onAddRandom}
+        isPending={isAddingRandom}
+        pendingLabel="Adding…"
+      >
         <Dice5 />
-        {isAddingRandom ? "Adding…" : "Random interviewer"}
+        Random interviewer
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

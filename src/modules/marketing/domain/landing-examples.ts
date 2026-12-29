@@ -2,8 +2,8 @@ import {
   averageCriteria,
   overallScore,
 } from "@/modules/assessment/domain/criteria";
+import type { MarkedCriterion } from "@/modules/assessment/domain/practice-focus";
 import { rubricFor } from "@/modules/assessment/domain/rubrics";
-import type { ReportCriterion } from "@/modules/reports/domain/session-report";
 
 /** One example behavioural round, as the analyzer might have marked it. */
 const EXAMPLE_MARKS = [
@@ -19,7 +19,7 @@ const scores = EXAMPLE_MARKS.map((marks) => overallScore(marks) ?? 0);
 export const EXAMPLE_REPORT: {
   score: number;
   selfRating: number;
-  criteria: ReportCriterion[];
+  criteria: MarkedCriterion[];
   nextStep: string;
 } = {
   score: scores.reduce((sum, score) => sum + score, 0) / scores.length,

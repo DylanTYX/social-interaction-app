@@ -42,7 +42,7 @@ export function UnderlineToggle<TValue extends string>({
           key={option.value}
           pressed={option.value === value}
           onPressedChange={() => onValueChange(option.value)}
-          className="-mb-px h-auto min-w-0 gap-1.5 rounded-none border-b-2 border-transparent px-0 pb-3 text-muted-foreground duration-150 hover:bg-transparent hover:text-foreground focus-visible:border-transparent focus-visible:ring-primary-muted data-[state=on]:border-primary data-[state=on]:bg-transparent data-[state=on]:text-foreground data-[state=on]:focus-visible:border-primary"
+          className="-mb-px h-auto min-w-0 gap-1.5 rounded-none border-b-2 border-transparent px-0 pb-3 text-muted-foreground duration-150 hover:bg-transparent hover:text-foreground focus-visible:border-transparent focus-visible:ring-ring/50 data-[state=on]:border-primary data-[state=on]:bg-transparent data-[state=on]:text-foreground data-[state=on]:focus-visible:border-primary"
         >
           {option.label}
           {option.detail !== undefined && (

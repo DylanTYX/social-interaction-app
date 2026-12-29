@@ -26,13 +26,13 @@ Each of these calls OpenAI, so none has been run. The costs are estimates from
 the earlier runs. Start from a clean commit, and save the output in
 [results](results/).
 
-| #   | Run                                         | What it settles                                                                                                          | About |
-| --- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----- |
-| 1   | `npm run eval:models`                       | Whether every model still accepts requests                                                                               | $0.01 |
-| 2   | `npm run eval:scoring -- --runs=5`          | Whether the new criteria fix the lenient coding marks, and whether the model reports the likelihoods used between levels | $0.05 |
-| 3   | `npm run eval:personas -- --live --runs=51` | Whether Warmth, Challenge and Surprises change the questions as intended                                                 | $0.15 |
-| 4   | `npm run eval:coaching -- --live`           | Whether rewrites still add claims the candidate did not make                                                             | $0.05 |
-| 5   | One full practice interview by voice        | Whether the spoken flow, the ending and the timing feel right                                                            | $0.05 |
+| #   | Run                                         | What it settles                                                                                                                     | About |
+| --- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| 1   | `npm run eval:models`                       | Whether every model still accepts requests                                                                                          | $0.01 |
+| 2   | `npm run eval:scoring -- --runs=5`          | Whether the new criteria fix the lenient coding marks, and whether the model reports the likelihoods used between levels            | $0.05 |
+| 3   | `npm run eval:personas -- --live --runs=51` | Whether Warmth, Challenge and Surprises change the questions as intended                                                            | $0.15 |
+| 4   | `npm run eval:coaching -- --live`           | Whether rewrites still add claims the candidate did not make                                                                        | $0.05 |
+| 5   | One full practice interview by voice        | Whether the spoken flow, the ending and the six-second wait feel right, and whether a drill from its report works on the right part | $0.05 |
 
 Two results need action if they come out badly:
 

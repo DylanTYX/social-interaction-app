@@ -48,7 +48,7 @@ export function SilenceIndicator({
       )}
     >
       {deadline.pending === "submit"
-        ? `Submitting in ${secondsLeft}s…`
+        ? `Sending in ${secondsLeft}s…`
         : `Checking you're still there in ${secondsLeft}s…`}
     </div>
   );

@@ -93,7 +93,7 @@ export function useTextInterview({
     if (!answer || isSending) return;
 
     if (!sessionId) {
-      setError("This interview could not be found. Please start a new one.");
+      setError("We couldn't find this interview. Start a new one.");
       return;
     }
 

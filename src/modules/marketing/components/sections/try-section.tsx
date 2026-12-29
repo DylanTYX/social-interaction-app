@@ -15,7 +15,8 @@ export function TrySection() {
         <SectionTitle>Answer one question. See how it scores.</SectionTitle>
         <Lede>
           Type how you&apos;d actually answer this and get a quick score, what
-          worked, and what to fix. The full app goes deeper on every dimension.
+          worked and what to fix. This version only checks your wording. The
+          full app reads what you said and marks each part.
         </Lede>
       </Reveal>
       <Reveal delay={80}>

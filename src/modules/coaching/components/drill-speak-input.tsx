@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Loader2, Mic, RotateCw, Square } from "lucide-react";
+import { AlertCircle, Mic, RotateCw, Square } from "lucide-react";
 
 import { SilenceIndicator } from "@/modules/speech/components/silence-indicator";
 import { SILENCE_SUBMIT_MS } from "@/modules/speech/domain/silence-detection";
@@ -14,6 +14,7 @@ import { AnswerCountdown } from "@/shared/components/answer-countdown";
 import { PANEL_LABEL } from "@/shared/components/page-header";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
+import { Spinner } from "@/shared/components/ui/spinner";
 import { cn } from "@/shared/lib/utils";
 
 type RecorderState = "connecting" | "idle" | "recording" | "processing";
@@ -46,9 +47,7 @@ export function DrillSpeakInput({
       <Alert variant="warning" className="flex flex-wrap items-start gap-3">
         <AlertCircle className="shrink-0" aria-hidden />
         <AlertDescription className="block min-w-48 flex-1">
-          The microphone could not be set up.{" "}
-          {describeSpeechError(speech.tokenError)} You can still type your
-          answer.
+          Couldn&apos;t set up the microphone. Try again, or type your answer.
         </AlertDescription>
         <Button
           variant="outline"
@@ -123,12 +122,12 @@ export function DrillSpeakInput({
           }
           disabled={state === "processing" || state === "connecting"}
           aria-label={
-            state === "recording" ? "Submit answer now" : "Start answering"
+            state === "recording" ? "Send answer now" : "Start answering"
           }
           className="size-14 shrink-0 rounded-full"
         >
           {state === "processing" || state === "connecting" ? (
-            <Loader2 className="size-6 animate-spin" aria-hidden />
+            <Spinner className="size-6" />
           ) : state === "recording" ? (
             <Square className="size-5 fill-current" aria-hidden />
           ) : (
@@ -190,7 +189,7 @@ export function DrillSpeakInput({
 
         <div
           aria-live="polite"
-          className="mt-2 max-h-72 min-h-20 overflow-y-auto text-[15px] leading-relaxed"
+          className="mt-2 max-h-72 min-h-20 overflow-y-auto text-base leading-relaxed"
         >
           {speech.recordingError ? (
             <Alert variant="warning" className="px-3 py-2">

@@ -19,7 +19,6 @@ import {
   type DeliveryFigures,
   type DeliverySnapshot,
 } from "@/modules/sessions/domain/delivery";
-import type { SessionLaunchMeta } from "@/modules/sessions/domain/session-launch-meta";
 
 /** Scored sessions needed before a trend line is drawn. */
 export const MIN_POINTS_FOR_TREND = 4;
@@ -43,14 +42,6 @@ const DIFFICULTY_SHIFT_TO_MENTION = 0.75;
 
 export function mean(values: readonly number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
-}
-
-export function sessionRoundType(session: {
-  launchMeta?: SessionLaunchMeta | null;
-}): InterviewRoundType {
-  const loop = session.launchMeta?.interviewLoop;
-  const type = loop?.rounds?.[loop.currentRoundIndex ?? 0]?.type;
-  return isRoundType(type) ? type : "behavioral";
 }
 
 interface RecentComparison {

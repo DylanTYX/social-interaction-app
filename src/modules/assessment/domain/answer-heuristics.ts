@@ -97,13 +97,13 @@ export function scoreAnswerHeuristically(raw: string): HeuristicFeedback {
   let lengthScore = 0;
   if (wordCount < 25) {
     lengthScore = 8;
-    tips.push("Add more detail — aim for 60–150 words to tell a full story.");
+    tips.push("Add more detail. Aim for 60 to 150 words.");
   } else if (wordCount <= 180) {
     lengthScore = 25;
-    strengths.push("Good length — enough detail without rambling.");
+    strengths.push("A good length: enough detail without rambling.");
   } else {
     lengthScore = 16;
-    tips.push("Tighten it up — strong answers stay under ~180 words.");
+    tips.push("Tighten it up. Aim for under 180 words.");
   }
 
   const hasNumbers = /\d/.test(text);
@@ -111,13 +111,15 @@ export function scoreAnswerHeuristically(raw: string): HeuristicFeedback {
   let specificityScore = 0;
   if (hasNumbers) {
     specificityScore += 12;
-    strengths.push("Quantified — concrete numbers make answers credible.");
+    strengths.push(
+      "You used a number, which makes the answer easier to believe.",
+    );
   } else {
-    tips.push("Quantify the impact (a %, a number, a timeframe).");
+    tips.push("Give the size of the result: a number, a percentage or a time.");
   }
   if (resultHits > 0) {
     specificityScore += 13;
-    strengths.push("You named an outcome — interviewers reward results.");
+    strengths.push("You said what happened in the end.");
   } else {
     tips.push("End with the result: what changed because of what you did?");
   }
@@ -128,18 +130,18 @@ export function scoreAnswerHeuristically(raw: string): HeuristicFeedback {
   if (situationHits > 0) structureScore += 8;
   if (actionHits >= 2) {
     structureScore += 17;
-    strengths.push("Clear ownership — you described what *you* did.");
+    strengths.push("You made your own part clear.");
   } else {
-    tips.push("Use 'I' statements — make your personal role unmistakable.");
+    tips.push("Say what your own part was.");
   }
 
   const fillerHits = countOccurrences(lower, FILLER_WORDS);
   let fillerScore = 15;
   if (fillerHits >= 3) {
     fillerScore = 4;
-    tips.push(`Trim filler words (found ~${fillerHits}). Pause instead.`);
+    tips.push(`Trim the filler words. There are about ${fillerHits}.`);
   } else if (fillerHits === 0 && wordCount > 20) {
-    strengths.push("Crisp delivery — no filler words.");
+    strengths.push("No filler words.");
   }
 
   const sentences = text

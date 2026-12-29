@@ -44,7 +44,7 @@ function ToneMark({ tone }: { tone: Tone }) {
     <>
       <span
         className={cn(
-          "mt-1 h-2 w-2 shrink-0 rounded-[2px]",
+          "mt-1.5 size-2 shrink-0 rounded-xs",
           tone === "good" ? "bg-success" : "bg-warning",
         )}
         aria-hidden
@@ -68,19 +68,16 @@ export function DeliveryMetricGrid({
   return (
     <dl
       data-slot="delivery-metric-grid"
-      className={cn(
-        "grid gap-px overflow-hidden rounded-xl border border-border bg-muted",
-        className,
-      )}
+      className={cn("grid gap-x-10 gap-y-6", className)}
     >
       {metrics.map((metric) => (
-        <div key={metric.label} className="bg-card p-4">
-          <dt className="text-xs text-muted-foreground">{metric.label}</dt>
+        <div key={metric.label}>
+          <dt className="text-sm text-muted-foreground">{metric.label}</dt>
           <Figure as="dd" size="2xl" className="mt-2">
             {metric.value}
             {metric.unit && <FigureUnit>{metric.unit}</FigureUnit>}
           </Figure>
-          <dd className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground">
+          <dd className="mt-2 flex items-start gap-1.5 text-sm leading-snug text-muted-foreground">
             <ToneMark tone={metric.tone} />
             <span>{metric.reading}</span>
           </dd>

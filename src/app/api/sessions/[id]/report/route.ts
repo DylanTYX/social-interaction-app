@@ -20,7 +20,7 @@ export const GET = authenticatedRoute<{ id: string }>(
     limit: "heavyRead",
   },
   async ({ params, supabase }) => {
-    const id = parseUuid(params.id, "session id");
+    const id = parseUuid(params.id);
     const session = await getSession(supabase, id);
     if (!session) {
       return notFound();

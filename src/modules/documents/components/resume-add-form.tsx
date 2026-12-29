@@ -9,12 +9,11 @@ import { Field } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
 import { MIN_RESUME_CHARS } from "@/shared/lib/input-limits";
 
+import type { AddDocumentDialogConfig } from "./add-document-dialog";
 import {
   DocumentAddForm,
   type DocumentAddFormProps,
 } from "./document-add-form";
-
-export { DRAFT_WORTH_KEEPING_CHARS } from "./document-add-form";
 
 export interface ResumeDraft {
   /** Saved as `variant`; the server takes the title from the document. */
@@ -22,15 +21,14 @@ export interface ResumeDraft {
   text: string;
 }
 
-export function emptyResumeDraft(): ResumeDraft {
+function emptyDraft(): ResumeDraft {
   return { label: "", text: "" };
 }
 
 /** Everything needed to add a resume. */
-export function ResumeAddForm({
+function ResumeAddForm({
   draft,
   onDraftChange,
-  submitLabel = "Save resume",
   ...props
 }: DocumentAddFormProps<ResumeDraft>) {
   return (
@@ -41,14 +39,13 @@ export function ResumeAddForm({
       hint="Paste it, or upload it as a PDF. Scanned or image-only PDFs won't work; only PDFs with selectable text can be read."
       placeholder="Paste your experience, skills, education and projects…"
       minChars={MIN_RESUME_CHARS}
-      submitLabel={submitLabel}
       text={draft.text}
       onTextChange={(text) => onDraftChange({ ...draft, text })}
       fields={
         <Field
           label="Version label (optional)"
           htmlFor="resume-label"
-          hint="Only you see this — e.g. which version of your resume it is. The name is taken from the document itself."
+          hint="Only you see this. The title comes from the resume itself."
         >
           <Input
             id="resume-label"
@@ -75,3 +72,10 @@ export function useResumeCreator(
     readFields: (draft) => ({ variant: draft.label.trim() || null }),
   });
 }
+
+export const ADD_RESUME: AddDocumentDialogConfig<ResumeDraft> = {
+  noun: "resume",
+  emptyDraft,
+  hasDetails: ({ label }) => Boolean(label.trim()),
+  AddForm: ResumeAddForm,
+};

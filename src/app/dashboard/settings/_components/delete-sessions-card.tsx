@@ -33,12 +33,12 @@ export function DeleteSessionsCard() {
     try {
       const response = await fetch("/api/me/sessions", { method: "DELETE" });
       if (!response.ok) throw await apiErrorFrom(response);
-      toast.success("All interviews deleted.");
+      toast.success("All interviews deleted");
       void refresh();
       router.refresh();
     } catch (error) {
       toast.error(
-        toUserMessage(error, "Couldn't delete your sessions. Try again."),
+        toUserMessage(error, "Couldn't delete your interviews. Try again."),
       );
     }
   };

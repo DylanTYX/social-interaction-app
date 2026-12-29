@@ -46,7 +46,7 @@ describe("decideSilence", () => {
   });
 
   it("resets when speech resumes", () => {
-    expect(at(2_900).kind).toBe("warning");
+    expect(at(5_900).kind).toBe("warning");
     expect(at(0).kind).toBe("listening");
   });
 
@@ -58,13 +58,13 @@ describe("decideSilence", () => {
 });
 
 describe("a pause to think", () => {
-  it("keeps listening through a three-second think", () => {
-    expect(at(3_000).kind).toBe("warning");
+  it("keeps listening through a five-second think", () => {
+    expect(at(5_000).kind).toBe("warning");
   });
 
   it("warns for long enough to be noticed before it submits", () => {
     expect(SILENCE_SUBMIT_MS - SILENCE_WARN_AT_MS).toBeGreaterThanOrEqual(
-      2_000,
+      3_000,
     );
   });
 });

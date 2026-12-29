@@ -2,33 +2,34 @@
 
 import { use } from "react";
 
-import { formatScore } from "@/modules/assessment/domain/score-display";
 import { ReportLoadError } from "@/modules/reports/components/report-load-error";
-import { RoundProgression } from "@/modules/reports/components/round-progression";
-import { ROUND_TYPE_LABELS } from "@/modules/rounds/domain/interview-rounds";
 import { PageContainer, PageHeader } from "@/shared/components/page-header";
-import { SectionCard } from "@/shared/components/section-card";
-import { StatTile } from "@/shared/components/stat-tile";
+import { LoadingRegion } from "@/shared/components/page-skeletons";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { CONTENT_ENTER } from "@/shared/lib/motion";
 
+import { DayFocusBanner } from "./_components/day-focus-banner";
 import { LoopRoundReport } from "./_components/loop-round-report";
 import { useLoopReport } from "./_hooks/use-loop-report";
 
-/** Every round of a full day on one page: totals, the trend, and each round. */
+/** A full day on one page: the one thing to work on, then each round. */
 export default function LoopReportPage({
   params,
 }: {
   params: Promise<{ loopId: string }>;
 }) {
   const { loopId } = use(params);
-  const { report, error } = useLoopReport(loopId);
+  const { report, error, retry } = useLoopReport(loopId);
 
   if (!report && !error) {
     return (
       <PageContainer>
         <PageHeader title="Your full day" />
-        <Skeleton className="h-40 rounded-xl" />
+        <LoadingRegion className="space-y-6">
+          <Skeleton className="h-52 rounded-2xl" />
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-28 rounded-xl" />
+        </LoadingRegion>
       </PageContainer>
     );
   }
@@ -40,53 +41,39 @@ export default function LoopReportPage({
         <ReportLoadError
           title="Couldn't load this day"
           description={error ?? "There are no rounds to report on yet."}
+          onRetry={error ? retry : undefined}
         />
       </PageContainer>
     );
   }
 
   const { rounds, totals } = report;
+  const facts = [
+    `${totals.roundsCompleted} of ${totals.roundsTotal} rounds done`,
+    `${totals.totalTurns} answer${totals.totalTurns === 1 ? "" : "s"}`,
+    totals.totalMinutes > 0 && `${totals.totalMinutes} min`,
+  ].filter(Boolean);
 
   return (
     <PageContainer className={CONTENT_ENTER}>
-      <PageHeader
-        title="Your full day"
-        description={`${totals.roundsCompleted} of ${totals.roundsTotal} rounds done`}
-      />
+      <PageHeader title="Your full day" description={facts.join(" · ")} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatTile
-          label="Average score"
-          value={formatScore(totals.averageScore)}
-          caption="Out of 5"
-        />
-        <StatTile label="Answers" value={totals.totalTurns} />
-        <StatTile
-          label="Time"
-          value={totals.totalMinutes ? `${totals.totalMinutes} min` : "—"}
-        />
-      </div>
+      <DayFocusBanner rounds={rounds} />
 
-      <SectionCard
-        title="Round by round"
-        description="Each type of round is marked on different things, so small differences between them mean little."
-      >
-        <RoundProgression
-          points={rounds.map((round) => ({
-            label:
-              (round.roundType && ROUND_TYPE_LABELS[round.roundType]) ??
-              round.title ??
-              `Round ${round.roundIndex + 1}`,
-            score: round.averageScore,
-          }))}
-        />
-      </SectionCard>
-
-      <div className="space-y-4">
+      <section className="space-y-4">
+        <div>
+          <h2 className="font-display text-xl font-semibold tracking-tight">
+            Round by round
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Each type of round is marked on different things, so the scores are
+            not added up or averaged.
+          </p>
+        </div>
         {rounds.map((round) => (
           <LoopRoundReport key={round.sessionId} round={round} />
         ))}
-      </div>
+      </section>
     </PageContainer>
   );
 }

@@ -36,7 +36,7 @@ function Story({
         )}
       >
         <Eyebrow>{eyebrow}</Eyebrow>
-        <h3 className="font-display text-[clamp(1.5rem,2.4vw,2rem)] font-semibold leading-tight tracking-[-0.02em] text-balance">
+        <h3 className="font-display text-2xl lg:text-3xl font-semibold leading-tight tracking-[-0.02em] text-balance">
           {title}
         </h3>
         <p className="text-base leading-relaxed text-pretty text-muted-foreground">
@@ -50,7 +50,7 @@ function Story({
 
 function MockHead({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-3.5 flex items-center justify-between gap-3 text-[12.5px] text-muted-foreground">
+    <div className="mb-3.5 flex items-center justify-between gap-3 text-sm text-muted-foreground">
       {children}
     </div>
   );
@@ -58,7 +58,7 @@ function MockHead({ children }: { children: React.ReactNode }) {
 
 function ArrowRow({ label }: { label: string }) {
   return (
-    <div className="my-3 flex items-center gap-2.5 text-[12.5px] font-semibold text-primary">
+    <div className="my-3 flex items-center gap-2.5 text-sm font-semibold text-primary">
       <span>{label}</span>
       <span className="h-px flex-1 bg-border" aria-hidden="true" />
     </div>
@@ -67,7 +67,7 @@ function ArrowRow({ label }: { label: string }) {
 
 function MockQuestion({ children }: { children: React.ReactNode }) {
   return (
-    <p className="rounded-[10px] bg-primary-subtle px-3.5 py-3 text-[14.5px] leading-relaxed text-primary-emphasis">
+    <p className="rounded-lg bg-primary-subtle px-3.5 py-3 text-base leading-relaxed text-primary-emphasis">
       {children}
     </p>
   );
@@ -83,7 +83,7 @@ function Highlight({
   return (
     <mark
       className={cn(
-        "rounded-[2px] px-0.5 text-inherit",
+        "rounded-xs px-0.5 text-inherit",
         tone === "primary"
           ? "bg-primary-muted shadow-[inset_0_-2px_0_var(--color-primary)]"
           : "bg-warning-muted shadow-[inset_0_-2px_0_var(--color-warning)]",
@@ -116,7 +116,7 @@ export function DifferenceSection() {
                 FOLLOW_UP_EXAMPLE.reading.slice(1)}
             </Badge>
           </MockHead>
-          <p className="text-[15px] leading-relaxed text-foreground">
+          <p className="text-base leading-relaxed text-foreground">
             &ldquo;{FOLLOW_UP_EXAMPLE.answerBefore}
             <Highlight tone="warning">{FOLLOW_UP_EXAMPLE.marker}</Highlight>
             {FOLLOW_UP_EXAMPLE.answerAfter}&rdquo;
@@ -130,7 +130,7 @@ export function DifferenceSection() {
         flip
         eyebrow="Honest scoring"
         title="Marked on what that kind of interview looks for."
-        body="Behavioural answers are marked on the situation, your own actions and the result. Coding answers are marked on the approach, correctness and testing, among others. Every mark from 1 to 5 has a written description, so you know what a 4 takes."
+        body="Behavioural answers are marked on answering the question, the situation, your own actions and the result. Coding answers are marked on the approach, correctness and edge cases. Every mark from 1 to 5 has a written description, so you know what a 4 takes."
       >
         <LandingPanel className="p-5">
           <MockHead>
@@ -160,7 +160,7 @@ export function DifferenceSection() {
             <span>From the job description you pasted</span>
             <RoundTag type="system_design" />
           </MockHead>
-          <p className="text-[13.5px] leading-relaxed text-muted-foreground">
+          <p className="text-base leading-relaxed text-muted-foreground">
             Senior Backend Engineer, Payments. You will own the ledger service
             that{" "}
             <Highlight tone="primary">

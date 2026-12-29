@@ -3,6 +3,11 @@
 import { AlertCircle, Eye, Plus } from "lucide-react";
 import { type ComponentType, useState } from "react";
 
+import {
+  AddDocumentDialog,
+  type AddDocumentDialogConfig,
+  type DocumentCreator,
+} from "@/modules/documents/components/add-document-dialog";
 import type { DocumentPreviewDialogProps } from "@/modules/documents/components/document-preview-dialog";
 import { describeTruncationBadge } from "@/modules/documents/domain/document-truncation";
 import type {
@@ -21,11 +26,6 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Switch } from "@/shared/components/ui/switch";
 import { cn } from "@/shared/lib/utils";
 
-import {
-  AddDocumentDialog,
-  type AddDocumentDialogConfig,
-  type DocumentCreator,
-} from "./add-document-dialog";
 import { LibraryLink } from "./library-link";
 import { RadioMark } from "./radio-mark";
 
@@ -98,7 +98,7 @@ export function DocumentPicker<
       return (
         <ErrorStateCard
           title={`Couldn't load your ${noun}s`}
-          description={error ?? "Something went wrong."}
+          description={error}
           onRetry={() => void refresh()}
         />
       );
@@ -232,6 +232,7 @@ export function DocumentPicker<
         config={config}
         creator={creator}
         libraryError={error}
+        submitLabel="Save and use"
         open={isAdding}
         onOpenChange={setIsAdding}
         onCreated={onSelect}

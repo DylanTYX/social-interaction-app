@@ -25,13 +25,13 @@ export const ChatMessage = memo(function ChatMessage({
     const answer = parseCodeAnswer(content);
     return (
       <div className="ml-auto flex max-w-[85%] min-w-0 flex-col items-end gap-2 animate-in fade-in-0 slide-in-from-bottom-2 duration-200 sm:max-w-[75%]">
-        <div className="rounded-2xl rounded-br-md bg-primary px-4 py-3 text-[15px] leading-relaxed max-w-full whitespace-pre-wrap text-primary-foreground wrap-anywhere">
+        <div className="max-w-full rounded-2xl rounded-br-md bg-secondary px-4 py-3 text-base leading-relaxed whitespace-pre-wrap text-foreground wrap-anywhere">
           <span className="sr-only">You: </span>
           {answer ? answer.note : content}
           {answer && (
             <pre
               className={cn(
-                "overflow-x-auto rounded-lg bg-navy p-3 font-mono text-xs leading-relaxed whitespace-pre",
+                "overflow-x-auto rounded-lg bg-navy p-3 text-white font-mono text-xs leading-relaxed whitespace-pre",
                 answer.note && "mt-2",
               )}
             >
@@ -47,9 +47,9 @@ export const ChatMessage = memo(function ChatMessage({
   const { spoken, problem } = splitProblemStatement(content);
   if (!content.trim()) return null;
   return (
-    <div className="flex max-w-[92%] items-end gap-3 sm:max-w-[80%]">
+    <div className="flex items-start gap-3 sm:gap-4">
       <InitialsAvatar name={personaName} size="sm" />
-      <div className="min-w-0 space-y-3 rounded-2xl rounded-bl-md border border-border bg-card px-4 py-3 text-[15px] leading-relaxed text-foreground">
+      <div className="min-w-0 flex-1 space-y-4 pt-1.5 text-base leading-relaxed text-foreground">
         <span className="sr-only">{personaName}: </span>
         {spoken && <MessageMarkdown>{spoken}</MessageMarkdown>}
         {problem !== null && !hideProblem && <ProblemCard problem={problem} />}

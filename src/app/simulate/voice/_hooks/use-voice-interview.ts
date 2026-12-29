@@ -64,7 +64,7 @@ export function useVoiceInterview(
       }
       if (reason !== "timeout") {
         speech.setRecordingError(
-          "No speech was picked up. Tap the microphone to try again.",
+          "Nothing was picked up. Press Answer to try again.",
         );
         return;
       }
@@ -175,7 +175,7 @@ export function useVoiceInterview(
     if (isSending) return;
 
     if (!sessionId) {
-      setError("This interview could not be found. Please start a new one.");
+      setError("We couldn't find this interview. Start a new one.");
       return;
     }
 

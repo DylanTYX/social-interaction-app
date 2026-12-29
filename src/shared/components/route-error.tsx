@@ -34,10 +34,10 @@ export function RouteError({
     <div className={cn("flex items-center justify-center p-8", className)}>
       <div className="max-w-md text-center">
         <AlertTriangle
-          className="mx-auto h-6 w-6 text-destructive"
+          className="mx-auto size-6 text-destructive"
           aria-hidden
         />
-        <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-foreground">
+        <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight text-foreground">
           {title}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">{description}</p>

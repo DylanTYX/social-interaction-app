@@ -18,7 +18,7 @@ export function SearchInput({
   return (
     <div data-slot="search-input" className={cn("relative", className)}>
       <Search
-        className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground/70"
+        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground/70"
         aria-hidden
       />
       <Input

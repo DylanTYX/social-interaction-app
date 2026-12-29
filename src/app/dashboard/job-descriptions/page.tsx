@@ -3,17 +3,16 @@
 import { useMemo, useState } from "react";
 
 import {
-  emptyDraft,
-  JobDescriptionAddForm,
+  DocumentLibraryView,
+  type DocumentLibraryConfig,
+} from "@/modules/documents/components/document-library-view";
+import {
+  ADD_JOB_DESCRIPTION,
   type JobDescriptionDraft,
   useJobDescriptionCreator,
 } from "@/modules/documents/components/job-description-add-form";
 import { JobDescriptionEditDialog } from "@/modules/documents/components/job-description-edit-dialog";
 import { JobDescriptionPreviewDialog } from "@/modules/documents/components/job-description-preview-dialog";
-import {
-  SavedDocumentsCard,
-  type SavedDocumentsConfig,
-} from "@/modules/documents/components/saved-documents-card";
 import { distinctCompanies } from "@/modules/documents/domain/distinct-companies";
 import {
   describeDocumentDelete,
@@ -24,7 +23,6 @@ import {
   useJobDescriptions,
 } from "@/modules/documents/hooks/use-job-descriptions";
 import { PageContainer, PageHeader } from "@/shared/components/page-header";
-import { SectionCard } from "@/shared/components/section-card";
 import {
   Select,
   SelectContent,
@@ -34,26 +32,29 @@ import {
 } from "@/shared/components/ui/select";
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
 
-const SAVED: SavedDocumentsConfig<JobDescriptionField> = {
-  title: "Saved job descriptions",
-  searchPlaceholder: "Search title, role, or company…",
-  searchLabel: "Search job descriptions",
-  loadErrorTitle: "Couldn't load your job descriptions",
-  noMatchTitle: "No job descriptions match those filters",
-  clearLabel: "Clear filters",
-  emptyTitle: "No saved job descriptions yet",
-  deleteLabel: "Delete job description",
-  deleteTitle: "Delete this job description?",
-  describeDelete: (usage: DocumentUsage | null | undefined) =>
-    describeDocumentDelete(
-      "This also deletes its embedded chunks, so interviews can no longer retrieve context from it.",
-      usage,
-    ),
-  describeItem: (item) => [item.company, item.roleTitle],
-  sourceUrl: (item) => item.sourceUrl,
-  PreviewDialog: JobDescriptionPreviewDialog,
-  EditDialog: JobDescriptionEditDialog,
-};
+const LIBRARY: DocumentLibraryConfig<JobDescriptionField, JobDescriptionDraft> =
+  {
+    add: ADD_JOB_DESCRIPTION,
+    searchPlaceholder: "Search title, role, or company…",
+    searchLabel: "Search job descriptions",
+    loadErrorTitle: "Couldn't load your job descriptions",
+    noMatchTitle: "No job descriptions match those filters",
+    clearLabel: "Clear filters",
+    emptyTitle: "No job descriptions yet",
+    emptyDescription:
+      "Add the advert for a job you want. The interviewer then asks about that job.",
+    deleteLabel: "Delete job description",
+    deleteTitle: "Delete this job description?",
+    describeDelete: (usage: DocumentUsage | null | undefined) =>
+      describeDocumentDelete(
+        "The stored text is removed permanently, so interviews can no longer use it.",
+        usage,
+      ),
+    describeItem: (item) => [item.company, item.roleTitle],
+    sourceUrl: (item) => item.sourceUrl,
+    PreviewDialog: JobDescriptionPreviewDialog,
+    EditDialog: JobDescriptionEditDialog,
+  };
 
 export default function JobDescriptionsPage() {
   const [query, setQuery] = useState("");
@@ -61,9 +62,6 @@ export default function JobDescriptionsPage() {
   const debouncedQuery = useDebouncedValue(query);
   const library = useJobDescriptions({ query: debouncedQuery });
   const { items } = library;
-
-  const [draft, setDraft] = useState<JobDescriptionDraft>(emptyDraft);
-  const creator = useJobDescriptionCreator(library);
 
   const companies = useMemo(() => distinctCompanies(items), [items]);
   const visibleItems = useMemo(
@@ -75,30 +73,13 @@ export default function JobDescriptionsPage() {
     <PageContainer>
       <PageHeader
         title="Job descriptions"
-        description="Save the postings you're preparing for, and reuse them across interviews. The interviewer draws its questions from the one you pick."
+        description="Pick one when you set up an interview, and the questions are about that job."
       />
 
-      <SectionCard
-        title="Add a job description"
-        description="Paste the posting or upload it as a PDF. The text is sent to OpenAI to generate questions, so don't include anything you wouldn't want sent to a third party."
-      >
-        <JobDescriptionAddForm
-          draft={draft}
-          onDraftChange={setDraft}
-          busy={creator.busy}
-          error={creator.error ?? library.error}
-          onSubmitText={async () => {
-            if (await creator.submitText(draft)) setDraft(emptyDraft());
-          }}
-          onSubmitFile={async (file) => {
-            if (await creator.submitFile(draft, file)) setDraft(emptyDraft());
-          }}
-        />
-      </SectionCard>
-
-      <SavedDocumentsCard
-        config={SAVED}
+      <DocumentLibraryView
+        config={LIBRARY}
         library={library}
+        creator={useJobDescriptionCreator(library)}
         items={visibleItems}
         query={query}
         onQueryChange={setQuery}

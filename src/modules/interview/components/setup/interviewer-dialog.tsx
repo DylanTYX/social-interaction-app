@@ -51,7 +51,7 @@ export function InterviewerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[90dvh] flex-col gap-0 p-0 sm:max-w-3xl">
         <DialogHeader className="border-b border-border p-6 text-left">
-          <DialogTitle className="text-xl">Choose your interviewer</DialogTitle>
+          <DialogTitle>Choose your interviewer</DialogTitle>
           <DialogDescription>
             Changes here are for this interview. Your{" "}
             <Link
@@ -100,7 +100,7 @@ function InterviewerChooser({
         {status === "error" ? (
           <ErrorStateCard
             title="Couldn't load your interviewers"
-            description={error ?? "Something went wrong."}
+            description={error}
             onRetry={() => void refresh()}
           />
         ) : status === "loading" && entries.length === 0 ? (

@@ -20,7 +20,7 @@ code they cover.
 | API handlers         | `src/app/api`          | Sign-in, limits, validation, ownership, unsafe input        |
 | Server code          | `src/modules/*/server` | Repositories, prompts and summaries, with a fake database   |
 | Shared code          | `src/shared`           | Error messages, request parsing, model settings, migrations |
-| Components and hooks | `*.test.tsx`           | Timers and indicators, in jsdom                             |
+| Components and hooks | `*.test.tsx`           | Timers, loading and error states, and controls, in jsdom    |
 | Tools                | `tools`                | Demo data and evaluation setup                              |
 
 `.test.ts` files run in Node. `.test.tsx` files run in jsdom.
@@ -60,8 +60,8 @@ compare it with a fresh run of the old version. Method and results are in
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every pull request and every push to `main`:
-types, lint, tests, then a production build. It does not check formatting, so run
-`npm run check` locally.
+types, lint, formatting, tests, then a production build. Run `npm run check`
+first to catch the same problems locally.
 
 ## Not covered
 

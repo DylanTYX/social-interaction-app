@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 export const GET = authenticatedRoute<{ id: string }>(
   { name: "GET /api/job-descriptions/[id]/usage", bucket: "jobDescription" },
   async ({ params, supabase }) => {
-    const id = parseUuid(params.id, "id");
+    const id = parseUuid(params.id);
 
     const [inProgress, completed] = await Promise.all([
       countSessionsForJobDescription(supabase, id, { status: "in_progress" }),

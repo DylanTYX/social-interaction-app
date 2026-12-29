@@ -58,30 +58,26 @@ export function SessionActionsMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={onRename}>
-          <Pencil className="h-4 w-4" /> Rename
+          <Pencil className="size-4" /> Rename
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={onEditTags}>
-          <Tag className="h-4 w-4" /> Edit tags
+          <Tag className="size-4" /> Edit tags
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={onTogglePin}>
-          {pinned ? (
-            <PinOff className="h-4 w-4" />
-          ) : (
-            <Pin className="h-4 w-4" />
-          )}
+          {pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
           {pinned ? "Unpin" : "Pin to top"}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={onToggleArchive}>
           {archived ? (
-            <ArchiveRestore className="h-4 w-4" />
+            <ArchiveRestore className="size-4" />
           ) : (
-            <Archive className="h-4 w-4" />
+            <Archive className="size-4" />
           )}
           {archived ? "Unarchive" : "Archive"}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-          <Trash2 className="h-4 w-4" /> Delete session
+          <Trash2 className="size-4" /> Delete interview
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

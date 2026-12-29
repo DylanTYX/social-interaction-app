@@ -1,8 +1,7 @@
 "use client";
 
 import {
-  emptyDraft,
-  JobDescriptionAddForm,
+  ADD_JOB_DESCRIPTION,
   type JobDescriptionDraft,
   useJobDescriptionCreator,
 } from "@/modules/documents/components/job-description-add-form";
@@ -16,7 +15,7 @@ import type { JobDescriptionSetupConfig } from "@/modules/sessions/domain/setup-
 import { DocumentPicker, type DocumentPickerConfig } from "./document-picker";
 
 const CONFIG: DocumentPickerConfig<JobDescriptionField, JobDescriptionDraft> = {
-  noun: "job description",
+  ...ADD_JOB_DESCRIPTION,
   title: "Job description",
   description:
     "Grounds the questions in the actual role rather than a generic one.",
@@ -24,10 +23,6 @@ const CONFIG: DocumentPickerConfig<JobDescriptionField, JobDescriptionDraft> = {
   libraryHref: "/dashboard/job-descriptions",
   searchPlaceholder: "Search title, role, or company…",
   details: (item) => [item.company, item.roleTitle],
-  emptyDraft,
-  hasDetails: ({ company, roleTitle, sourceUrl }) =>
-    Boolean(company.trim() || roleTitle.trim() || sourceUrl.trim()),
-  AddForm: JobDescriptionAddForm,
   PreviewDialog: JobDescriptionPreviewDialog,
 };
 

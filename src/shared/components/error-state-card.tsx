@@ -17,24 +17,19 @@ export function ErrorStateCard({
   return (
     <div
       role="alert"
-      className="rounded-xl border border-destructive-border bg-destructive-subtle px-6 py-10 text-center text-destructive-emphasis"
+      className="rounded-xl border border-border bg-card px-6 py-10 text-center"
     >
-      <AlertTriangle className="mx-auto h-6 w-6 text-destructive" aria-hidden />
-      <h2 className="mt-3 font-display text-lg font-semibold tracking-tight">
+      <AlertTriangle className="mx-auto size-6 text-destructive" aria-hidden />
+      <h2 className="mt-3 font-display text-lg font-semibold tracking-tight text-foreground">
         {title}
       </h2>
-      <p className="mx-auto mt-1.5 max-w-md text-sm text-balance text-destructive-emphasis/80">
+      <p className="mx-auto mt-1.5 max-w-md text-sm text-balance text-muted-foreground">
         {description?.trim() ||
-          "Something went wrong fetching your data. Your work is safe — this is a display problem."}
+          "Your work is safe. Check your connection and try again."}
       </p>
       {onRetry && (
         <div className="mt-5 flex justify-center">
-          <Button
-            type="button"
-            variant="outline"
-            className="border-destructive-border bg-card hover:bg-destructive-muted"
-            onClick={onRetry}
-          >
+          <Button type="button" variant="outline" onClick={onRetry}>
             <RotateCw />
             Try again
           </Button>

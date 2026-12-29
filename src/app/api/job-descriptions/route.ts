@@ -45,7 +45,7 @@ async function parsePayload(
       textFields: ["roleTitle", "company", "sourceUrl"],
       minChars: MIN_JOB_DESCRIPTION_CHARS,
       tooLittleTextMessage:
-        "Could not extract enough text from the PDF. The file may be image-only or scanned; paste the description as text instead.",
+        "Couldn't read enough text in that PDF. It may be a scan, so paste the description as text instead.",
     });
     return {
       rawText,
@@ -68,7 +68,7 @@ async function parsePayload(
   const rawText = typeof body.rawText === "string" ? body.rawText.trim() : "";
 
   if (!rawText) {
-    throw new ClientVisibleError("Missing rawText.");
+    throw new ClientVisibleError("Paste the job description first.");
   }
 
   return {

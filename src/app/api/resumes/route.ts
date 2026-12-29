@@ -41,7 +41,7 @@ async function parsePayload(request: Request): Promise<ParsedResumePayload> {
       textFields: ["title", "variant"],
       minChars: MIN_RESUME_CHARS,
       tooLittleTextMessage:
-        "Could not extract enough text from the PDF. The file may be image-only or scanned; paste your resume as text instead.",
+        "Couldn't read enough text in that PDF. It may be a scan, so paste your resume as text instead.",
     });
     return {
       rawText,

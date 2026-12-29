@@ -95,12 +95,21 @@ checked by ear, and rejected ones fall back to neutral English.
 ### Delivery is feedback, not score
 
 **Decision.** Pace, fillers and pauses are shown to the user and never sent to
-the scorer. Only pauses longer than 2.5 seconds are reported, and 4 seconds of
-silence submits the answer.
+the scorer. Only pauses longer than 2.5 seconds are reported.
 **Why.** Pausing is part of planning speech, and waiting longer improves
 answers. Delivery can also sway how listeners judge content, so the two are kept
 apart.
-**Trade-off.** Someone who pauses for longer than 4 seconds is cut off.
+**Trade-off.** The feedback leaves out how something was said, such as tone.
+
+### One send time everywhere
+
+**Decision.** Six seconds of silence sends a spoken answer, at every level and in
+drills. A countdown shows from three seconds, and speaking again cancels it.
+**Why.** A level changes what the interviewer does, never how the app works, so
+nothing has to be learned again after moving up. A wait that is too short loses
+the end of an answer, while one that is too long costs a few seconds, and "I'm
+done" skips it. See [the evidence](../research/evidence.md#speaking).
+**Trade-off.** Someone who thinks for longer than six seconds must press Pause.
 
 ### The question is spoken and shown
 
@@ -137,9 +146,36 @@ rating stays in the browser.
 
 ### No average across types
 
-**Decision.** Scores are averaged within one type of interview only.
+**Decision.** Scores are averaged within one type of interview only. A full day
+has no total, and two different types are not compared.
 **Why.** A coding score and a screening score are marked on different things.
-**Trade-off.** There is no single number for "how am I doing".
+**Trade-off.** There is no single number for "how am I doing". A full day still
+points to its lowest mark, because one thing to work on is more useful than none.
+
+## Interface
+
+### Flat and light, with one dark surface
+
+**Decision.** White pages, hairlines and space do the grouping. Navy is kept for a
+spoken interview and for the one thing that matters most on a page.
+**Why.** The answer and the advice should be what stands out.
+**Trade-off.** With so little colour, spacing and type size have to be right.
+
+### Frosted glass only on bars that float
+
+**Decision.** Blur is used where content scrolls behind a bar, and on the voice
+controls. Cards, forms and reports are solid.
+**Why.** On a white page glass only looks grey, and it makes text harder to read. See
+[the evidence](../research/evidence.md#interface).
+**Trade-off.** The style is less striking.
+
+### An unknown error is never shown
+
+**Decision.** The user sees only messages written for them. The cause goes to the
+log.
+**Why.** A raw message can reveal how the app is built and does not help anyone
+fix the problem.
+**Trade-off.** Finding a cause needs the reference id and the log.
 
 ## Rounds and loops
 

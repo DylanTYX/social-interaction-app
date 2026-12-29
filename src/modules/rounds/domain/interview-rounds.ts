@@ -234,8 +234,7 @@ export function buildRoundScenarioTitle(
   loop: InterviewLoopConfig,
 ): string {
   if (!loop.enabled) return baseTitle;
-  const round = getCurrentRound(loop);
-  return `Round ${loop.currentRoundIndex + 1}/${loop.rounds.length}: ${round.title}`;
+  return `${baseTitle}, round ${loop.currentRoundIndex + 1} of ${loop.rounds.length}`;
 }
 
 export function buildRoundScenarioDescription(

@@ -87,10 +87,10 @@ export function BulkActionBar({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             <DropdownMenuItem onSelect={() => onPin(true)}>
-              <Pin className="h-4 w-4" /> Pin to top
+              <Pin className="size-4" /> Pin to top
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onPin(false)}>
-              <PinOff className="h-4 w-4" /> Unpin
+              <PinOff className="size-4" /> Unpin
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

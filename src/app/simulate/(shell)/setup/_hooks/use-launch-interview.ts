@@ -65,7 +65,7 @@ export function useLaunchInterview({
       saveInterviewSetup(setup);
 
       const { practiceMode } = setup;
-      const scenario = resolveScenarioForLaunch(setup);
+      const scenario = resolveScenarioForLaunch(resolvedSetup);
       const jobDescriptionId = attachmentId(
         "job description",
         setup.jobDescription,

@@ -14,7 +14,7 @@ import { SidebarLabel } from "./sidebar-nav-item";
 /** Start an interview, and search. */
 export function SidebarActions({ isCollapsed }: { isCollapsed: boolean }) {
   return (
-    <div className="space-y-2 border-b border-sidebar-border p-2 pb-3">
+    <div className="space-y-1 px-3">
       <Button
         asChild
         data-tour="new-interview"
@@ -41,17 +41,18 @@ export function SidebarActions({ isCollapsed }: { isCollapsed: boolean }) {
         onClick={openCommandPalette}
         aria-label="Open command palette"
         className={cn(
-          "w-full rounded-lg border border-sidebar-border bg-sidebar-accent/50 px-3 font-normal text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+          "mt-2 w-full gap-3 rounded-lg px-3 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
           isCollapsed && "px-2",
         )}
       >
-        <Search className="shrink-0" />
+        <Search
+          className="size-5 shrink-0 text-sidebar-muted"
+          strokeWidth={1.75}
+        />
         {!isCollapsed && (
           <>
-            <span className="flex-1 text-left">Search…</span>
-            <Kbd className="border-sidebar-border bg-sidebar-accent text-[10px] text-sidebar-foreground">
-              ⌘K
-            </Kbd>
+            <span className="flex-1 text-left">Search</span>
+            <Kbd>⌘K</Kbd>
           </>
         )}
       </Button>

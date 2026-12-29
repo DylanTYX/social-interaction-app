@@ -71,7 +71,8 @@ export function RegisterForm() {
       title="Create account"
       description="Then set up your first mock interview."
       feedback={feedback}
-      submitLabel={isSubmitting ? "Creating account…" : "Create account"}
+      submitLabel="Create account"
+      pendingLabel="Creating account…"
       isSubmitting={isSubmitting}
       onSubmit={() => void handleSubmit()}
       footer={{

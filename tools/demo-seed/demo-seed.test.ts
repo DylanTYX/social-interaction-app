@@ -5,7 +5,6 @@ import type { InterviewerDials } from "@/modules/personas/domain/dials";
 import {
   compareRecent,
   MIN_POINTS_FOR_TREND,
-  sessionRoundType,
   summariseAnswers,
   summariseDelivery,
 } from "@/modules/progress/domain/progress-insights";
@@ -13,6 +12,7 @@ import { isScoredSession } from "@/modules/progress/domain/session-stats";
 import { questionsForRound } from "@/modules/rounds/domain/round-length";
 import { type AnswerScoreRow } from "@/modules/sessions/domain/answer-score";
 import { readDeliverySnapshots } from "@/modules/sessions/domain/delivery";
+import { sessionRoundType } from "@/modules/sessions/domain/session-launch-meta";
 import type {
   LoopProgress,
   SessionLaunchMeta,

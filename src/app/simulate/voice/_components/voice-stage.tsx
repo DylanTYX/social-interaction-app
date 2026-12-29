@@ -42,9 +42,9 @@ const STATUS: Record<Stage, (name: string) => string> = {
 };
 
 const QUIET_BUTTON =
-  "h-11 rounded-full border-white/25 bg-transparent px-5 text-white hover:bg-white/10 hover:text-white";
+  "h-12 rounded-full px-4 text-white hover:bg-white/10 hover:text-white sm:px-6";
 const MAIN_BUTTON =
-  "h-14 rounded-full bg-white px-7 text-base text-navy hover:bg-white/90";
+  "h-14 min-w-34 rounded-full bg-white px-7 text-base text-navy hover:bg-white/90";
 
 /** One question at a time: who is speaking, what was asked, and the answer. */
 export function VoiceStage({
@@ -69,21 +69,21 @@ export function VoiceStage({
 
   return (
     <main className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 pb-6">
-      <div className="flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-5 py-4 text-center">
+      <div className="flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-6 py-6 text-center">
         <InitialsAvatar
           name={personaName}
           className={cn(
-            "size-20 text-2xl ring-8 ring-white/5 transition-shadow duration-500 sm:size-24",
+            "size-24 text-3xl ring-8 ring-white/5 transition-shadow duration-500 sm:size-32 sm:text-4xl",
             (stage === "listening" || stage === "speaking") &&
               "shadow-[0_0_0_20px_rgb(255_255_255/0.04)] ring-white/10",
           )}
         />
-        <p role="status" className="text-sm text-white/70">
+        <p role="status" className="text-base text-white/70">
           {STATUS[stage](firstName)}
         </p>
 
         {question.spoken && questionShown && (
-          <h1 className="font-display text-xl leading-snug font-semibold text-pretty whitespace-pre-line sm:text-2xl">
+          <h1 className="font-display text-2xl leading-snug font-semibold tracking-tight text-pretty whitespace-pre-line sm:text-4xl sm:leading-[1.2]">
             {question.spoken}
           </h1>
         )}
@@ -98,7 +98,7 @@ export function VoiceStage({
             variant="link"
             size="inline"
             onClick={() => onQuestionShownChange(!questionShown)}
-            className="text-xs text-white/60 hover:text-white"
+            className="text-sm text-white/60 hover:text-white"
           >
             {questionShown ? "Hide the words" : "Show the words"}
           </Button>
@@ -107,10 +107,10 @@ export function VoiceStage({
         {canWriteCode && messages.length > 0 && (
           <Button
             type="button"
-            variant="outline"
+            variant="inverse"
             onClick={() => void interview.setWritingCode(true)}
             disabled={interview.isSending}
-            className={QUIET_BUTTON}
+            className="rounded-full"
           >
             <Code2 />
             Open the code editor
@@ -150,18 +150,18 @@ export function VoiceStage({
         )}
       </div>
 
-      <div className="flex w-full max-w-xl shrink-0 flex-col items-center gap-4">
+      <div className="flex shrink-0 flex-col items-center gap-5">
         <Waveform active={stage === "listening"} />
-        <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 rounded-full border border-white/10 glass-dark p-2 sm:gap-2">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             onClick={() => void interview.repeatQuestion()}
             disabled={
               !question.spoken ||
               !(["listening", "paused", "waiting"] as Stage[]).includes(stage)
             }
-            className={cn(QUIET_BUTTON, "justify-self-end")}
+            className={QUIET_BUTTON}
           >
             <RotateCcw />
             Repeat
@@ -189,10 +189,10 @@ export function VoiceStage({
           )}
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             onClick={() => void speech.pause()}
             disabled={stage !== "listening"}
-            className={cn(QUIET_BUTTON, "justify-self-start")}
+            className={QUIET_BUTTON}
           >
             <Pause />
             Pause

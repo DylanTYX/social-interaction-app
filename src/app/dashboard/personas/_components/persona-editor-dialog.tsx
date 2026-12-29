@@ -41,7 +41,7 @@ export function PersonaEditorDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>
             {isNew ? "New interviewer" : "Edit interviewer"}
@@ -66,15 +66,11 @@ export function PersonaEditorDialog({
           <Button
             onClick={onSave}
             // The API rejects a persona without its identity fields.
-            disabled={
-              isSaving || !draft || !personaIdentityComplete(draft.config)
-            }
+            disabled={!draft || !personaIdentityComplete(draft.config)}
+            isPending={isSaving}
+            pendingLabel="Saving…"
           >
-            {isSaving
-              ? "Saving…"
-              : isNew
-                ? "Create interviewer"
-                : "Save changes"}
+            {isNew ? "Create interviewer" : "Save changes"}
           </Button>
         </DialogFooter>
       </DialogContent>

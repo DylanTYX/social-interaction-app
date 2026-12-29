@@ -4,6 +4,7 @@ import {
   type PersonaConfig,
   PRESET_PERSONAS,
 } from "@/modules/personas/domain/persona-engine";
+import { EARLIER_BACKGROUNDS } from "@/modules/personas/domain/preset-history";
 
 import {
   LEGACY_PRESET_DIALS,
@@ -130,6 +131,39 @@ describe("a preset stored with 1-10 dials", () => {
     expect(
       planPresetMaintenance([row("u-lars", "user", asLegacy("lars petersen"))]),
     ).toEqual(NOTHING);
+  });
+});
+
+describe("a preset from before they all worked in software", () => {
+  const isabella = PRESET_PERSONAS["isabella rodriguez"];
+  const earlier = { ...isabella, ...EARLIER_BACKGROUNDS["Isabella Rodriguez"] };
+
+  it("covers every shipped preset", () => {
+    expect(Object.keys(EARLIER_BACKGROUNDS).sort()).toEqual(
+      Object.values(PRESET_PERSONAS)
+        .map((config) => config.name)
+        .sort(),
+    );
+  });
+
+  it("takes the new job and keeps the dials its owner changed", () => {
+    const { update } = planPresetMaintenance([
+      row("p-isa", "preset", { ...earlier, warmth: "low" }),
+    ]);
+    expect(update).toEqual([
+      {
+        id: "p-isa",
+        name: "Isabella Rodriguez",
+        config: { ...isabella, warmth: "low" },
+      },
+    ]);
+  });
+
+  it("is left alone when its owner changed the job", () => {
+    const edited = { ...earlier, seniority: "Head of Growth" };
+    expect(planPresetMaintenance([row("p-isa", "preset", edited)])).toEqual(
+      NOTHING,
+    );
   });
 });
 

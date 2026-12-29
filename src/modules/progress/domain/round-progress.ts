@@ -3,10 +3,11 @@ import {
   type InterviewRoundType,
   ROUND_TYPES,
 } from "@/modules/rounds/domain/interview-rounds";
+import { sessionRoundType } from "@/modules/sessions/domain/session-launch-meta";
 import { displayTitle } from "@/modules/sessions/domain/session-organisation";
 import type { InterviewSessionSummary } from "@/modules/sessions/domain/session-summary";
 
-import { type RoundBreakdown, sessionRoundType } from "./progress-insights";
+import type { RoundBreakdown } from "./progress-insights";
 import { isScoredSession } from "./session-stats";
 
 /** One scored session on a round type's chart. */

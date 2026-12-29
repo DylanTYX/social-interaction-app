@@ -15,10 +15,10 @@ export function SetupQuestion({
 }) {
   return (
     <section>
-      <div className="mb-3 flex items-baseline justify-between gap-3">
+      <div className="mb-4 flex items-baseline justify-between gap-3">
         <h2
           id={id}
-          className="font-display text-lg font-semibold tracking-tight text-foreground"
+          className="font-display text-xl font-semibold tracking-tight text-foreground"
         >
           {title}
         </h2>

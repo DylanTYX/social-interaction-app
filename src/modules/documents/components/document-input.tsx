@@ -120,11 +120,12 @@ export function DocumentInput({
             type="button"
             variant="outline"
             size="sm"
-            disabled={busy}
+            isPending={busy}
+            pendingLabel="Uploading…"
             onClick={() => inputRef.current?.click()}
           >
             <Upload />
-            {busy ? "Uploading…" : "Upload PDF"}
+            Upload PDF
           </Button>
           {actions}
         </div>

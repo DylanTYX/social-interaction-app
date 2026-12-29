@@ -19,7 +19,7 @@ describe("an unexpected server error", () => {
     const response = handleRouteError("POST /api/chat", new Error("boom"));
     const body = await response.json();
     expect(response.status).toBe(500);
-    expect(body.error).toBe("Something went wrong. Please try again.");
+    expect(body.error).toBe("Something went wrong. Try again.");
     expect(body.ref).toMatch(/^[a-z0-9-]{6,}$/);
     expect(String(log.mock.calls[0][0])).toContain(`ref=${body.ref}`);
   });
@@ -63,7 +63,7 @@ describe("a database older than the code", () => {
         Object.assign(new Error("x"), { code }),
       );
       expect(status).toBe(500);
-      expect(body.error).toBe("Something went wrong. Please try again.");
+      expect(body.error).toBe("Something went wrong. Try again.");
       expect(body.hint).toMatch(/database is behind .* migrations/i);
       expect(body.code).toBe(code);
     },
@@ -82,7 +82,7 @@ describe("in production", () => {
     );
     const body = await response.json();
     expect(Object.keys(body).sort()).toEqual(["error", "ref"]);
-    expect(body.error).toBe("Something went wrong. Please try again.");
+    expect(body.error).toBe("Something went wrong. Try again.");
     // The person running the deployment still finds it, under the reference.
     expect(String(log.mock.calls[0][0])).toMatch(
       new RegExp(`ref=${body.ref} code=42703 hint=".*migrations`),

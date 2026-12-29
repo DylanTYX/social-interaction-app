@@ -15,14 +15,14 @@ export function MarketingNav() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 border-b bg-background/85 backdrop-blur-xl transition-colors duration-200",
+        "sticky top-0 z-50 border-b glass transition-colors duration-200",
         scrolled ? "border-border" : "border-transparent",
       )}
     >
-      <div className="mx-auto grid h-[68px] max-w-[1180px] grid-cols-[auto_1fr] items-center gap-6 px-6 lg:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto grid h-17 max-w-295 grid-cols-[auto_1fr] items-center gap-6 px-6 lg:grid-cols-[1fr_auto_1fr]">
         <Link href="#top">
           <Wordmark
-            className="text-[22px] text-navy"
+            className="text-xl text-navy"
             accentClassName="text-primary"
           />
         </Link>
@@ -39,7 +39,7 @@ export function MarketingNav() {
                 href={`#${id}`}
                 aria-current={isActive ? "location" : undefined}
                 className={cn(
-                  "relative rounded-lg px-3 py-2 text-[14.5px] font-medium transition-colors duration-150",
+                  "relative rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150",
                   "after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-primary after:opacity-0 after:transition-opacity",
                   isActive
                     ? "text-primary after:opacity-100"

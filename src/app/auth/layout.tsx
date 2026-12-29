@@ -11,15 +11,12 @@ export default function AuthLayout({
 }) {
   return (
     <div className="grid min-h-dvh grid-cols-1 bg-background lg:grid-cols-2">
-      <aside className="hidden flex-col justify-between bg-navy p-12 text-white lg:flex xl:p-16">
+      <aside className="hidden flex-col justify-between stage p-12 text-white lg:flex xl:p-16">
         <Link href="/" className="self-start">
-          <Wordmark
-            className="text-2xl"
-            accentClassName="text-sidebar-primary"
-          />
+          <Wordmark className="text-2xl" accentClassName="text-navy-accent" />
         </Link>
-        <p className="max-w-[15ch] font-display text-[clamp(2.5rem,3.6vw,3.5rem)] leading-[1.04] font-bold tracking-[-0.03em] text-balance">
-          Practice with an interviewer who follows up.
+        <p className="max-w-[15ch] font-display text-5xl leading-[1.05] font-semibold tracking-[-0.03em] text-balance">
+          Practise with an interviewer who follows up.
         </p>
       </aside>
 
@@ -28,7 +25,7 @@ export default function AuthLayout({
           href="/"
           className="absolute top-6 left-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden />
+          <ArrowLeft className="size-4" aria-hidden />
           Back to home
         </Link>
         <div className="w-full max-w-sm">

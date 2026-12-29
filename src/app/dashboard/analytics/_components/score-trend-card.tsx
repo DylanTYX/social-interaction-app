@@ -13,7 +13,7 @@ import type {
   RoundProgress,
   TrendPoint,
 } from "@/modules/progress/domain/round-progress";
-import { SectionCard } from "@/shared/components/section-card";
+import { PageSection } from "@/shared/components/page-section";
 
 const DIFFICULTY_CAVEATS = {
   tougher:
@@ -44,7 +44,11 @@ export function ScoreTrendCard({
   progress: RoundProgress;
 }) {
   return (
-    <SectionCard title="Scores over time" description={describeTrend(points)}>
+    <PageSection
+      title="Scores over time"
+      description={describeTrend(points)}
+      divided={false}
+    >
       {points.length < MIN_POINTS_FOR_TREND ? (
         <NotEnoughData>
           {points.length === 0
@@ -54,6 +58,6 @@ export function ScoreTrendCard({
       ) : (
         <ScoreChart points={points} />
       )}
-    </SectionCard>
+    </PageSection>
   );
 }

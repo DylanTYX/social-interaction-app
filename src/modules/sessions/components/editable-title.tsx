@@ -51,7 +51,9 @@ export function EditableTitle({
       onRenamed(session.title);
       setEditing(false);
     } catch (err) {
-      toast.error(toUserMessage(err, "Couldn't rename this session."));
+      toast.error(
+        toUserMessage(err, "Couldn't rename this interview. Try again."),
+      );
     } finally {
       setSaving(false);
     }
@@ -81,7 +83,7 @@ export function EditableTitle({
               setEditing(false);
             }
           }}
-          className="h-auto rounded-lg border-primary bg-card px-2 font-display text-3xl font-bold tracking-tight text-foreground shadow-none md:text-3xl"
+          className="h-auto rounded-lg border-primary bg-card px-2 font-display text-3xl font-semibold tracking-tight text-foreground md:text-4xl"
         />
         <p className="text-xs text-muted-foreground">
           Enter to save · Esc to cancel · clear it to use the generated title
@@ -91,18 +93,18 @@ export function EditableTitle({
   }
 
   return (
-    <h1 className="font-display text-3xl font-bold tracking-tight text-balance text-foreground">
+    <h1 className="font-display text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl">
       <Button
         type="button"
         variant="ghost"
         size="inline"
         onClick={start}
         title="Rename this interview"
-        className="group max-w-full items-start text-left text-3xl font-bold whitespace-normal hover:bg-transparent hover:text-foreground focus-visible:ring-primary-muted"
+        className="group max-w-full items-start text-left text-3xl font-semibold whitespace-normal sm:text-4xl hover:bg-transparent hover:text-foreground focus-visible:ring-ring/50"
       >
         <span className="min-w-0 break-words">{shown}</span>
         <Pencil
-          className="mt-2 h-4 w-4 shrink-0 text-muted-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 print:hidden"
+          className="mt-2 size-4 shrink-0 text-muted-foreground/70 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 print:hidden"
           aria-hidden
         />
         <span className="sr-only">Rename</span>

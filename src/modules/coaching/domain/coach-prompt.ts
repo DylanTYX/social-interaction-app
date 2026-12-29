@@ -1,4 +1,4 @@
-import { rubricFor } from "@/modules/assessment/domain/rubrics";
+import { type Criterion, rubricFor } from "@/modules/assessment/domain/rubrics";
 import { formatSignalLines } from "@/modules/assessment/domain/text-metrics";
 import {
   type InterviewRoundType,
@@ -7,6 +7,10 @@ import {
 import { completionParams } from "@/shared/llm/model-params";
 import { COACH_MODEL } from "@/shared/llm/models";
 import type { OpenAIUsage, UsageCollector } from "@/shared/llm/token-usage";
+import {
+  UNTRUSTED_ANSWER_RULE,
+  untrustedBlock,
+} from "@/shared/llm/untrusted-content";
 
 import type { AnswerMode } from "./coach-contract";
 import {
@@ -74,6 +78,7 @@ export function buildCoachSystemPrompt(
     "You are an expert interview coach. Given an interview question and the candidate's actual answer, produce concrete, instructive feedback.",
     rubricGuidance(type),
     ...modeGuidance(answerMode),
+    UNTRUSTED_ANSWER_RULE,
     "Return ONLY a JSON object with this exact shape:",
     '{"suggestedAnswer": string, "rewrite": string, "tips": string[]}',
     "- suggestedAnswer: an exemplary answer to the question (concise, realistic, first-person, 4-8 sentences). Invent plausible specifics where needed.",
@@ -85,13 +90,25 @@ export function buildCoachSystemPrompt(
   ].join("\n");
 }
 
-export function buildCoachUserPrompt(question: string, answer: string): string {
+/**
+ * `focus` is the part of the rubric being practised. It goes here and not in
+ * the system prompt, which is the same for every answer and so can be cached.
+ */
+export function buildCoachUserPrompt(
+  question: string,
+  answer: string,
+  focus?: Criterion | null,
+): string {
   const signalLines = formatSignalLines(answer);
   const signalBlock = signalLines
     ? `\n\nLANGUAGE SIGNALS (deterministic, from the answer text):\n${signalLines}\nWhere relevant, make one tip quote the exact word and ask for the evidence it hides — do not penalise the word itself.`
     : "";
 
-  return `QUESTION:\n${question}\n\nCANDIDATE ANSWER:\n${answer}${signalBlock}`;
+  const focusBlock = focus
+    ? `\n\nThe candidate is practising one part of the answer: ${focus.label}. At its best that part reads: "${focus.anchors[4]}" Make the first tip about it: say whether the answer did it, and what to change if not.`
+    : "";
+
+  return `${untrustedBlock("QUESTION", question)}\n\n${untrustedBlock("CANDIDATE ANSWER", answer)}${signalBlock}${focusBlock}`;
 }
 
 interface CoachCallResult extends CoachParseResult {
@@ -117,6 +134,7 @@ export async function requestCoaching(input: {
   answer: string;
   roundType?: InterviewRoundType;
   answerMode?: AnswerMode;
+  focus?: Criterion | null;
   apiKey: string;
   usage?: UsageCollector;
 }): Promise<CoachCallResult> {
@@ -142,7 +160,11 @@ export async function requestCoaching(input: {
         { role: "system", content: systemPrompt },
         {
           role: "user",
-          content: buildCoachUserPrompt(input.question, input.answer),
+          content: buildCoachUserPrompt(
+            input.question,
+            input.answer,
+            input.focus,
+          ),
         },
       ],
     }),

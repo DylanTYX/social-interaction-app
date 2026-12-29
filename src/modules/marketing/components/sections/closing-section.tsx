@@ -15,7 +15,7 @@ export function ClosingSection() {
   return (
     <section
       id="start"
-      className="mt-4 bg-navy pt-14 pb-8 text-white md:mt-8 md:pt-22"
+      className="mt-4 stage pt-14 pb-8 text-white md:mt-8 md:pt-22"
     >
       <LandingContainer>
         <Reveal className="flex flex-col items-center gap-3.5 text-center">
@@ -25,13 +25,13 @@ export function ClosingSection() {
             </span>
             <span className="block">Practise it like one.</span>
           </SectionTitle>
-          <p className="max-w-[46ch] text-base leading-relaxed text-sidebar-foreground">
+          <p className="max-w-[46ch] text-base leading-relaxed text-white/75">
             Say what job you want, pick a level, and start talking.
           </p>
           <Button
             size="lg"
             asChild
-            className="mt-2.5 h-11 bg-white px-5 text-[15px] text-navy hover:bg-white/90"
+            className="mt-2.5 bg-white text-navy hover:bg-white/90"
           >
             <Link href="/auth/register">
               Start a mock interview
@@ -40,11 +40,11 @@ export function ClosingSection() {
           </Button>
         </Reveal>
 
-        <footer className="mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-white/10 pt-6 text-sm text-sidebar-muted md:mt-18">
+        <footer className="mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-white/10 pt-6 text-sm text-white/65 md:mt-18">
           <Link href="#top">
             <Wordmark
-              className="text-[19px] text-white"
-              accentClassName="text-sidebar-primary"
+              className="text-xl text-white"
+              accentClassName="text-navy-accent"
             />
           </Link>
           <nav className="flex flex-wrap gap-5.5" aria-label="Footer">

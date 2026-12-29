@@ -30,7 +30,7 @@ export function DataExportCard() {
   );
 
   const handleExport = async () => {
-    if (await exportData.run()) toast.success("Export started.");
+    if (await exportData.run()) toast.success("Export started");
   };
 
   return (
@@ -48,10 +48,11 @@ export function DataExportCard() {
         <Button
           variant="outline"
           onClick={() => void handleExport()}
-          disabled={exportData.isPending}
+          isPending={exportData.isPending}
+          pendingLabel="Preparing…"
         >
           <Download />
-          {exportData.isPending ? "Preparing…" : "Download"}
+          Download
         </Button>
       </SettingsRow>
     </Card>

@@ -15,7 +15,7 @@ import { Checkbox } from "@/shared/components/ui/checkbox";
 import { CONTENT_ENTER } from "@/shared/lib/motion";
 import { cn } from "@/shared/lib/utils";
 
-const FRAME = "rounded-xl border border-border bg-card shadow-soft";
+const FRAME = "rounded-xl border border-border bg-card";
 
 /** The list's own frame, so nothing moves when the rows arrive. */
 export function SessionListLoading() {
@@ -86,7 +86,7 @@ export function SessionList({
           }
           onCheckedChange={selection.toggleAllShown}
           aria-label="Select all shown"
-          className="absolute top-1/2 left-5 z-10 -translate-y-1/2 cursor-pointer bg-card"
+          className="absolute top-1/2 left-4 z-10 -translate-y-1/2 cursor-pointer bg-card sm:left-5"
         />
         {anySelected ? bulkActions : <ColumnHeadings />}
       </div>

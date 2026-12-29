@@ -13,12 +13,12 @@ export function RadioMark({
       data-slot="radio-mark"
       aria-hidden
       className={cn(
-        "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-150",
+        "flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-150",
         checked ? "border-primary bg-primary" : "border-input bg-card",
         className,
       )}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-card" />
+      <span className="size-1.5 rounded-full bg-card" />
     </span>
   );
 }

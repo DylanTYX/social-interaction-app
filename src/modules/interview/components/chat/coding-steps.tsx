@@ -19,24 +19,43 @@ export function CodingSteps({
 }) {
   const current = currentStep(messages);
   return (
-    <ol className="hidden items-center gap-5 text-sm lg:flex">
-      {STEPS.map((step, index) => (
-        <li
-          key={step}
-          aria-current={index === current ? "step" : undefined}
-          className={cn(
-            "flex items-center gap-1.5",
-            index === current
-              ? "font-semibold text-foreground"
-              : "text-muted-foreground",
-          )}
-        >
-          {step}
-          {index < current && (
-            <Check className="size-4 text-success" aria-label="done" />
-          )}
-        </li>
-      ))}
+    <ol className="hidden items-center gap-7 text-sm lg:flex">
+      {STEPS.map((step, index) => {
+        const isDone = index < current;
+        const isCurrent = index === current;
+        return (
+          <li
+            key={step}
+            aria-current={isCurrent ? "step" : undefined}
+            className={cn(
+              "flex items-center gap-2 transition-colors duration-150",
+              isCurrent
+                ? "font-semibold text-foreground"
+                : "text-muted-foreground",
+            )}
+          >
+            <span
+              className={cn(
+                "flex size-6 items-center justify-center rounded-full border text-xs font-semibold tabular-nums",
+                isCurrent &&
+                  "border-primary bg-primary text-primary-foreground",
+                isDone && "border-success-border bg-success-subtle",
+                !isCurrent && !isDone && "border-input",
+              )}
+            >
+              {isDone ? (
+                <Check
+                  className="size-3.5 text-success-emphasis"
+                  aria-label="Done"
+                />
+              ) : (
+                index + 1
+              )}
+            </span>
+            {step}
+          </li>
+        );
+      })}
     </ol>
   );
 }

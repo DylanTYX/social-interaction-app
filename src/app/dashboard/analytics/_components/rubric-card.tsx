@@ -12,7 +12,7 @@ import {
   roundTypeInText,
 } from "@/modules/rounds/domain/interview-rounds";
 import { ErrorStateCard } from "@/shared/components/error-state-card";
-import { SectionCard } from "@/shared/components/section-card";
+import { PageSection } from "@/shared/components/page-section";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
 
@@ -115,11 +115,11 @@ export function RubricCard({
   };
 
   return (
-    <SectionCard
+    <PageSection
       title="What your scores are made of"
       description={status === "ready" ? describe(breakdown) : undefined}
     >
       {renderBody()}
-    </SectionCard>
+    </PageSection>
   );
 }

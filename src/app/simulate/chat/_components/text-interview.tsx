@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import { ActivityLine } from "@/modules/interview/components/chat/activity-line";
@@ -20,18 +19,8 @@ import { useInterviewScreen } from "@/modules/interview/hooks/use-interview-scre
 import { useTranscriptAutoscroll } from "@/modules/interview/hooks/use-transcript-autoscroll";
 import { supportsCodeEditor } from "@/modules/rounds/domain/round-types";
 
+import { TextInterviewLoading } from "./text-interview-loading";
 import { useTextInterview } from "../_hooks/use-text-interview";
-
-export function TextInterviewLoading() {
-  return (
-    <div className="flex h-dvh items-center justify-center bg-muted/50">
-      <div className="flex items-center gap-3 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden />
-        Preparing your interview…
-      </div>
-    </div>
-  );
-}
 
 export function TextInterview() {
   const screen = useInterviewScreen("text");
@@ -90,7 +79,7 @@ export function TextInterview() {
   );
 
   return (
-    <div className="flex h-dvh flex-col bg-muted/40">
+    <div className="flex h-dvh flex-col bg-background">
       <h1 className="sr-only">Interview with {personaName}</h1>
       <InterviewTopBar screen={screen} isSending={isSending}>
         {isCoding && <CodingSteps messages={messages} />}
@@ -120,20 +109,18 @@ export function TextInterview() {
       ) : (
         <>
           <div className="flex-1 overflow-y-auto">
-            <div className="mx-auto max-w-3xl space-y-5 px-4 py-6">
+            <div className="mx-auto max-w-3xl space-y-8 px-4 py-8">
               {transcript}
             </div>
           </div>
-          <div className="border-t border-border bg-card">
-            <div className="mx-auto max-w-3xl p-4">
-              <ChatInput
-                // Remounted after every reply to clear the draft and the clock.
-                key={interview.replyCount}
-                onSend={(answer) => void sendAnswer(answer)}
-                disabled={isSending}
-                timeLimitSeconds={TEXT_ANSWER_TIME_LIMIT_SECONDS}
-              />
-            </div>
+          <div className="mx-auto w-full max-w-3xl px-4 pt-2 pb-5">
+            <ChatInput
+              // Remounted after every reply to clear the draft and the clock.
+              key={interview.replyCount}
+              onSend={(answer) => void sendAnswer(answer)}
+              disabled={isSending}
+              timeLimitSeconds={TEXT_ANSWER_TIME_LIMIT_SECONDS}
+            />
           </div>
         </>
       )}

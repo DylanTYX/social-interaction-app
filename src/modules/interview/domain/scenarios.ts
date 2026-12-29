@@ -1,5 +1,7 @@
 import { type LucideIcon, Wand2 } from "lucide-react";
 
+import type { JobDescriptionSetupConfig } from "@/modules/sessions/domain/setup-config";
+
 export const CUSTOM_SCENARIO_VALUE = "custom";
 
 interface ScenarioOption {
@@ -68,10 +70,29 @@ const LEGACY_SCENARIO_TITLES: Record<
   },
 };
 
+const MAX_TITLE_CHARS = 48;
+
+/** A role as a title: its first sentence, cut at a word if it is long. */
 export function briefTitle(brief: string): string {
-  const trimmed = brief.trim();
-  if (!trimmed) return CUSTOM_SCENARIO_OPTION.title;
-  return trimmed.length > 56 ? `${trimmed.slice(0, 56)}…` : trimmed;
+  const first = brief
+    .trim()
+    .split(/[\n;]|\.\s/)[0]
+    .replace(/\.$/, "");
+  if (!first) return CUSTOM_SCENARIO_OPTION.title;
+  if (first.length <= MAX_TITLE_CHARS) return first;
+  const cut = first.slice(0, MAX_TITLE_CHARS);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${cut.slice(0, lastSpace > 0 ? lastSpace : MAX_TITLE_CHARS).replace(/[\s,:–—-]+$/, "")}…`;
+}
+
+/** "Backend engineer, Northwind", from the attached job description. */
+function attachedRole(
+  job: Partial<JobDescriptionSetupConfig> | undefined,
+): string {
+  if (!job?.enabled) return "";
+  const role = job.roleTitle?.trim();
+  if (!role) return job.savedTitle?.trim() ?? "";
+  return [role, job.company?.trim()].filter(Boolean).join(", ");
 }
 
 export function getScenarioByValue(
@@ -109,18 +130,23 @@ export function getScenarioByValue(
 export function resolveScenarioForLaunch(setup: {
   scenarioValue: string;
   customScenarioBrief?: string;
+  jobDescription?: Partial<JobDescriptionSetupConfig>;
 }): { value: string; title: string; description: string } {
   const scenario = getScenarioByValue(
     setup.scenarioValue,
     setup.customScenarioBrief,
   );
-  const role = setup.customScenarioBrief?.trim();
+  const { value, title, description } = scenario;
+  if (value !== CUSTOM_SCENARIO_VALUE) return { value, title, description };
+
+  const attached = attachedRole(setup.jobDescription);
+  const role = setup.customScenarioBrief?.trim() || attached;
   return {
-    value: scenario.value,
-    title: scenario.title,
-    description:
-      scenario.value === CUSTOM_SCENARIO_VALUE && role
-        ? `The candidate is interviewing for: ${role}`
-        : scenario.description,
+    value,
+    // The advert names the job in fewer words than people type.
+    title: attached ? briefTitle(attached) : title,
+    description: role
+      ? `The candidate is interviewing for: ${role}`
+      : description,
   };
 }

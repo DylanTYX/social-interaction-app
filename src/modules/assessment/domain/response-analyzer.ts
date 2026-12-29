@@ -102,16 +102,11 @@ export async function analyzeResponse(
   openaiApiKey: string,
   options: AnalyzeResponseOptions = {},
 ): Promise<AnalysisResult> {
-  const jobContext = options.jobContext?.trim();
-  const jobContextBlock = jobContext
-    ? `\n\nROLE CONTEXT (use this to judge how the answer relates to the role, but do NOT invent details that are not in the answer):\n${jobContext}`
-    : "";
-
   const roundType = options.roundType ?? "behavioral";
   const { staticScaffold, variable } = buildAnalysisPrompt(
     candidateResponse,
     question,
-    jobContextBlock,
+    options.jobContext?.trim() || null,
     roundType,
   );
 

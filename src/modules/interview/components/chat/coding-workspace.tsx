@@ -55,14 +55,14 @@ export function CodingWorkspace({
           onValueChange={onPaneChange}
         />
       </div>
-      <div className="grid min-h-0 flex-1 lg:grid-cols-2">
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(20rem,2fr)_3fr]">
         <div
           className={cn(
-            "min-h-0 flex-col bg-muted/40 lg:flex",
+            "min-h-0 flex-col bg-background lg:flex",
             pane === "talk" ? "flex" : "hidden",
           )}
         >
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
+          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
             {problem && <ProblemCard problem={problem} />}
             {children}
           </div>

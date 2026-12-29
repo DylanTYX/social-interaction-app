@@ -15,6 +15,8 @@ interface AuthFormProps {
   description: string;
   feedback: AuthFeedback | null;
   submitLabel: string;
+  /** Replaces `submitLabel` while submitting. */
+  pendingLabel: string;
   isSubmitting: boolean;
   onSubmit: () => void;
   footer: { prompt: string; label: string; href: string };
@@ -27,6 +29,7 @@ export function AuthForm({
   description,
   feedback,
   submitLabel,
+  pendingLabel,
   isSubmitting,
   onSubmit,
   footer,
@@ -34,7 +37,7 @@ export function AuthForm({
 }: AuthFormProps) {
   return (
     <div>
-      <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
+      <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">
         {title}
       </h1>
       <p className="mt-2 text-base text-muted-foreground">{description}</p>
@@ -59,8 +62,9 @@ export function AuthForm({
         <Button
           type="submit"
           size="lg"
-          disabled={isSubmitting}
-          className="h-11 w-full text-[15px]"
+          isPending={isSubmitting}
+          pendingLabel={pendingLabel}
+          className="w-full"
         >
           {submitLabel}
         </Button>
@@ -99,7 +103,7 @@ export function AuthTextField({
       <Input
         id={id}
         required
-        className="h-11"
+        className="h-12"
         onChange={(event) => onValueChange(event.target.value)}
         {...props}
       />

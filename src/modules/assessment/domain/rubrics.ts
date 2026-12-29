@@ -459,3 +459,13 @@ export function rubricFor(
 ): readonly Criterion[] {
   return RUBRICS[roundType ?? "behavioral"] ?? RUBRICS.behavioral;
 }
+
+/** Null when that type of round is not marked on it. */
+export function findCriterion(
+  roundType: InterviewRoundType | null | undefined,
+  key: unknown,
+): Criterion | null {
+  return (
+    rubricFor(roundType).find((criterion) => criterion.key === key) ?? null
+  );
+}

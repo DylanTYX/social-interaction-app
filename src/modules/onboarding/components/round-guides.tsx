@@ -8,7 +8,6 @@ import { ROUND_GUIDES } from "@/modules/onboarding/domain/round-guides";
 import type { InterviewRoundType } from "@/modules/rounds/domain/interview-rounds";
 import { ROUND_TYPE_SPECS } from "@/modules/rounds/domain/round-types";
 import { PANEL_LABEL } from "@/shared/components/page-header";
-import { Card } from "@/shared/components/ui/card";
 import { UnderlineToggle } from "@/shared/components/underline-toggle";
 import { cn } from "@/shared/lib/utils";
 
@@ -23,61 +22,60 @@ export function RoundGuides() {
   const guide = ROUND_GUIDES[active];
 
   return (
-    <div className="space-y-4">
+    <div>
       <UnderlineToggle
         aria-label="Round type"
+        className="px-5 pt-4"
         value={active}
         onValueChange={setActive}
         options={ROUND_OPTIONS}
       />
 
-      <Card className="gap-0 py-0">
-        <div className="border-b border-border px-5 py-4">
-          <p className="font-display text-lg font-semibold tracking-tight text-balance text-foreground">
-            {guide.shape}
-          </p>
-          {spec.supports.codeEditor && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              This round has a code editor. The interviewer reads your code; it
-              is never run.
-            </p>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
-          <GuideList title="What scores well" items={guide.good} tone="good" />
-          <GuideList
-            title="What costs marks"
-            items={guide.costly}
-            tone="costly"
-          />
-        </div>
-
-        <div className="border-t border-border px-5 py-4">
-          <p className={PANEL_LABEL}>How each answer is marked</p>
+      <div className="border-b border-border px-5 py-4">
+        <p className="font-display text-lg font-semibold tracking-tight text-balance text-foreground">
+          {guide.shape}
+        </p>
+        {spec.supports.codeEditor && (
           <p className="mt-1 text-sm text-muted-foreground">
-            Every part is marked from 1 to 5. Your score is their average.
+            This round has a code editor. The interviewer reads your code; it is
+            never run.
           </p>
-          <dl className="mt-3 divide-y divide-border">
-            {rubricFor(active).map(({ key, label, anchors }) => (
-              <div
-                key={key}
-                className="grid gap-x-6 gap-y-1 py-3 text-sm sm:grid-cols-[10rem_1fr_1fr]"
-              >
-                <dt className="font-medium text-foreground">{label}</dt>
-                <dd className="text-muted-foreground">
-                  <span className="font-medium text-foreground">1</span>{" "}
-                  {anchors[0]}
-                </dd>
-                <dd className="text-muted-foreground">
-                  <span className="font-medium text-foreground">5</span>{" "}
-                  {anchors[4]}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </Card>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
+        <GuideList title="What scores well" items={guide.good} tone="good" />
+        <GuideList
+          title="What costs marks"
+          items={guide.costly}
+          tone="costly"
+        />
+      </div>
+
+      <div className="border-t border-border px-5 py-4">
+        <p className={PANEL_LABEL}>How each answer is marked</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Every part is marked from 1 to 5. Your score is their average.
+        </p>
+        <dl className="mt-3 divide-y divide-border">
+          {rubricFor(active).map(({ key, label, anchors }) => (
+            <div
+              key={key}
+              className="grid gap-x-6 gap-y-1 py-3 text-sm sm:grid-cols-[10rem_1fr_1fr]"
+            >
+              <dt className="font-medium text-foreground">{label}</dt>
+              <dd className="text-muted-foreground">
+                <span className="font-medium text-foreground">1</span>{" "}
+                {anchors[0]}
+              </dd>
+              <dd className="text-muted-foreground">
+                <span className="font-medium text-foreground">5</span>{" "}
+                {anchors[4]}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </div>
   );
 }
@@ -100,7 +98,7 @@ function GuideList({
           <li key={item} className="flex gap-2.5 text-sm leading-relaxed">
             <Icon
               className={cn(
-                "mt-1 h-3.5 w-3.5 shrink-0",
+                "mt-1 size-3.5 shrink-0",
                 tone === "good" ? "text-success" : "text-muted-foreground/70",
               )}
               aria-hidden

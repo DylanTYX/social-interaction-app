@@ -67,11 +67,11 @@ function Exemplar({ text }: { text: string }) {
         className={cn(
           LABEL,
           "group/exemplar w-full cursor-pointer rounded-xl px-4 py-3 text-left text-foreground/80",
-          "outline-none focus-visible:ring-[3px] focus-visible:ring-primary-muted",
+          "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
         )}
       >
         See a full example answer
-        <ChevronRight className="ml-auto h-4 w-4 transition-transform group-data-[state=open]/exemplar:rotate-90 motion-reduce:transition-none" />
+        <ChevronRight className="ml-auto size-4 transition-transform group-data-[state=open]/exemplar:rotate-90 motion-reduce:transition-none" />
       </CollapsibleTrigger>
       <CollapsibleContent className="border-t border-border px-4 pb-4 pt-3">
         <p className="text-xs text-muted-foreground">

@@ -27,7 +27,7 @@ export function SecurityCard({ email }: { email: string }) {
 
   const handleReset = async () => {
     if (!email) return;
-    if (await reset.run()) toast.success("Password reset email sent.");
+    if (await reset.run()) toast.success("Password reset email sent");
   };
 
   const handleSignOut = async () => {
@@ -55,14 +55,11 @@ export function SecurityCard({ email }: { email: string }) {
         <Button
           variant="outline"
           onClick={() => void handleReset()}
-          disabled={reset.isPending}
+          isPending={reset.isPending}
+          pendingLabel="Sending…"
         >
           <KeyRound />
-          {reset.isPending
-            ? "Sending…"
-            : reset.isDone
-              ? "Send again"
-              : "Email me a reset link"}
+          {reset.isDone ? "Send again" : "Email me a reset link"}
         </Button>
       </SettingsRow>
       <SettingsRow

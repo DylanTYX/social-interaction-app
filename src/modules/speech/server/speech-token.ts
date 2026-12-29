@@ -38,10 +38,7 @@ export async function issueSpeechToken(): Promise<{
       response.status,
       detail,
     );
-    throw new ClientVisibleError(
-      "Speech service is unavailable right now.",
-      502,
-    );
+    throw new ClientVisibleError("Voice is unavailable right now.", 502);
   }
 
   return {

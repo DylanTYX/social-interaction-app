@@ -1,11 +1,10 @@
 import { SIGNAL_READINGS } from "@/modules/assessment/domain/signal-readings";
 import type { BehavioralSignalType } from "@/modules/assessment/domain/text-metrics";
 import { PANEL_LABEL } from "@/shared/components/page-header";
-import { Card } from "@/shared/components/ui/card";
 import { capitalise } from "@/shared/lib/text";
 import { cn } from "@/shared/lib/utils";
 
-import { GuideSection } from "./guide-layout";
+import { GuideTopic } from "./guide-layout";
 
 /** The wording `detectBehavioralSignals` listens for, and what to say instead. */
 const EVIDENCE_ROWS: Record<
@@ -48,45 +47,44 @@ const EVIDENCE_GRID =
 
 export function EvidenceGuide() {
   return (
-    <GuideSection
+    <GuideTopic
+      id="evidence"
       title="Back up every claim"
-      description="Some wording leaves your part unclear. The words alone don't lower your score: they prompt a follow-up, often quoting you, and the evidence you give then is what gets scored."
+      description="Some wording leaves your part unclear, so it gets a follow-up question."
     >
-      <Card className="gap-0 py-0">
-        <div
-          className={cn(
-            "hidden border-b border-border px-5 py-3 md:grid",
-            EVIDENCE_GRID,
-          )}
-          aria-hidden
-        >
-          <p className={PANEL_LABEL}>If you say</p>
-          <p className={PANEL_LABEL}>The report reads</p>
-          <p className={PANEL_LABEL}>Say instead</p>
-        </div>
-        <dl className="divide-y divide-border">
-          {(Object.keys(EVIDENCE_ROWS) as BehavioralSignalType[]).map(
-            (signal) => (
-              <div
-                key={signal}
-                className={cn("grid gap-1 px-5 py-3.5 text-sm", EVIDENCE_GRID)}
-              >
-                <dt className="font-medium text-foreground">
-                  {EVIDENCE_ROWS[signal].youSay}
-                </dt>
-                <dd className="text-warning-emphasis">
-                  <span className="sr-only">The report reads: </span>
-                  {capitalise(SIGNAL_READINGS[signal])}
-                </dd>
-                <dd className="text-muted-foreground">
-                  <span className="sr-only">Say instead: </span>
-                  {EVIDENCE_ROWS[signal].instead}
-                </dd>
-              </div>
-            ),
-          )}
-        </dl>
-      </Card>
-    </GuideSection>
+      <div
+        className={cn(
+          "hidden border-b border-border px-5 py-3 md:grid",
+          EVIDENCE_GRID,
+        )}
+        aria-hidden
+      >
+        <p className={PANEL_LABEL}>If you say</p>
+        <p className={PANEL_LABEL}>What it leaves open</p>
+        <p className={PANEL_LABEL}>Say instead</p>
+      </div>
+      <dl className="divide-y divide-border">
+        {(Object.keys(EVIDENCE_ROWS) as BehavioralSignalType[]).map(
+          (signal) => (
+            <div
+              key={signal}
+              className={cn("grid gap-1 px-5 py-3.5 text-sm", EVIDENCE_GRID)}
+            >
+              <dt className="font-medium text-foreground">
+                {EVIDENCE_ROWS[signal].youSay}
+              </dt>
+              <dd className="text-warning-emphasis">
+                <span className="sr-only">What it leaves open: </span>
+                {capitalise(SIGNAL_READINGS[signal])}
+              </dd>
+              <dd className="text-muted-foreground">
+                <span className="sr-only">Say instead: </span>
+                {EVIDENCE_ROWS[signal].instead}
+              </dd>
+            </div>
+          ),
+        )}
+      </dl>
+    </GuideTopic>
   );
 }

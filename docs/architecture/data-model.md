@@ -117,6 +117,6 @@ functions match the tables.
 ## Retention
 
 Data stays until it is deleted. Settings offers a JSON export and a button that
-deletes all sessions. The export covers sessions with their messages, personas
-and job descriptions; it does not include resumes. There is no automatic expiry
+deletes all sessions. The export covers the profile, sessions with their
+messages, personas, job descriptions and resumes. There is no automatic expiry
 and no in-app account deletion.

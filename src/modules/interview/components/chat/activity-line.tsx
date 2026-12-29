@@ -1,6 +1,6 @@
-import { Loader2 } from "lucide-react";
 import type { ComponentProps } from "react";
 
+import { Spinner } from "@/shared/components/ui/spinner";
 import { cn } from "@/shared/lib/utils";
 
 /** A spinner and what it is waiting for, in the transcript. */
@@ -18,7 +18,7 @@ export function ActivityLine({
       )}
       {...props}
     >
-      <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden />
+      <Spinner className="text-primary" />
       {children}
     </div>
   );

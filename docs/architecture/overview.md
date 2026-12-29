@@ -71,14 +71,11 @@ it.
 flowchart TD
   shell --> auth
   shell --> onboarding
-  onboarding --> interview
-  onboarding --> sessions
   onboarding --> assessment
   onboarding --> rounds
   interview --> documents
   interview --> personas
   interview --> sessions
-  interview --> question-bank
   interview --> assessment
   interview --> rounds
   interview --> speech
@@ -90,7 +87,6 @@ flowchart TD
   progress --> personas
   progress --> assessment
   progress --> rounds
-  progress --> speech
   coaching --> question-bank
   coaching --> assessment
   coaching --> rounds
@@ -104,7 +100,6 @@ flowchart TD
   sessions --> assessment
   sessions --> rounds
   sessions --> speech
-  personas --> assessment
   personas --> speech
   assessment --> rounds
   question-bank --> rounds

@@ -3,17 +3,16 @@
 import { useState } from "react";
 
 import {
-  emptyResumeDraft,
-  ResumeAddForm,
+  DocumentLibraryView,
+  type DocumentLibraryConfig,
+} from "@/modules/documents/components/document-library-view";
+import {
+  ADD_RESUME,
   type ResumeDraft,
   useResumeCreator,
 } from "@/modules/documents/components/resume-add-form";
 import { ResumeEditDialog } from "@/modules/documents/components/resume-edit-dialog";
 import { ResumePreviewDialog } from "@/modules/documents/components/resume-preview-dialog";
-import {
-  SavedDocumentsCard,
-  type SavedDocumentsConfig,
-} from "@/modules/documents/components/saved-documents-card";
 import {
   describeDocumentDelete,
   type DocumentUsage,
@@ -23,17 +22,18 @@ import {
   useResumes,
 } from "@/modules/documents/hooks/use-resumes";
 import { PageContainer, PageHeader } from "@/shared/components/page-header";
-import { SectionCard } from "@/shared/components/section-card";
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
 
-const SAVED: SavedDocumentsConfig<ResumeField> = {
-  title: "Saved resumes",
+const LIBRARY: DocumentLibraryConfig<ResumeField, ResumeDraft> = {
+  add: ADD_RESUME,
   searchPlaceholder: "Search title or version…",
   searchLabel: "Search resumes",
   loadErrorTitle: "Couldn't load your resumes",
   noMatchTitle: "No resumes match that search",
   clearLabel: "Clear search",
-  emptyTitle: "No saved resumes yet",
+  emptyTitle: "No resumes yet",
+  emptyDescription:
+    "Add the one you apply with. The interviewer can then ask about your own work.",
   deleteLabel: "Delete resume",
   deleteTitle: "Delete this resume?",
   describeDelete: (usage: DocumentUsage | null | undefined) =>
@@ -51,38 +51,17 @@ export default function ResumesPage() {
   const debouncedQuery = useDebouncedValue(query);
   const library = useResumes({ query: debouncedQuery });
 
-  const [draft, setDraft] = useState<ResumeDraft>(emptyResumeDraft);
-  const creator = useResumeCreator(library);
-
   return (
     <PageContainer>
       <PageHeader
         title="Resumes"
-        description="Save the resume you're applying with, and reuse it across interviews. The interviewer reads the one you pick and asks about what's actually on it."
+        description="Pick one when you set up an interview, and you are asked about what is on it."
       />
 
-      <SectionCard
-        title="Add a resume"
-        description="Paste it or upload it as a PDF. The text is sent to OpenAI to generate questions, so don't include anything you wouldn't want sent to a third party."
-      >
-        <ResumeAddForm
-          draft={draft}
-          onDraftChange={setDraft}
-          busy={creator.busy}
-          error={creator.error ?? library.error}
-          onSubmitText={async () => {
-            if (await creator.submitText(draft)) setDraft(emptyResumeDraft());
-          }}
-          onSubmitFile={async (file) => {
-            if (await creator.submitFile(draft, file))
-              setDraft(emptyResumeDraft());
-          }}
-        />
-      </SectionCard>
-
-      <SavedDocumentsCard
-        config={SAVED}
+      <DocumentLibraryView
+        config={LIBRARY}
         library={library}
+        creator={useResumeCreator(library)}
         items={library.items}
         query={query}
         onQueryChange={setQuery}

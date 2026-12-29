@@ -31,7 +31,7 @@ export function SidebarAccount({ isCollapsed }: { isCollapsed: boolean }) {
   };
 
   return (
-    <div className="border-t border-sidebar-border p-2">
+    <div className="border-t border-sidebar-border p-3">
       <div
         className={cn(
           "flex items-center gap-3 rounded-lg p-2",
@@ -43,13 +43,7 @@ export function SidebarAccount({ isCollapsed }: { isCollapsed: boolean }) {
           className="shrink-0 rounded-full transition-opacity hover:opacity-90"
           aria-label="Account settings"
         >
-          {/* The avatar's usual navy would vanish against the sidebar. */}
-          <InitialsAvatar
-            name={displayName}
-            size="sm"
-            tone="you"
-            className="bg-white text-navy"
-          />
+          <InitialsAvatar name={displayName} size="sm" tone="you" />
         </Link>
         {!isCollapsed && (
           <>

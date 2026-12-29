@@ -36,8 +36,7 @@ export function useSessionFilters() {
   const [showArchived, setShowArchived] = useState(false);
   const debouncedQuery = useDebouncedValue(values.query);
 
-  /** Leaves the Archived tab alone: it is a place, not a filter. */
-  const clearNarrowing = () => setValues(NO_NARROWING);
+  const { mode, status, tag } = values;
 
   return {
     values,
@@ -47,20 +46,23 @@ export function useSessionFilters() {
     setSort,
     showArchived,
     setShowArchived,
-    clearNarrowing,
+    /** How many choices behind the Filters button are hiding interviews. */
+    activeFilters: [mode, status, tag].filter((value) => value !== "all")
+      .length,
+    /** Leaves the search and the Archived tab alone: both are on show. */
+    clearChoices: () => setValues({ ...NO_NARROWING, query: values.query }),
     clearAll: () => {
-      clearNarrowing();
+      setValues(NO_NARROWING);
       setShowArchived(false);
     },
-    isNarrowed: isNarrowing(values),
     /** Uses the debounced query, so it describes the list on screen. */
     hasFilters:
       showArchived || isNarrowing({ ...values, query: debouncedQuery }),
     request: {
       query: debouncedQuery,
-      mode: unlessAll(values.mode),
-      status: unlessAll(values.status),
-      tag: unlessAll(values.tag),
+      mode: unlessAll(mode),
+      status: unlessAll(status),
+      tag: unlessAll(tag),
       sort,
       archived: showArchived ? ("archived" as const) : ("active" as const),
     },

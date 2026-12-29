@@ -19,7 +19,7 @@ export interface DocumentAddFormProps<TDraft> {
   onSubmitFile: (file: File) => void;
   busy: boolean;
   error?: string | null;
-  submitLabel?: string;
+  submitLabel: string;
 }
 
 /** A document's own fields, its text or PDF, and the button that saves it. */
@@ -50,11 +50,7 @@ export function DocumentAddForm({
   fields: ReactNode;
   /** Shown under the text. */
   textTools?: ReactNode;
-  submitLabel: string;
-} & Omit<
-  DocumentAddFormProps<never>,
-  "draft" | "onDraftChange" | "submitLabel"
->) {
+} & Omit<DocumentAddFormProps<never>, "draft" | "onDraftChange">) {
   const [rejection, setRejection] = useState<string | null>(null);
 
   const length = text.trim().length;
@@ -95,9 +91,11 @@ export function DocumentAddForm({
               type="button"
               size="sm"
               onClick={onSubmitText}
-              disabled={busy || length < minChars}
+              disabled={length < minChars}
+              isPending={busy}
+              pendingLabel="Saving…"
             >
-              {busy ? "Saving…" : submitLabel}
+              {submitLabel}
             </Button>
           }
         />

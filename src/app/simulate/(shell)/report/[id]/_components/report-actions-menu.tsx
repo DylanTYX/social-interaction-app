@@ -32,7 +32,9 @@ export function ReportActionsMenu({
       toast.success(next ? "Pinned to the top of your interviews" : "Unpinned");
     } catch (err) {
       onPinnedChange(!next);
-      toast.error(toUserMessage(err, "Couldn't update this session."));
+      toast.error(
+        toUserMessage(err, "Couldn't update this interview. Try again."),
+      );
     }
   };
 
@@ -41,7 +43,7 @@ export function ReportActionsMenu({
       await navigator.clipboard.writeText(window.location.href);
       toast.success("Report link copied to clipboard");
     } catch {
-      toast.error("Couldn't copy the link");
+      toast.error("Couldn't copy the link. Try again.");
     }
   };
 
@@ -54,22 +56,18 @@ export function ReportActionsMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={() => void togglePin()}>
-          {pinned ? (
-            <PinOff className="h-4 w-4" />
-          ) : (
-            <Pin className="h-4 w-4" />
-          )}
+          {pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
           {pinned
             ? "Unpin from your interviews"
             : "Pin to top of your interviews"}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void copyLink()}>
-          <Link2 className="h-4 w-4" />
+          <Link2 className="size-4" />
           Copy link
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => window.print()}>
-          <Printer className="h-4 w-4" />
+          <Printer className="size-4" />
           Download PDF
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -47,7 +47,7 @@ export function TagEditor({
       const session = await patchSessionRequest(sessionId, { tags: next });
       onChange(session.tags);
     } catch (err) {
-      toast.error(toUserMessage(err, "Couldn't update tags."));
+      toast.error(toUserMessage(err, "Couldn't update the tags. Try again."));
     } finally {
       setSaving(false);
     }
@@ -62,7 +62,7 @@ export function TagEditor({
     const next = addTag(tags, tag);
     if (next.length === tags.length) return;
     if (next.length > MAX_SESSION_TAGS) {
-      toast.error(`A session can have up to ${MAX_SESSION_TAGS} tags.`);
+      toast.error(`An interview can have up to ${MAX_SESSION_TAGS} tags.`);
       return;
     }
     await save(next);

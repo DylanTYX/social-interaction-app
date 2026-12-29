@@ -42,7 +42,7 @@ export function DocumentPreviewDialog({
 
   return (
     <Dialog open={item !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] sm:max-w-2xl">
+      <DialogContent className="max-h-[85dvh] sm:max-w-2xl">
         <DialogHeader className="text-left">
           <DialogTitle className="pr-6">
             {item?.title ?? fallbackTitle}
@@ -51,7 +51,7 @@ export function DocumentPreviewDialog({
         </DialogHeader>
 
         {/* The body scrolls, not the dialog, so the header stays in view. */}
-        <div className="max-h-[60vh] overflow-y-auto pr-1">
+        <div className="max-h-[60dvh] overflow-y-auto pr-1">
           <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/80">
             {item?.rawText}
           </p>

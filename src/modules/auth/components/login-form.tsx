@@ -78,7 +78,8 @@ export function LoginForm() {
       title="Sign in"
       description="Pick up where you left off."
       feedback={feedback}
-      submitLabel={isSubmitting ? "Signing in…" : "Sign in"}
+      submitLabel="Sign in"
+      pendingLabel="Signing in…"
       isSubmitting={isSubmitting}
       onSubmit={() => void handleSubmit()}
       footer={{
@@ -104,9 +105,10 @@ export function LoginForm() {
             variant="link"
             size="inline"
             onClick={() => void handleForgotPassword()}
-            disabled={isSendingReset}
+            isPending={isSendingReset}
+            pendingLabel="Sending…"
           >
-            {isSendingReset ? "Sending…" : "Forgot password?"}
+            Forgot password?
           </Button>
         </div>
         <PasswordInput

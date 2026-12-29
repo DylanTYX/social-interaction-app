@@ -21,6 +21,7 @@ const HIGHLIGHTS = [
     "A stronger version",
     " of any answer you choose, to compare with your own.",
   ],
+  ["A quick drill on your weakest part", ", one click from the report."],
   [
     "Your progress over time",
     ", so you can see what is getting better and what is not.",

@@ -1,5 +1,6 @@
 import type { PersonaConfig } from "@/modules/personas/domain/persona-engine";
 import { parsePersonaConfig } from "@/modules/personas/domain/persona-schema";
+import { withCurrentBackground } from "@/modules/personas/domain/preset-history";
 import {
   createDefaultInterviewLoop,
   type InterviewLoopConfig,
@@ -175,13 +176,16 @@ export function normalizeSetup(
     return defaultSetup;
   }
 
+  const personaConfig = parsePersonaConfig(setup.personaConfig);
+
   return {
     ...defaultSetup,
     ...setup,
     // A draft saved before levels existed has none, and no level is shown chosen.
     level: isPracticeLevel(setup.level) ? setup.level : undefined,
-    personaConfig:
-      parsePersonaConfig(setup.personaConfig) ?? defaultSetup.personaConfig,
+    personaConfig: personaConfig
+      ? withCurrentBackground(personaConfig)
+      : defaultSetup.personaConfig,
     personaLibraryId: setup.personaLibraryId,
     customScenarioBrief:
       typeof setup.customScenarioBrief === "string"

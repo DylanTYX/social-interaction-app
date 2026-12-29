@@ -10,7 +10,7 @@ import {
   MIN_ANSWERS_TO_COMPARE,
 } from "@/modules/progress/domain/progress-insights";
 import { LONG_PAUSE_SECONDS } from "@/modules/speech/domain/speech-metrics";
-import { SectionCard } from "@/shared/components/section-card";
+import { PageSection } from "@/shared/components/page-section";
 
 function describeChange({ recent, earlier }: DeliverySummary): string {
   if (earlier?.fillersPer100 == null || recent.fillersPer100 === null) {
@@ -76,20 +76,20 @@ export function VoiceDeliveryCard({
 }) {
   if (!summary) {
     return (
-      <SectionCard
+      <PageSection
         title="How you sound"
         description="Pace, filler words and long pauses across your voice interviews."
       >
         <NotEnoughData>
           Answer questions in a voice interview to start tracking how you sound.
         </NotEnoughData>
-      </SectionCard>
+      </PageSection>
     );
   }
 
   const { answers } = summary.recent;
   return (
-    <SectionCard title="How you sound" description={describeChange(summary)}>
+    <PageSection title="How you sound" description={describeChange(summary)}>
       <DeliveryMetricGrid
         metrics={describeMetrics(summary)}
         className="grid-cols-1 sm:grid-cols-3"
@@ -98,6 +98,6 @@ export function VoiceDeliveryCard({
         Your last {answers} spoken answer{answers === 1 ? "" : "s"} in voice
         interviews. This does not affect your scores.
       </p>
-    </SectionCard>
+    </PageSection>
   );
 }

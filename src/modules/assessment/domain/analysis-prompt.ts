@@ -3,6 +3,10 @@ import {
   type InterviewRoundType,
   ROUND_TYPE_LABELS,
 } from "@/modules/rounds/domain/interview-rounds";
+import {
+  UNTRUSTED_ANSWER_RULE,
+  untrustedBlock,
+} from "@/shared/llm/untrusted-content";
 
 import { type Criterion, rubricFor } from "./rubrics";
 import { formatSignalLines } from "./text-metrics";
@@ -21,7 +25,7 @@ function formatCriterion({ key, label, anchors }: Criterion): string {
 export function buildAnalysisPrompt(
   candidateResponse: string,
   question: string,
-  jobContextBlock: string,
+  jobContext: string | null,
   roundType: InterviewRoundType,
 ): { staticScaffold: string; variable: string } {
   const rubric = rubricFor(roundType);
@@ -38,6 +42,7 @@ Rules:
 - Between two descriptions, choose the lower one unless every part of the higher one is met.
 - Use null only when the question gave them no reason to show that criterion. If they could have shown it and did not, give 1 or 2.
 - If the answer does not deal with the question at all, give every criterion 1.
+- ${UNTRUSTED_ANSWER_RULE}
 - A follow-up question asks about one part of an earlier answer. Use null for the parts it did not ask about.
 
 Write the notes first, because the marks must follow from them. Notes speak to the person who answered, as "you", in plain words and under 20 words each. Point to what they actually said.
@@ -65,13 +70,15 @@ ${rubric.map(({ key }) => `    "${key}": 1-5 or null`).join(",\n")}
     ? `\n\nPhrases found in the answer that may be claims without evidence:\n${signalLines}\nDo not mark the words themselves down. Mark down the evidence that is missing, if it is.`
     : "";
 
+  const jobContextBlock = jobContext
+    ? `Use the role below to judge how the answer relates to it, but do not invent details that are not in the answer.\n${untrustedBlock("ROLE", jobContext)}`
+    : "";
+
   const variable = `${jobContextBlock}${codeBlock}${signalBlock}
 
-QUESTION ASKED:
-${question}
+${untrustedBlock("QUESTION", question)}
 
-ANSWER:
-${candidateResponse}`;
+${untrustedBlock("ANSWER", candidateResponse)}`.trim();
 
   return { staticScaffold, variable };
 }

@@ -35,7 +35,8 @@ export const RECRUITER_SCREEN_QUESTIONS: DrillQuestion[] = [
   {
     id: "scr-7",
     category: "recruiter_screen",
-    prompt: "Talk me through the most relevant thing on your CV for this role.",
+    prompt:
+      "Talk me through the most relevant thing on your resume for this role.",
   },
   {
     id: "scr-8",
@@ -67,7 +68,7 @@ export const RECRUITER_SCREEN_QUESTIONS: DrillQuestion[] = [
     id: "scr-13",
     category: "recruiter_screen",
     prompt:
-      "Tell me about a project on your CV in ninety seconds — assume I'm not technical.",
+      "Tell me about a project on your resume in ninety seconds — assume I'm not technical.",
   },
   {
     id: "scr-14",
@@ -89,7 +90,7 @@ export const RECRUITER_SCREEN_QUESTIONS: DrillQuestion[] = [
     id: "scr-17",
     category: "recruiter_screen",
     prompt:
-      "Is there anything on your CV you'd want to explain before we go further?",
+      "Is there anything on your resume you'd want to explain before we go further?",
   },
   {
     id: "scr-18",

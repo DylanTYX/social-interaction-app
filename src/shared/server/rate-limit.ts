@@ -75,7 +75,7 @@ export function enforceRateLimit(
   if (result.ok) return null;
 
   return NextResponse.json(
-    { error: "Too many requests. Please slow down and try again shortly." },
+    { error: "Too many requests. Wait a moment, then try again." },
     {
       status: 429,
       headers: {

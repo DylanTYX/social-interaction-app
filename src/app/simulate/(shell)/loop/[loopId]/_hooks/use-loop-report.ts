@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import type { PracticeFocus } from "@/modules/assessment/domain/practice-focus";
 import type { InterviewRoundType } from "@/modules/rounds/domain/interview-rounds";
 import {
   GENERIC_ERROR_MESSAGE,
@@ -18,6 +19,7 @@ export interface LoopRound {
   status: string;
   averageScore: number | null;
   turnCount: number;
+  focus: PracticeFocus | null;
   strengths: string[];
   gaps: string[];
 }
@@ -27,7 +29,6 @@ interface LoopReport {
   totals: {
     roundsCompleted: number;
     roundsTotal: number;
-    averageScore: number | null;
     totalTurns: number;
     totalMinutes: number;
   };
@@ -37,6 +38,7 @@ interface LoopReport {
 export function useLoopReport(loopId: string) {
   const [report, setReport] = useState<LoopReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,7 +52,7 @@ export function useLoopReport(loopId: string) {
         if (!response.ok) {
           throw new UserFacingError(
             response.status === 404
-              ? "This full day could not be found."
+              ? "We couldn't find this full day."
               : "Couldn't load this report. Try again.",
           );
         }
@@ -64,7 +66,12 @@ export function useLoopReport(loopId: string) {
     return () => {
       cancelled = true;
     };
-  }, [loopId]);
+  }, [loopId, attempt]);
 
-  return { report, error };
+  const retry = () => {
+    setError(null);
+    setAttempt((count) => count + 1);
+  };
+
+  return { report, error, retry };
 }
