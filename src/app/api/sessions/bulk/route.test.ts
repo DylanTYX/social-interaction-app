@@ -1,28 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * Bulk session actions. The route adds no permission of its own — every write
- * goes through the same single-session paths — so these pin the parts that
- * are its own: validation, the per-session tag merge, and counting failures
- * instead of failing the batch.
- */
-
 const getCurrentUser = vi.fn();
 const patchSession = vi.fn();
 const deleteSession = vi.fn();
 const getSessionTags = vi.fn();
 
-vi.mock("@/lib/supabase/server", () => ({
+vi.mock("@/shared/supabase/server", () => ({
   getCurrentUser: () => getCurrentUser(),
 }));
 
-vi.mock("@/lib/db/sessions", () => ({
+vi.mock("@/modules/sessions/server/session-repository", () => ({
   patchSession: (...args: unknown[]) => patchSession(...args),
   deleteSession: (...args: unknown[]) => deleteSession(...args),
   getSessionTags: (...args: unknown[]) => getSessionTags(...args),
 }));
 
-const { POST } = await import("@/app/api/sessions/bulk/route");
+const { POST } = await import("./route");
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -70,11 +63,20 @@ describe("POST /api/sessions/bulk", () => {
   });
 
   it("adds a tag per session, skipping ones that already have it in any case", async () => {
-    getSessionTags.mockResolvedValue(new Map([[A, ["Acme"]], [B, []]]));
-    const response = await post({ ids: [A, B], action: "add_tag", tag: "acme" });
+    getSessionTags.mockResolvedValue(
+      new Map([
+        [A, ["Acme"]],
+        [B, []],
+      ]),
+    );
+    const response = await post({
+      ids: [A, B],
+      action: "add_tag",
+      tag: "acme",
+    });
 
     expect(await response.json()).toEqual({ updated: 2, failed: 0 });
-    // A already had it: no write. B gets it.
+    // A already had it: no write.
     expect(patchSession).toHaveBeenCalledTimes(1);
     expect(patchSession).toHaveBeenCalledWith({}, B, { tags: ["acme"] });
   });
@@ -82,7 +84,11 @@ describe("POST /api/sessions/bulk", () => {
   it("counts a session it cannot read as failed rather than failing the batch", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     getSessionTags.mockResolvedValue(new Map([[A, []]]));
-    const response = await post({ ids: [A, C], action: "add_tag", tag: "Round 2" });
+    const response = await post({
+      ids: [A, C],
+      action: "add_tag",
+      tag: "Round 2",
+    });
     expect(await response.json()).toEqual({ updated: 1, failed: 1 });
   });
 

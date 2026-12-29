@@ -1,27 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SessionRecord } from "@/lib/db/sessions";
-import type { InterviewLoopConfig } from "@/lib/interview-rounds";
-import type { PersonaConfig } from "@/lib/persona-engine";
-import { createDefaultInterviewSetup } from "@/lib/interview-setup";
+
+import type { PersonaConfig } from "@/modules/personas/domain/persona-engine";
+import type { InterviewLoopConfig } from "@/modules/rounds/domain/interview-rounds";
 import {
   buildLaunchMetaFromSetup,
   type SessionLaunchMeta,
-} from "@/lib/session-launch-meta";
+} from "@/modules/sessions/domain/session-launch-meta";
+import { createDefaultInterviewSetup } from "@/modules/sessions/domain/setup-config";
+import type { SessionRecord } from "@/modules/sessions/server/session-record";
 
-/**
- * The handover between rounds of a multi-round loop.
- *
- * `getCurrentUser` and the database helpers are mocked; the loop arithmetic,
- * the launch-meta carry-over and the brief are real. What is under test is what
- * this route decides on its own: who may advance a session, whether there is a
- * round left to advance to, that a double-click does not create two round twos,
- * and what the next session inherits — the loop position, the documents still
- * attached, the interviewer, and one note from the rounds already run.
- *
- * As with the other session routes, ownership is enforced by RLS: a foreign id
- * reads back as no session at all, which is what `getSession` returning null
- * stands in for here.
- */
+/** The handover between rounds of a multi-round loop. */
 
 const getCurrentUser = vi.fn();
 const getSession = vi.fn();
@@ -31,31 +19,49 @@ const listTurnAnalyses = vi.fn();
 const listSessionsInLoop = vi.fn();
 const listPersonas = vi.fn();
 
-vi.mock("@/lib/supabase/server", () => ({
+vi.mock("@/shared/supabase/server", () => ({
   getCurrentUser: () => getCurrentUser(),
 }));
 
-vi.mock("@/lib/db/sessions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/db/sessions")>();
-  return {
-    ...actual,
-    getSession: (...args: unknown[]) => getSession(...args),
-    createSession: (...args: unknown[]) => createSession(...args),
-    listMessages: (...args: unknown[]) => listMessages(...args),
-    listTurnAnalyses: (...args: unknown[]) => listTurnAnalyses(...args),
-    listSessionsInLoop: (...args: unknown[]) => listSessionsInLoop(...args),
-  };
-});
+vi.mock(
+  "@/modules/sessions/server/session-repository",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/modules/sessions/server/session-repository")
+      >();
+    return {
+      ...actual,
+      getSession: (...args: unknown[]) => getSession(...args),
+      createSession: (...args: unknown[]) => createSession(...args),
+      listSessionsInLoop: (...args: unknown[]) => listSessionsInLoop(...args),
+    };
+  },
+);
 
-vi.mock("@/lib/db/personas", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/db/personas")>();
-  return {
-    ...actual,
-    listPersonas: (...args: unknown[]) => listPersonas(...args),
-  };
-});
+vi.mock("@/modules/sessions/server/message-repository", () => ({
+  listMessages: (...args: unknown[]) => listMessages(...args),
+}));
 
-const { POST } = await import("@/app/api/sessions/[id]/next-round/route");
+vi.mock("@/modules/sessions/server/turn-analysis-repository", () => ({
+  listTurnAnalyses: (...args: unknown[]) => listTurnAnalyses(...args),
+}));
+
+vi.mock(
+  "@/modules/personas/server/persona-repository",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/modules/personas/server/persona-repository")
+      >();
+    return {
+      ...actual,
+      listPersonas: (...args: unknown[]) => listPersonas(...args),
+    };
+  },
+);
+
+const { POST } = await import("./route");
 
 const ROUND_1_ID = "77777777-7777-4777-8777-777777777771";
 const ROUND_2_ID = "77777777-7777-4777-8777-777777777772";
@@ -90,7 +96,10 @@ const HIRING_MANAGER: PersonaConfig = {
   warmth: 4,
 };
 
-function loop(currentRoundIndex: number, personaForRound3?: string): InterviewLoopConfig {
+function loop(
+  currentRoundIndex: number,
+  personaForRound3?: string,
+): InterviewLoopConfig {
   return {
     enabled: true,
     templateId: "custom",
@@ -163,7 +172,11 @@ function makeSession(overrides: Partial<SessionRecord> = {}): SessionRecord {
     metrics: null,
     launchMeta: launchFor(interviewLoop),
     loopId: LOOP_ID,
-    loopProgress: { loopId: LOOP_ID, loop: interviewLoop, completedSessionIds: [] },
+    loopProgress: {
+      loopId: LOOP_ID,
+      loop: interviewLoop,
+      completedSessionIds: [],
+    },
     competencyCoverage: null,
     title: null,
     tags: [],
@@ -211,7 +224,10 @@ beforeEach(() => {
   // A fresh user per test, because the rate limiter is process-wide.
   userCounter += 1;
   userId = `next-round-user-${userCounter}`;
-  getCurrentUser.mockResolvedValue({ supabase: SUPABASE, user: { id: userId } });
+  getCurrentUser.mockResolvedValue({
+    supabase: SUPABASE,
+    user: { id: userId },
+  });
 
   getSession.mockResolvedValue(makeSession());
   listSessionsInLoop.mockResolvedValue([makeSession()]);
@@ -375,8 +391,7 @@ describe("POST /api/sessions/[id]/next-round — creating the next round", () =>
   });
 
   it("rebuilds the brief from the chain rather than appending to the inherited one", async () => {
-    // Round 2 already carries a brief from round 1. Appending to it is how the
-    // preamble came to appear twice in round 3 and three times in round 4.
+    // Round 2 already carries a brief from round 1.
     const inherited = `${BRIEF_PREAMBLE}\nRecruiter screen (Screening) — scored 71/100`;
     const roundOne = makeSession();
     const roundTwo = makeSession({
@@ -484,7 +499,10 @@ describe("POST /api/sessions/[id]/next-round — creating the next round", () =>
 
     await call(ROUND_1_ID);
 
-    expect(created()).toMatchObject({ jobDescriptionId: null, resumeId: RESUME_ID });
+    expect(created()).toMatchObject({
+      jobDescriptionId: null,
+      resumeId: RESUME_ID,
+    });
     expect(created().launchMeta.jobDescription).toMatchObject({
       enabled: false,
       savedId: null,
@@ -517,7 +535,9 @@ describe("POST /api/sessions/[id]/next-round — creating the next round", () =>
   it("keeps the inherited brief when no earlier round was scored", async () => {
     listTurnAnalyses.mockResolvedValue([]);
     getSession.mockResolvedValue(
-      makeSession({ launchMeta: launchFor(loop(0), { loopBrief: "Earlier note." }) }),
+      makeSession({
+        launchMeta: launchFor(loop(0), { loopBrief: "Earlier note." }),
+      }),
     );
 
     await call(ROUND_1_ID);

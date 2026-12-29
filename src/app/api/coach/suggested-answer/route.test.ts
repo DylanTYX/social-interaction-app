@@ -1,30 +1,20 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-/**
- * Route-level tests for the validation and caching contract.
- *
- * These deliberately stop at the boundary: `getCurrentUser` and `fetch` are
- * mocked, so nothing here talks to Supabase or OpenAI. What is under test is
- * the part that was wrong before — an unauthenticated caller reaching a paid
- * endpoint, an unbounded string reaching a prompt, and a cache hit still paying
- * for a model call.
- */
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentUser = vi.fn();
 const getCoachAnswer = vi.fn();
 const saveCoachAnswer = vi.fn();
 
-vi.mock("@/lib/supabase/server", () => ({
+vi.mock("@/shared/supabase/server", () => ({
   getCurrentUser: () => getCurrentUser(),
 }));
 
-vi.mock("@/lib/db/coach-answers", () => ({
+vi.mock("@/modules/coaching/server/coach-answer-repository", () => ({
   getCoachAnswer: (...args: unknown[]) => getCoachAnswer(...args),
   saveCoachAnswer: (...args: unknown[]) => saveCoachAnswer(...args),
 }));
 
-const { POST } = await import("@/app/api/coach/suggested-answer/route");
+const { POST } = await import("./route");
 
 const SUPABASE = {} as SupabaseClient;
 
@@ -65,11 +55,6 @@ beforeEach(() => {
   process.env.OPENAI_API_KEY = "test-key";
 });
 
-/**
- * A real uuid: the route validates the shape now, because `session_id` is a
- * `uuid` FK and `turn_index` is an `int` cache key — an unchecked value there
- * reached Postgres as a 22P02 or an overflow.
- */
 const SESSION_ID = "33333333-3333-4333-8333-333333333333";
 
 describe("POST /api/coach/suggested-answer", () => {
@@ -117,15 +102,11 @@ describe("POST /api/coach/suggested-answer", () => {
     );
 
     expect(await response.json()).toEqual(cached);
-    // The whole point of the cache: a second look at a report is free.
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("ignores a cache key that could not name a real turn", async () => {
-    // `turn_index` is a Postgres `int`. An unbounded value overflowed it — and
-    // `saveCoachAnswer` swallows its own errors, so the failure was silent —
-    // while also letting a client seed cache entries at positions no turn
-    // occupies, to be served back later as coaching.
+    // `turn_index` is a Postgres `int`.
     getCoachAnswer.mockResolvedValue(null);
 
     for (const turnIndex of [-1, 2 ** 40, 1.5]) {
@@ -144,8 +125,7 @@ describe("POST /api/coach/suggested-answer", () => {
 
   it("falls back to the text mode rather than trusting an unknown one", async () => {
     // `answerMode` adds instructions to the system prompt, so an arbitrary
-    // value from a client would be a prompt-injection surface. Same reasoning
-    // as `roundType` above.
+    // value from a client would be a prompt-injection surface.
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(
@@ -173,8 +153,8 @@ describe("POST /api/coach/suggested-answer", () => {
 
     const body = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body));
     expect(body.messages[0].content).toMatch(/transcript/i);
-    // The cache key has to split by mode too, or the three prompt variants
-    // keep invalidating each other's cached prefix.
+    // The cache key has to split by mode too, or the three prompt variants keep
+    // invalidating each other's cached prefix.
     expect(body.prompt_cache_key).toContain("speech");
   });
 

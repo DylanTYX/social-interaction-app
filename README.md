@@ -1,297 +1,174 @@
 # ConvoTrainer
 
-> **Setting this project up from scratch?** Start with
-> [DEVELOPMENT-PACKAGE.md](DEVELOPMENT-PACKAGE.md): every tool and service with
-> versions, the installation steps, every environment variable, and a guide to
-> the code.
+ConvoTrainer is a web app for practising job interviews with an AI interviewer.
+It scores each answer as you give it, and the score decides what you are asked
+next: a vague answer gets a follow-up for specifics, a strong one gets a harder
+question. It is a university final-year project, scoped to Computer Science
+roles.
 
-An AI interview-practice application. You describe the role you're preparing
-for, shape an interviewer persona, and run a text or voice interview against a
-model that adapts its questions to how you actually answer. Every answer is
-scored against a round-appropriate rubric, and that score steers the next
-question rather than only being reported at the end.
+## Features
 
-Built with Next.js 16 (App Router), React 19, Supabase (Postgres + pgvector +
-RLS), OpenAI, and Azure Speech.
+- **Adaptive interviews.** Every answer is scored against the rubric for that
+  round. A decision engine turns the score into one instruction for the next
+  question.
+- **Six round types.** Recruiter screen, behavioural, HR, technical coding,
+  system design and CS fundamentals, each with its own rubric and opening.
+- **Multi-round loops.** Run several rounds in one sitting, with a different
+  interviewer in each. Later interviewers are briefed on the earlier rounds.
+- **Voice or text.** Voice mode transcribes speech, speaks the questions and
+  reports pace, filler words and pauses. Coding rounds add a code editor.
+- **Configurable interviewers.** Six questioning styles and six dials
+  (strictness, warmth, pace, pushback, probing depth, unpredictability). The
+  dials change the questions and never the score.
+- **Grounded in your documents.** Questions draw on a job description and a
+  resume, pasted or uploaded as PDF.
+- **Reports and coaching.** Per-answer scores, strengths, gaps, competency
+  coverage, suggested answers and rewrites.
+- **Drills and analytics.** About 300 single questions across 15 topics, and
+  progress tracked by round type.
 
----
+[Features](docs/product/features.md) describes each one and its limits.
 
-## What it does
+## Stack
 
-**Adaptive interviewing.** Each answer is analysed *before* the next question is
-generated, and the verdict is fed back into the interviewer's prompt as a
-private coaching signal. A vague answer gets drilled for specifics; a strong one
-gets pushed a level deeper. The decision engine picks a strategy from the rubric
-actually in play — STAR elements on behavioural rounds, problem framing /
-correctness / complexity on technical ones.
+| Area      | Choice                                                         |
+| --------- | -------------------------------------------------------------- |
+| Framework | Next.js 16 (App Router), React 19, TypeScript                  |
+| UI        | Tailwind CSS 4, shadcn/ui, Radix, CodeMirror                   |
+| Data      | Supabase: Postgres, row-level security, pgvector, email auth   |
+| AI        | OpenAI chat completions and embeddings, called from the server |
+| Speech    | Azure Speech SDK, in the browser with a short-lived token      |
+| Checks    | Vitest, ESLint, Prettier, GitHub Actions                       |
 
-**Six round types, one or many.** Screening, behavioural, technical SWE, system
-design, CS fundamentals, and HR — each with its own rubric, interviewer playbook and
-scoring path. Run a single targeted round, or compose a full loop. Round length
-is configurable and actually drives how long the interview runs.
+## Quick start
 
-**Job-description grounding (RAG).** Upload or paste a job description and it is
-chunked, embedded with `text-embedding-3-small`, and stored in pgvector. The
-interviewer retrieves the parts relevant to what it is about to probe, so
-questions are tailored to the real role. Short postings are inlined whole
-instead — at four chunks or fewer, "retrieval" is just reassembling the
-document.
-
-**Resume grounding.** Attach a resume and the interviewer reads it — the document
-itself, whole — to ask about your actual background and pressure-test the
-claims on it. It used to read a model-written summary of the resume instead, which
-is why the prompt could confidently probe a claim the candidate never made.
-
-**Multi-round loops.** Compose a realistic loop — screening, then behavioural,
-then system design — with a *different interviewer per round*, and a handover
-brief so each interviewer knows what the previous one found: how the candidate
-scored, what came across well, what is still unproven, and — between rounds of
-the same kind — which questions have already been put to them, so two technical
-interviewers do not spend the day on the same problem. Later rounds also stop
-asking for a background an earlier interviewer already took.
-
-**Competency coverage.** Questions are model-generated, so nothing guarantees a
-session explores a spread of topics. A 12-competency taxonomy is embedded and
-matched against each question asked; uncovered competencies steer the
-interviewer, and the report shows what was and wasn't explored.
-
-**Voice mode.** Speech-to-text and text-to-speech through Azure Speech, with
-delivery metrics (words per minute, filler words, long pauses) computed
-client-side.
-
-**Coding rounds.** Technical rounds swap the chat box for a CodeMirror editor
-with language selection. Answers are reviewed by the interviewer, not executed.
-
----
-
-## Getting started
-
-### Prerequisites
-
-- **Node.js ≥ 22.22.2** (Next 16 needs 20.9; the jsdom component tests need 22.22.2)
-- A Supabase project
-- An OpenAI API key
-- Optional: Azure Speech key + region, for voice mode
-
-### 1. Install
+You need Node.js 22.22.2 or later, a Supabase project and an OpenAI API key
+with credit. Voice mode also needs an Azure Speech resource.
 
 ```bash
 npm ci
+cp .env.example .env.local
 ```
 
-### 2. Configure environment
+1. Run the files in `supabase/migrations/` in the Supabase SQL Editor, in
+   number order.
+2. Fill in `.env.local`:
 
-```bash
-cp .env.local.example .env.local
-```
+   ```bash
+   OPENAI_API_KEY=
+   NEXT_PUBLIC_SUPABASE_URL=
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=
+   AZURE_SPEECH_KEY=      # voice mode only
+   AZURE_SPEECH_REGION=   # voice mode only
+   ```
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase anon / publishable key |
-| `OPENAI_API_KEY` | yes | Interviewer, analyzer, embeddings |
-| `AZURE_SPEECH_KEY` | voice only | Server-side only — never `NEXT_PUBLIC_` |
-| `AZURE_SPEECH_REGION` | voice only | e.g. `southeastasia` |
+3. Start the app and open <http://localhost:3000>:
 
-Model overrides (`INTERVIEWER_MODEL`, `ANALYZER_MODEL`, …) are documented in
-`.env.local.example`.
+   ```bash
+   npm run dev
+   ```
 
-### 3. Set up the database
-
-In the Supabase dashboard → **SQL Editor**, run the four files in
-`supabase/migrations/` **in order**:
-
-| File | Creates |
-|---|---|
-| `0001_schema.sql` | extensions, tables, constraints, indexes, triggers |
-| `0002_security.sql` | row-level security and table privileges |
-| `0003_functions.sql` | the functions the app calls — the atomic turn append, session updates, usage recording, retrieval |
-| `0004_usage_rows_read_only.sql` | revokes update and delete on usage rows, so they are written once and never edited |
-
-> The first three are needed; the fourth is a security tightening the app does not depend on. `src/lib/db/sessions.ts` calls `append_interview_turn` on
-> every interview turn, so without `0003` the app builds and deploys cleanly, then
-> fails on the first message.
-
-### 4. Run
-
-```bash
-npm run dev
-```
-
-Voice mode needs a secure page before the browser will allow the microphone.
-`http://localhost:3000` counts as secure, so this is enough on the same machine.
-To use voice from another device (a phone, or the laptop's network IP), run
-`npm run dev:https` instead and open the `https://` address it prints.
-
----
+The [development guide](docs/guides/development.md) covers each step in full,
+with every environment variable and common problems.
 
 ## Scripts
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Development server |
-| `npm run build` | Production build |
-| `npm run lint` | ESLint |
-| `npm test` | Vitest unit tests — pure logic only, no network |
-| `npm run eval` | **Scoring validation harness — makes live OpenAI calls** |
-| `npm run eval:persona` | **Persona differentiation harness** — free and offline by default; `--live` makes billed calls |
-| `npm run eval:coach` | **Coaching quality harness** — free and offline by default; `--live` makes billed calls |
-| `npm run eval:models` | **Preflight for a model change** — one tiny billed request per call site, shaped like the app's own; `-- --candidates` tests the migration targets in `src/lib/models.ts` |
-| `npm run cost-report` | **Reads `llm_usage` and prices it** — needs `SUPABASE_SERVICE_ROLE_KEY` |
-| `npm run seed:demo` | **Seeds the demo account** — dry run by default; `-- --confirm` writes; needs `SUPABASE_SERVICE_ROLE_KEY`. Seeded, not measured |
-
-`npm test` currently runs more than 1,000 tests across 94 files, including route-handler tests that
-cover auth, input bounds and the prompt trust boundary. CI runs typecheck, lint
-and tests on every push and pull request (`.github/workflows/ci.yml`).
-
-The last four are **operator tooling, not product features**. They are not
-imported by any route, so Next bundles none of them, and a lint rule in
-`eslint.config.mjs` fails the build if anything under `src/app` or
-`src/components` tries.
-
-### Persona differentiation and cost
-
-```bash
-npm run eval:persona                # prompt diff + difficulty curve, no API calls
-npm run eval:persona -- --live      # + real follow-ups, scored by a blind judge
-npm run cost-report                 # tokens, cache hit rate, cost, counterfactual
-npm run cost-report -- --session=<id>
-```
-
-`eval:persona` exists because "different personas behave differently" was
-asserted throughout this project and never measured. Its deterministic half is
-pure arithmetic — `estimateFollowupDifficulty` on an identical answer — so it
-reproduces exactly; its `--live` half measures whether the prompt differences
-reach the output, using a judge that is never told which persona wrote the text.
-
-`cost-report` is the only thing in this project that multiplies tokens by a
-rate. It also reports what the same traffic *would* have cost with no cache
-hits, which is the only honest way to state a caching saving.
-
-### Coaching quality
-
-```bash
-npm run eval:coach                  # prompt diff + rubric coverage, no API calls
-npm run eval:coach -- --live        # + score uplift, measured by the analyzer
-```
-
-`eval:coach` exists because the coach behind Quick drills was the one LLM call
-in the app graded against nothing — one sentence of rubric guidance covering six
-round types, no score, no baseline. Its deterministic half compares the prompt
-against the two-branch version it replaced, reproduced verbatim in the harness
-as a control: rubric coverage went from **20/29 criteria to 29/29**, with
-`screening` and `hr` previously naming *none* of the criteria the analyzer
-scores them on. Its `--live` half measures whether the coach's rewrite scores
-higher than the candidate's own answer — using the analyzer as scorer, which is
-circular, so the uplift is a consistency check rather than proof.
-
-### The evaluation harness
-
-`npm run eval` scores a golden set of hand-written answers, each authored to sit
-in a known quality band, and reports:
-
-- **Band accuracy** — does the analyzer place answers in the right band?
-- **Standard deviation across runs** — the analyzer runs at temperature 0.1;
-  this measures whether that is genuinely near-deterministic, which the code has
-  always claimed but never tested.
-- **Separation** — the gap between strong-answer and weak-answer means. If
-  strong and weak don't pull apart, nothing else about the scoring matters.
-- **Field completeness** — how often the model omits a required rubric field.
-  This is why `jsonrepair` is a dependency at all.
-
-```bash
-npm run eval                  # 3 runs per fixture
-npm run eval -- --runs=5      # tighter variance estimate
-npm run eval -- --json        # machine-readable, for charting
-npm run eval -- --only=tech   # filter by id substring or round type
-```
-
-It costs real API spend: `fixtures × runs` analyzer calls.
-
----
+| Command                   | What it does                                                   |
+| ------------------------- | -------------------------------------------------------------- |
+| `npm run dev`             | Development server                                             |
+| `npm run dev:https`       | Development server over HTTPS, for voice from another device   |
+| `npm run build` / `start` | Production build, and serving it                               |
+| `npm run check`           | Types, lint, formatting and tests                              |
+| `npm test`                | Tests only; offline, no keys needed                            |
+| `npm run format`          | Format the repository with Prettier                            |
+| `npm run eval:scoring`    | Measure the answer scorer (makes paid API calls)               |
+| `npm run eval:personas`   | Measure the interviewer dials (free unless `--live` is passed) |
+| `npm run eval:coaching`   | Measure the coach (free unless `--live` is passed)             |
+| `npm run eval:models`     | Send one small paid request to each configured model           |
+| `npm run cost-report`     | Report token use and cost from the database                    |
+| `npm run seed:demo`       | Fill a demo account with sample data                           |
 
 ## Architecture
 
+The app is a modular monolith: one Next.js deployment and one database, with the
+code divided into feature modules. Each module holds its own components, hooks,
+domain logic, browser code and server code. ESLint enforces which modules may
+import which.
+
+```mermaid
+flowchart LR
+  Browser["Browser<br/>React UI"]
+  subgraph App["Next.js on one deployment"]
+    Pages["src/app<br/>pages and API routes"]
+    Modules["src/modules<br/>feature modules"]
+    Shared["src/shared<br/>UI, LLM, server helpers"]
+  end
+  DB[("Supabase<br/>Postgres, auth, pgvector")]
+  AI["OpenAI"]
+  Azure["Azure Speech"]
+
+  Browser --> Pages
+  Pages --> Modules
+  Modules --> Shared
+  Pages --> Shared
+  Modules --> DB
+  Modules --> AI
+  Browser -- "audio, short-lived token" --> Azure
 ```
+
+One interview turn works like this:
+
+1. The answer reaches `/api/chat`. The server loads the session and retrieves
+   relevant parts of the job description.
+2. A small model scores the answer against the round's rubric.
+3. The decision engine, which is plain code, picks a move such as "drill for
+   specifics" or "change topic".
+4. The interviewer model receives that move as the last line of its prompt and
+   streams the next question.
+5. The question, answer and score are saved in one database transaction.
+
+The [architecture overview](docs/architecture/overview.md) explains the
+reasoning, the module map and the rules.
+
+## Project structure
+
+```text
 src/
-  app/
-    api/            Route handlers — auth-gated, rate-limited, RLS-backed
-    simulate/       Setup wizard, text + voice interview, reports
-    dashboard/      Sessions, analytics, personas, JDs, resumes, drills
-  lib/
-    db/             Supabase data access — the only place SQL shapes live
-    api/            Cross-cutting route concerns: errors, rate limiting,
-                    uploads, token accounting
-    response-analyzer.ts    Scores an answer against a round rubric
-    decision-engine.ts      Turns a score into the next interview strategy
-    interview-rounds.ts     Round types, loops, rubrics
-    interview-progress.ts   How long a round runs, derived from its duration
-    text-metrics.ts         Countable properties of an answer, computed in code
-    competencies.ts         Coverage taxonomy and matching
-    loop-brief.ts           Handover note between rounds
-    summary.ts              Rolling conversation summary
-  eval/             Scoring validation harness
-supabase/migrations/
+  app/          Routes: pages, layouts and API handlers
+  modules/      Feature modules (interview, assessment, personas, speech, ...)
+  shared/       Code with no feature knowledge: UI, LLM clients, server helpers
+  proxy.ts      Refreshes the Supabase session on each request
+supabase/
+  migrations/   Database schema, security and functions, in number order
+tools/
+  evals/        Evaluation harnesses for scoring, personas, coaching, models
+  demo-seed/    Demo account data
+docs/           Documentation and recorded evaluation results
 ```
 
-**A turn, end to end:** the client posts to `/api/chat` → the previous answer is
-analysed → the decision engine picks a strategy → that becomes a private
-steering block in the interviewer's prompt → the reply streams back while the
-messages and the analysis are written in one transaction.
+Tests sit beside the code they cover, as `*.test.ts` or `*.test.tsx`.
 
-**Token cost** is instrumented rather than assumed. Every OpenAI call records
-its usage — including how much of the prompt came back from OpenAI's cache — to
-an `llm_usage` table, so the effect of a prompt change is measurable rather than
-argued. Query it directly in the Supabase SQL editor:
+## Evaluation
 
-```sql
-select call_site, avg(prompt_tokens), avg(cached_tokens), count(*)
-from llm_usage group by 1;
-```
+The AI parts are measured as well as unit tested. In the recorded runs:
 
-(The `llm_usage_summary` RPC filters on `auth.uid()`, which is null for the
-`postgres` role, so it returns nothing from the SQL editor. Query the table.)
+- the scorer put 77.8% of 90 scored answers in the expected band, against
+  55.6% for a keyword baseline, and separated strong from weak answers by 43.7
+  points against 11.7;
+- five of the six interviewer dials had the effect predicted for them. Pace did
+  not.
 
-Two design decisions worth knowing:
-
-- **The prompt is split into stable and volatile layers.** Instructions,
-  persona, scenario and resume are constant for a session and form a
-  long cacheable prefix; the coaching signal and rolling summary change per
-  turn. This is what makes OpenAI's prompt cache actually hit.
-- **Everything stays in Postgres.** Vector search runs through pgvector inside
-  Supabase rather than a dedicated vector database, so retrieval is covered by
-  the same row-level security as every other table — the retrieval RPC filters
-  on `auth.uid()` inside the database, which an external store could not do.
-
----
-
-## Security
-
-- Row-level security on every table; ownership derived from `auth.uid()`.
-- Every API route authenticates; the ones that spend money are rate limited.
-- Azure Speech keys stay server-side — the browser only ever receives a
-  short-lived token minted by `/api/speech-token`.
-- Errors are logged server-side and returned generically, so Postgres and
-  OpenAI internals don't reach clients.
-- **`llm_usage` is readable by its owner over PostgREST.** `0002_security.sql`
-  grants `select` to `authenticated`, so a logged-in user can read their own
-  token counts from devtools even though no UI renders them. RLS blocks every
-  other user's rows, rows are inserted only through the `record_llm_usage`
-  function, and the price table is not in the browser, so cost cannot be
-  derived.
-- Security headers (HSTS, `X-Frame-Options`, `Permissions-Policy`) in
-  `next.config.ts`. CSP is deliberately deferred until the Azure Speech
-  websocket origins are inventoried — see the comment there.
-
-The rate limiter is in-process, which is correct for a single instance and
-**not** shared across serverless instances. See `src/lib/api/rate-limit.ts`
-before scaling out.
-
----
+The expected bands come from a single labeller and no user study has been run.
+[Evaluation](docs/evaluation/overview.md) gives the method, all results and the
+limits on what they show.
 
 ## Documentation
 
-[DEVELOPMENT-PACKAGE.md](DEVELOPMENT-PACKAGE.md) covers setup, configuration and
-a guide to the code. The design records and evaluation write-ups are kept in
-`docs/` in the source repository; nothing needs them to build, run or test the
-app.
+- [Documentation index](docs/README.md)
+- [Architecture overview](docs/architecture/overview.md)
+- [Features](docs/product/features.md) and
+  [requirements](docs/product/requirements.md)
+- [Development](docs/guides/development.md),
+  [testing](docs/guides/testing.md) and
+  [deployment](docs/guides/deployment.md)
+- [Evaluation](docs/evaluation/overview.md)

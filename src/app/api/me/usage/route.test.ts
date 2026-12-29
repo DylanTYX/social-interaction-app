@@ -1,24 +1,18 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-/**
- * The usage route reads the caller's own recorded model calls and prices them.
- * What is worth pinning: it refuses a signed-out caller, it never sends the
- * rate card, and the window and session filters reach the query.
- */
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentUser = vi.fn();
 const listUsage = vi.fn();
 
-vi.mock("@/lib/supabase/server", () => ({
+vi.mock("@/shared/supabase/server", () => ({
   getCurrentUser: () => getCurrentUser(),
 }));
 
-vi.mock("@/lib/db/usage", () => ({
+vi.mock("@/modules/usage/server/usage-repository", () => ({
   listUsage: (...args: unknown[]) => listUsage(...args),
 }));
 
-const { GET } = await import("@/app/api/me/usage/route");
+const { GET } = await import("./route");
 
 const SUPABASE = {} as SupabaseClient;
 const request = (url: string) => new Request(`http://localhost${url}`);
@@ -57,7 +51,7 @@ describe("GET /api/me/usage", () => {
     expect(body.usage.totalTokens).toBe(3_300);
     expect(body.usage.costUsd).toBeGreaterThan(0);
     expect(body.usage.purposes[0].label).toBe("Asking questions");
-    // The whole point of pricing server-side: no rate card on the wire.
+    // Priced on the server: no rate card on the wire.
     expect(JSON.stringify(body)).not.toContain("cachedInput");
     expect(JSON.stringify(body)).not.toContain("MODEL_PRICING");
   });

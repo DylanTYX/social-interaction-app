@@ -1,58 +1,56 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
-import { Dice5, MoreHorizontal, Plus, RotateCcw } from "lucide-react";
+import { type ReactNode, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
-import { PageContainer, PageHeader } from "@/components/dashboard/page-header";
-import { EmptyStateCard } from "@/components/dashboard/empty-state-card";
-import { ErrorStateCard } from "@/components/dashboard/error-state-card";
-import { LibraryToolbar } from "@/components/dashboard/library-toolbar";
-import { PersonaGridSkeleton } from "@/components/dashboard/page-skeletons";
-import { PersonaCard } from "@/components/persona/persona-card";
-import { PersonaConfigEditor } from "@/components/persona/persona-config-editor";
-import { usePersonaLibrary } from "@/hooks/use-persona-library";
+import { NewInterviewButton } from "@/app/dashboard/_components/new-interview-button";
+import { PersonaCard } from "@/modules/personas/components/persona-card";
+import { QUESTIONING_STYLE_META } from "@/modules/personas/domain/persona-engine";
 import {
   createBlankPersonaConfig,
   generateRandomPersonaConfig,
-  personaIdentityComplete,
-  sortPersonaLibrary,
   type PersonaLibraryEntry,
-} from "@/lib/persona-library";
+  sortPersonaLibrary,
+} from "@/modules/personas/domain/persona-library";
+import { usePersonaLibrary } from "@/modules/personas/hooks/use-persona-library";
+import { ConfirmDeleteDialog } from "@/shared/components/confirm-delete-dialog";
+import { ConfirmDialog } from "@/shared/components/confirm-dialog";
+import { EmptyStateCard } from "@/shared/components/empty-state-card";
+import { ErrorStateCard } from "@/shared/components/error-state-card";
+import { LibraryToolbar } from "@/shared/components/library-toolbar";
+import { PageContainer, PageHeader } from "@/shared/components/page-header";
+import { PersonaGridSkeleton } from "@/shared/components/page-skeletons";
 import {
-  QUESTIONING_STYLE_META,
-  type PersonaConfig,
-} from "@/lib/persona-engine";
-import { cn } from "@/lib/utils";
-import { CONTENT_ENTER, ROW_ENTER, ROW_EXIT, staggerDelay } from "@/lib/motion";
+  CONTENT_ENTER,
+  ROW_ENTER,
+  ROW_EXIT,
+  staggerDelay,
+} from "@/shared/lib/motion";
+import { cn } from "@/shared/lib/utils";
 
-/**
- * The persona library.
- *
- * Laid out like its siblings, job descriptions and resumes: the page header
- * carries the one workflow CTA ("Start an interview"), the row above the list
- * finds and adds, and each card's menu edits, duplicates or deletes. The
- * header used to hold three management buttons and the list had no row at
- * all, so this was the one library page with its own way of doing things.
- * The card and the editor are the same components the setup wizard renders.
- */
+import { PersonaActionsMenu } from "./_components/persona-actions-menu";
+import {
+  type PersonaDraft,
+  PersonaEditorDialog,
+} from "./_components/persona-editor-dialog";
+import { PersonaLibraryActions } from "./_components/persona-library-actions";
+
+function matchesQuery({ config }: PersonaLibraryEntry, query: string) {
+  const style =
+    QUESTIONING_STYLE_META[config.questioningStyle ?? "conversational"].label;
+  return [
+    config.name,
+    config.seniority,
+    config.industry,
+    config.nationality,
+    style,
+  ]
+    .join(" ")
+    .toLowerCase()
+    .includes(query.trim().toLowerCase());
+}
+
+/** The persona library. */
 export default function PersonasPage() {
   const {
     library,
@@ -67,126 +65,51 @@ export default function PersonasPage() {
   } = usePersonaLibrary();
 
   const [query, setQuery] = useState("");
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [draft, setDraft] = useState<PersonaDraft | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isAddingRandom, setIsAddingRandom] = useState(false);
+  const [isConfirmingReset, setIsConfirmingReset] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   /** The card being animated out of the grid. */
   const [exitingId, setExitingId] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"random" | "reset" | null>(null);
-  /**
-   * One dialog, two modes. "New" opens it on a blank config and saves through
-   * `createEntry`; "Edit" opens it on a card's config and saves through
-   * `updateEntry`. One state so the dialog cannot be open in both modes at
-   * once, and closed is simply `null`.
-   */
-  const [editor, setEditor] = useState<
-    { mode: "create" } | { mode: "edit"; entry: PersonaLibraryEntry } | null
-  >(null);
-  const [editDraft, setEditDraft] = useState<PersonaConfig | null>(null);
-  const [savingEdit, setSavingEdit] = useState(false);
-  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
 
   const sortedLibrary = useMemo(() => sortPersonaLibrary(library), [library]);
+  const visibleLibrary = useMemo(
+    () => sortedLibrary.filter((entry) => matchesQuery(entry, query)),
+    [query, sortedLibrary],
+  );
 
-  /**
-   * Client-side, because the library is capped well below the point where a
-   * round trip would earn its latency, and because "search" here means
-   * "which of these dozen is the bar raiser" — name, style, seniority and
-   * industry are what you would type.
-   */
-  const visibleLibrary = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return sortedLibrary;
-    return sortedLibrary.filter((entry) => {
-      const { config } = entry;
-      const style =
-        QUESTIONING_STYLE_META[config.questioningStyle ?? "conversational"]
-          .label;
-      return [
-        config.name,
-        config.seniority,
-        config.industry,
-        config.nationality,
-        style,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(needle);
-    });
-  }, [query, sortedLibrary]);
+  const openCreate = () =>
+    setDraft({ id: null, config: createBlankPersonaConfig() });
+  const openEdit = ({ id, config }: PersonaLibraryEntry) =>
+    setDraft({ id, config: { ...config } });
 
-  const handleRandom = async () => {
-    setBusy("random");
+  const handleSave = async () => {
+    if (!draft) return;
+    const { id, config } = draft;
+    setIsSaving(true);
+    const saved =
+      id === null ? await createEntry(config) : await updateEntry(id, config);
+    setIsSaving(false);
+    if (saved) {
+      toast.success(id === null ? "Persona created." : "Persona updated.");
+      setDraft(null);
+    } else {
+      toast.error(error ?? "Could not save persona.");
+    }
+  };
+
+  const handleAddRandom = async () => {
+    setIsAddingRandom(true);
     try {
-      const created = await createEntry(generateRandomPersonaConfig());
-      if (created) {
+      if (await createEntry(generateRandomPersonaConfig())) {
         toast.success("Persona added.");
       } else {
         toast.error(error ?? "Could not add persona.");
       }
     } finally {
-      setBusy(null);
-    }
-  };
-
-  const handleReset = async () => {
-    setBusy("reset");
-    try {
-      await resetLibrary();
-      setConfirmReset(false);
-      toast.success("Preset personas restored.");
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-    // Marked as leaving before the request goes out, so the grid responds the
-    // moment the user confirms rather than after a round trip.
-    setExitingId(id);
-    const deleted = await deleteEntry(id);
-    if (!deleted) {
-      setExitingId(null);
-      toast.error(error ?? "Could not delete persona.");
-    }
-  };
-
-  const openEdit = (entry: PersonaLibraryEntry) => {
-    setEditor({ mode: "edit", entry });
-    setEditDraft({ ...entry.config });
-  };
-
-  const openCreate = () => {
-    setEditor({ mode: "create" });
-    setEditDraft(createBlankPersonaConfig());
-  };
-
-  const closeEditor = () => {
-    setEditor(null);
-    setEditDraft(null);
-  };
-
-  /**
-   * Mirrors the server's own rule: `parsePersonaConfig` returns null without
-   * the four identity fields and the API rejects the request. Refusing here
-   * is what turns a 400 into a disabled button.
-   */
-  const canSave = editDraft !== null && personaIdentityComplete(editDraft);
-
-  const handleSaveEdit = async () => {
-    if (!editor || !editDraft || !canSave) return;
-    setSavingEdit(true);
-    const saved =
-      editor.mode === "create"
-        ? await createEntry(editDraft)
-        : await updateEntry(editor.entry.id, editDraft);
-    setSavingEdit(false);
-    if (saved) {
-      toast.success(
-        editor.mode === "create" ? "Persona created." : "Persona updated.",
-      );
-      closeEditor();
-    } else {
-      toast.error(error ?? "Could not save persona.");
+      setIsAddingRandom(false);
     }
   };
 
@@ -204,229 +127,133 @@ export default function PersonasPage() {
     }
   };
 
-  const isLoading = status === "loading" && library.length === 0;
-  const hasQuery = query.trim().length > 0;
+  const handleDelete = async (id: string) => {
+    // Before the request, so the grid responds as soon as the user confirms.
+    setExitingId(id);
+    if (!(await deleteEntry(id))) {
+      setExitingId(null);
+      toast.error(error ?? "Could not delete persona.");
+    }
+  };
+
+  let content: ReactNode;
+  if (status === "loading" && library.length === 0) {
+    content = <PersonaGridSkeleton />;
+  } else if (status === "error") {
+    content = (
+      <ErrorStateCard
+        title="Couldn't load your personas"
+        description={error ?? "Something went wrong."}
+        onRetry={() => void refresh()}
+      />
+    );
+  } else if (sortedLibrary.length === 0) {
+    content = (
+      <EmptyStateCard
+        title="Build your interviewer roster"
+        description="Create an interviewer from scratch, or spin up a random one in a click and edit from there."
+        primaryAction={{ label: "Create a persona", onClick: openCreate }}
+        secondaryAction={{
+          label: "Generate random persona",
+          onClick: () => void handleAddRandom(),
+        }}
+      />
+    );
+  } else if (visibleLibrary.length === 0) {
+    content = (
+      <EmptyStateCard
+        title="No personas match that search"
+        description="Try a name, a seniority, an industry, or a questioning style."
+        primaryAction={{ label: "Clear search", onClick: () => setQuery("") }}
+      />
+    );
+  } else {
+    content = (
+      <div
+        className={cn(
+          "grid gap-6 md:grid-cols-2 lg:grid-cols-3",
+          CONTENT_ENTER,
+        )}
+      >
+        {visibleLibrary.map((entry, index) => (
+          <PersonaCard
+            key={entry.id}
+            entry={entry}
+            onSelect={() => openEdit(entry)}
+            className={exitingId === entry.id ? ROW_EXIT : ROW_ENTER}
+            style={exitingId === entry.id ? undefined : staggerDelay(index)}
+            menu={
+              <PersonaActionsMenu
+                name={entry.config.name}
+                isDuplicating={duplicatingId === entry.id}
+                onEdit={() => openEdit(entry)}
+                onDuplicate={() => void handleDuplicate(entry)}
+                onDelete={() => setPendingDelete(entry.id)}
+              />
+            }
+          />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <PageContainer>
       <PageHeader
         title="Personas"
         description="The interviewers you practice with: their seniority, style and how hard they push. Your library is reused across every interview."
-        actions={
-          <Button asChild>
-            <Link href="/simulate/setup">
-              <Plus />
-              New interview
-            </Link>
-          </Button>
-        }
+        actions={<NewInterviewButton />}
       />
 
-      {(sortedLibrary.length > 0 || hasQuery) && (
+      {(sortedLibrary.length > 0 || query.trim()) && (
         <LibraryToolbar
           search={{
             value: query,
             onChange: setQuery,
             placeholder: "Search name, seniority, industry, or style…",
-            ariaLabel: "Search personas",
+            "aria-label": "Search personas",
           }}
           actions={
-            <>
-              <Button variant="outline" onClick={openCreate}>
-                <Plus />
-                New persona
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => void handleRandom()}
-                disabled={busy === "random"}
-              >
-                <Dice5 />
-                {busy === "random" ? "Adding…" : "Random persona"}
-              </Button>
-              {/* Rare and library-wide, so it earns a menu rather than a
-                  button that sits beside "New" forever. */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label="More library actions"
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    disabled={busy === "reset"}
-                    onSelect={() => setConfirmReset(true)}
-                  >
-                    <RotateCcw />
-                    Restore presets
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
+            <PersonaLibraryActions
+              isAddingRandom={isAddingRandom}
+              onCreate={openCreate}
+              onAddRandom={() => void handleAddRandom()}
+              onRestorePresets={() => setIsConfirmingReset(true)}
+            />
           }
         />
       )}
 
-      {isLoading ? (
-        <PersonaGridSkeleton count={6} />
-      ) : status === "error" ? (
-        <ErrorStateCard
-          title="Couldn't load your personas"
-          description={error ?? "Something went wrong."}
-          onRetry={() => void refresh()}
-        />
-      ) : sortedLibrary.length === 0 ? (
-        <EmptyStateCard
-          title="Build your interviewer roster"
-          description="Create an interviewer from scratch, or spin up a random one in a click and edit from there."
-          primaryAction={{ label: "Create a persona", onClick: openCreate }}
-          secondaryAction={{
-            label: "Generate random persona",
-            onClick: () => void handleRandom(),
-          }}
-        />
-      ) : visibleLibrary.length === 0 ? (
-        <EmptyStateCard
-          title="No personas match that search"
-          description="Try a name, a seniority, an industry, or a questioning style."
-          primaryAction={{ label: "Clear search", onClick: () => setQuery("") }}
-        />
-      ) : (
-        <div
-          className={cn(
-            "grid md:grid-cols-2 lg:grid-cols-3 gap-6",
-            CONTENT_ENTER,
-          )}
-        >
-          {visibleLibrary.map((entry, index) => (
-            <PersonaCard
-              key={entry.id}
-              entry={entry}
-              onSelect={() => openEdit(entry)}
-              className={exitingId === entry.id ? ROW_EXIT : ROW_ENTER}
-              style={exitingId === entry.id ? undefined : staggerDelay(index)}
-              menu={
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-                      aria-label={`Actions for ${entry.config.name}`}
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  {/* Stopped on the content, not per item: the card is a
-                      button that opens the editor, and React routes the
-                      portalled menu's events through the component tree. */}
-                  <DropdownMenuContent
-                    align="end"
-                    onClick={(event) => event.stopPropagation()}
-                    onKeyDown={(event) => event.stopPropagation()}
-                  >
-                    <DropdownMenuItem onSelect={() => openEdit(entry)}>
-                      Edit
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      disabled={duplicatingId === entry.id}
-                      onSelect={() => void handleDuplicate(entry)}
-                    >
-                      {duplicatingId === entry.id
-                        ? "Duplicating…"
-                        : "Duplicate"}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onSelect={() => setPendingDelete(entry.id)}
-                    >
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              }
-            />
-          ))}
-        </div>
-      )}
+      {content}
 
-      <Dialog
-        open={editor !== null}
-        onOpenChange={(open) => {
-          if (!open) closeEditor();
+      <PersonaEditorDialog
+        draft={draft}
+        isSaving={isSaving}
+        onChange={(patch) =>
+          setDraft(
+            (current) =>
+              current && {
+                ...current,
+                config: { ...current.config, ...patch },
+              },
+          )
+        }
+        onClose={() => setDraft(null)}
+        onSave={() => void handleSave()}
+      />
+
+      <ConfirmDialog
+        open={isConfirmingReset}
+        onOpenChange={setIsConfirmingReset}
+        title="Restore preset personas?"
+        description="This re-seeds the built-in personas. Your custom personas are not touched."
+        confirmLabel="Restore presets"
+        pendingLabel="Restoring…"
+        onConfirm={async () => {
+          await resetLibrary();
+          toast.success("Preset personas restored.");
         }}
-      >
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>
-              {editor?.mode === "create" ? "New persona" : "Edit persona"}
-            </DialogTitle>
-            <DialogDescription>
-              {editor?.mode === "create"
-                ? "Saved to your library and available in every interview setup."
-                : "Changes are saved to your library and used in future interviews."}
-            </DialogDescription>
-          </DialogHeader>
-          {editDraft && (
-            <PersonaConfigEditor
-              value={editDraft}
-              onChange={(patch) =>
-                setEditDraft((current) =>
-                  current ? { ...current, ...patch } : current,
-                )
-              }
-            />
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={closeEditor}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => void handleSaveEdit()}
-              disabled={savingEdit || !canSave}
-            >
-              {savingEdit
-                ? "Saving…"
-                : editor?.mode === "create"
-                  ? "Create persona"
-                  : "Save changes"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={confirmReset} onOpenChange={setConfirmReset}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Restore preset personas?</DialogTitle>
-            <DialogDescription>
-              This re-seeds the built-in personas. Your custom personas are not
-              touched.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setConfirmReset(false)}
-              disabled={busy === "reset"}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={() => void handleReset()}
-              disabled={busy === "reset"}
-            >
-              {busy === "reset" ? "Restoring…" : "Restore presets"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      />
 
       <ConfirmDeleteDialog
         open={pendingDelete !== null}
@@ -437,7 +264,6 @@ export default function PersonasPage() {
         description="Interviews already run with this persona keep their saved copy of it."
         onConfirm={async () => {
           if (pendingDelete) await handleDelete(pendingDelete);
-          setPendingDelete(null);
         }}
       />
     </PageContainer>

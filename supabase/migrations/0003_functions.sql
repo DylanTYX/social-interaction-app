@@ -1,4 +1,4 @@
--- ConvoTrainer database, part 3 of 3: the functions the app calls.
+-- ConvoTrainer database, part 3 of 4: the functions the app calls.
 --
 -- Run after 0002_security.sql.
 --
@@ -10,7 +10,7 @@
 --
 -- plpgsql resolves column names when a statement runs, not when the function
 -- is created, so a function naming a column 0001_schema.sql lacks is created
--- without complaint and fails on every call. `src/lib/db/migrations.test.ts`
+-- without complaint and fails on every call. `src/shared/supabase/migrations.test.ts`
 -- checks the columns these bodies write against the schema file.
 
 -- ---------------------------------------------------------------------------

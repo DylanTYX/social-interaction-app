@@ -6,15 +6,21 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  /* Display face for headings and large numbers only. */
+  /* Headings and large numbers only. */
   --font-display: var(--font-bricolage);
-  /* The brand's dark: headline numbers and the closing band. Not a text colour. */
+  /* Headline numbers and dark bands, never body text. */
   --color-navy: var(--navy);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-border: var(--sidebar-border);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
-  /* Semantic meaning, never blue. See `:root` for the reasoning. */
   --color-destructive-subtle: var(--destructive-subtle);
   --color-destructive-muted: var(--destructive-muted);
   --color-destructive-border: var(--destructive-border);
@@ -37,9 +43,6 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
-  /* The blue ramp below `--primary`; see `:root` for why these exist. Exposed
-     here so `bg-primary-subtle`, `border-primary-border` and friends are real
-     utilities rather than arbitrary-value escapes. */
   --color-primary-subtle: var(--primary-subtle);
   --color-primary-muted: var(--primary-muted);
   --color-primary-border: var(--primary-border);
@@ -54,14 +57,8 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* Custom scale values, declared to Tailwind rather than hand-written as CSS.
-   `--shadow-*` and `--animate-*` are theme namespaces, so Tailwind generates
-   `shadow-soft`, `animate-caret` and friends as first-class utilities —
-   which means they compose with variants (`hover:`, `print:`, `motion-reduce:`)
-   the way any other utility does. Hand-written classes never could. */
 @theme {
-  /* Softer than Tailwind's defaults: this UI is mostly white cards on a light
-     background, where the stock shadows read as heavy. */
+  /* Softer than Tailwind's defaults, which look heavy on white cards. */
   --shadow-soft:
     0 1px 3px 0 rgb(0 0 0 / 0.04), 0 1px 2px -1px rgb(0 0 0 / 0.04);
   --shadow-soft-md:
@@ -69,13 +66,9 @@
   --shadow-soft-lg:
     0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.08);
 
-  /* The app's one easing curve, previously hardcoded inline in reveal.tsx.
-     Declared here so it becomes `ease-soft` and composes like any utility. */
   --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* Named `caret`, not `caret-blink`: tw-animate-css ships its own
-     `--animate-caret-blink`, and the two were resolving purely by import
-     order. A distinct name means neither shadows the other. */
+  /* Not `caret-blink`: tw-animate-css already ships that name. */
   --animate-caret: caret 1s steps(2) infinite;
 
   @keyframes caret {
@@ -93,25 +86,21 @@
 :root {
   --radius: 0.625rem;
   --navy: #0e1a3a;
+  --sidebar: var(--navy);
+  --sidebar-foreground: oklch(0.869 0.022 252.894);
+  --sidebar-muted: oklch(0.704 0.04 256.788);
+  --sidebar-accent: oklch(1 0 0 / 0.1);
+  --sidebar-accent-foreground: oklch(1 0 0);
+  --sidebar-primary: oklch(0.809 0.105 251.813);
+  --sidebar-border: oklch(1 0 0 / 0.1);
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.129 0.042 264.695);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.129 0.042 264.695);
-  /* Brand: tailwind blue-600 (#2563eb). Hover is `bg-primary/90` in button.tsx. */
   --primary: oklch(0.546 0.245 262.881);
   --primary-foreground: oklch(1 0 0);
-  /*
-   * The rest of the blue ramp, so a tinted surface is a token rather than a
-   * guess.
-   *
-   * Without these there was nothing to reach for below `--primary`, so every
-   * soft blue surface in the app hardcoded `blue-50`, `blue-100` or `blue-700`
-   * — and a good number reached for `sky-50` or `indigo-50` instead, which is
-   * how three palettes ended up doing one job. Values are tailwind blue-50,
-   * blue-100, blue-200 and blue-700 so nothing shifts visually.
-   */
   --primary-subtle: oklch(0.97 0.014 254.604);
   --primary-muted: oklch(0.932 0.032 255.585);
   --primary-border: oklch(0.882 0.059 254.128);
@@ -119,27 +108,10 @@
   --secondary: oklch(0.968 0.007 247.896);
   --secondary-foreground: oklch(0.208 0.042 265.755);
   --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
+  --muted-foreground: oklch(0.51 0.044 257.35);
   --accent: oklch(0.968 0.007 247.896);
   --accent-foreground: oklch(0.208 0.042 265.755);
-  /*
-   * Meaning, not decoration — and deliberately never blue.
-   *
-   * The convention was already right and already consistent in intent:
-   * emerald = good, amber = needs attention, red = error or destructive. What
-   * it was not was *centralised*. Those three meanings were spelled out as raw
-   * utilities in about 170 places, so "warning" was `amber-50/70` on one card,
-   * `amber-50/80` on another and `bg-amber-50` on a third, and error text was
-   * variously red-600, red-700, red-800 and red-900 with no rule.
-   *
-   * Naming them makes them one decision each. It also keeps them safely out of
-   * the way of the primary-blue consolidation: a red error card is not an
-   * inconsistency to be tidied into the brand colour, it is the one thing on
-   * screen that must never be mistaken for something you are invited to click.
-   *
-   * Values are tailwind emerald-600/50/200/800, amber-600/50/200/900 and
-   * red-600/50/200/900, so nothing shifts visually.
-   */
+  /* Meaning: red is an error, green is good, amber needs attention. */
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-subtle: oklch(0.971 0.013 17.38);
   --destructive-muted: oklch(0.936 0.032 17.717);
@@ -168,30 +140,13 @@
     @apply bg-background text-foreground antialiased;
   }
 
-  /*
-   * App pages scroll inside the shell, never as a document: a second,
-   * page-level scrollbar there is always a fault. Scoped by `:has()`, so the
-   * marketing page, the auth screens and the live interview keep their own.
-   */
+  /* App pages scroll inside the shell, never as a document. */
   body:has(> [data-app-shell]) {
     overflow: hidden;
   }
 }
 
-/* One global honouring of prefers-reduced-motion, rather than a `motion-reduce:`
-   variant hand-added to every animated element. The variant approach was already
-   failing: it covered five call sites on the marketing page and nothing at all
-   under /simulate, so the recording halo and every spinner ignored the setting.
-   A blanket rule cannot be forgotten by the next component.
-
-   Two deliberate exceptions. Reduced motion means "don't move things for
-   decoration" — it does not mean "remove the only signal that the app is
-   working". A frozen spinner reads as a hung request and a frozen skeleton reads
-   as broken content, so both are slowed rather than stopped. Everything else,
-   including every enter animation, is effectively off.
-
-   JS-driven motion (the rAF count-ups, the demo typewriter) can't be reached
-   from CSS and checks matchMedia itself — see use-count-up.ts. */
+/* Spinners and skeletons slow down rather than stop: they show the app is working. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -210,25 +165,12 @@
   }
 }
 
-/* The only hand-written CSS left, because none of it has a utility equivalent.
-   `print-color-adjust` has no Tailwind class at all, and both rules here target
-   the universal selector and <body> — global overrides that a per-element
-   utility cannot express. Interactive chrome opts out with `print:hidden`.
-
-   The shadow reset is a wildcard on purpose: `print:shadow-none` would
-   otherwise have to be hand-added to 91 call sites across 32 files, and any
-   future card would silently print with a shadow. */
 @media print {
   * {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     box-shadow: none !important;
-    /* Enter animations hold their element at opacity 0 until they run, and
-       print does not run them — so an un-animated element can print blank.
-       Cancelling the animation is enough to fix that: tw-animate-css applies
-       the fade inside the keyframe and never touches the element's own
-       `opacity`, so dropping the animation returns it to fully visible without
-       flattening anything that is dimmed on purpose. */
+    /* An enter animation that never runs would print its element blank. */
     animation: none !important;
     transition: none !important;
   }

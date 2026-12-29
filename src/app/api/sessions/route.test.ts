@@ -1,31 +1,28 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-/**
- * The trust boundary at the HTTP layer.
- *
- * `sanitizeLaunchMeta` is unit-tested separately; what this file checks is that
- * the route actually routes client input *through* it. That is the part that
- * was wrong: the sanitiser did not exist and the body was cast straight to
- * `SessionLaunchMeta`.
- */
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentUser = vi.fn();
 const createSession = vi.fn();
 
-vi.mock("@/lib/supabase/server", () => ({
+vi.mock("@/shared/supabase/server", () => ({
   getCurrentUser: () => getCurrentUser(),
 }));
 
-vi.mock("@/lib/db/sessions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/db/sessions")>();
-  return {
-    ...actual,
-    createSession: (...args: unknown[]) => createSession(...args),
-  };
-});
+vi.mock(
+  "@/modules/sessions/server/session-repository",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/modules/sessions/server/session-repository")
+      >();
+    return {
+      ...actual,
+      createSession: (...args: unknown[]) => createSession(...args),
+    };
+  },
+);
 
-const { POST } = await import("@/app/api/sessions/route");
+const { POST } = await import("./route");
 
 const SUPABASE = {} as SupabaseClient;
 

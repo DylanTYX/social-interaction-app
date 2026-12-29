@@ -1,30 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * The endpoint the session page reports its on-screen time to.
- *
- * Duration is derived from what this records, so the checks that matter are
- * the ones that keep a bad report out: no caller, a malformed id, or a body
- * that is not a sensible number of seconds. The database function adds the
- * rest (ownership, the per-call cap, ignoring finished sessions).
- */
-
 const getCurrentUser = vi.fn();
 const recordSessionActivity = vi.fn();
 
-vi.mock("@/lib/supabase/server", () => ({
+vi.mock("@/shared/supabase/server", () => ({
   getCurrentUser: () => getCurrentUser(),
 }));
 
-vi.mock("@/lib/db/sessions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/db/sessions")>();
-  return {
-    ...actual,
-    recordSessionActivity: (...args: unknown[]) => recordSessionActivity(...args),
-  };
-});
+vi.mock(
+  "@/modules/sessions/server/session-repository",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/modules/sessions/server/session-repository")
+      >();
+    return {
+      ...actual,
+      recordSessionActivity: (...args: unknown[]) =>
+        recordSessionActivity(...args),
+    };
+  },
+);
 
-const { POST } = await import("@/app/api/sessions/[id]/activity/route");
+const { POST } = await import("./route");
 
 const SESSION_ID = "11111111-1111-4111-8111-111111111111";
 

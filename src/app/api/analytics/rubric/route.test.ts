@@ -1,29 +1,29 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-
-/**
- * The analytics breakdown is a read over the caller's whole answer history, so
- * the two things worth pinning are that it refuses a signed-out caller and that
- * what it returns is the summary, not the stored analysis blobs.
- */
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getCurrentUser = vi.fn();
 const listRecentAnswerScores = vi.fn();
 
-vi.mock("@/lib/supabase/server", () => ({
+vi.mock("@/shared/supabase/server", () => ({
   getCurrentUser: () => getCurrentUser(),
 }));
 
-vi.mock("@/lib/db/sessions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/db/sessions")>();
-  return {
-    ...actual,
-    listRecentAnswerScores: (...args: unknown[]) =>
-      listRecentAnswerScores(...args),
-  };
-});
+vi.mock(
+  "@/modules/sessions/server/turn-analysis-repository",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/modules/sessions/server/turn-analysis-repository")
+      >();
+    return {
+      ...actual,
+      listRecentAnswerScores: (...args: unknown[]) =>
+        listRecentAnswerScores(...args),
+    };
+  },
+);
 
-const { GET } = await import("@/app/api/analytics/rubric/route");
+const { GET } = await import("./route");
 
 const SUPABASE = {} as SupabaseClient;
 
@@ -39,7 +39,7 @@ beforeEach(() => {
 describe("GET /api/analytics/rubric", () => {
   it("rejects a signed-out caller without reading anything", async () => {
     getCurrentUser.mockResolvedValue({ supabase: SUPABASE, user: null });
-    const response = await GET();
+    const response = await GET(new Request("http://test/api/analytics/rubric"));
     expect(response.status).toBe(401);
     expect(listRecentAnswerScores).not.toHaveBeenCalled();
   });
@@ -62,7 +62,7 @@ describe("GET /api/analytics/rubric", () => {
       },
     ]);
 
-    const response = await GET();
+    const response = await GET(new Request("http://test/api/analytics/rubric"));
     expect(response.status).toBe(200);
     const body = await response.json();
 

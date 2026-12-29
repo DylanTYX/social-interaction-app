@@ -1,4 +1,4 @@
--- ConvoTrainer database, part 4: usage rows are written once and never edited.
+-- ConvoTrainer database, part 4 of 4: usage rows are written once and never edited.
 --
 -- Run after 0003_functions.sql. Safe to run more than once: revoking a
 -- privilege that is already absent does nothing.

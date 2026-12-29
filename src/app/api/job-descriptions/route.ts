@@ -1,52 +1,32 @@
-import { readJsonBody } from "@/lib/api/read-json";
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/supabase/server";
-import { parseLimit } from "@/lib/api/query";
+
 import {
   createJobDescription,
   listJobDescriptions,
-} from "@/lib/db/job-descriptions";
-import { parsePdfUpload } from "@/lib/api/uploads";
-import {
-  badRequest,
-  ClientVisibleError,
-  handleRouteError,
-  unauthorized,
-} from "@/lib/api/errors";
-import { enforceRateLimit, RATE_LIMITS } from "@/lib/api/rate-limit";
-import { UsageCollector } from "@/lib/api/token-usage";
+} from "@/modules/documents/server/job-description-repository";
+import { parsePdfUpload } from "@/modules/documents/server/uploads";
+import { MIN_JOB_DESCRIPTION_CHARS } from "@/shared/lib/input-limits";
+import { UsageCollector } from "@/shared/llm/token-usage";
+import { authenticatedRoute } from "@/shared/server/authenticated-route";
+import { badRequest, ClientVisibleError } from "@/shared/server/errors";
+import { parseLimit } from "@/shared/server/query";
+import { readJsonBody } from "@/shared/server/read-json";
 
 export const runtime = "nodejs";
 
-const MIN_JOB_DESCRIPTION_CHARS = 80;
-
-export async function GET(request: Request) {
-  try {
-    const { supabase, user } = await getCurrentUser();
-    if (!user) {
-      return unauthorized();
-    }
-
-    // The library list was the one read with no limit, though it runs a
-    // search in Postgres. Same bucket as the single-document routes, so the
-    // library as a whole shares one budget.
-    const limited = enforceRateLimit(`jobDescription:${user.id}`, RATE_LIMITS.standard);
-    if (limited) return limited;
-
+export const GET = authenticatedRoute(
+  { name: "GET /api/job-descriptions", bucket: "jobDescription" },
+  async ({ request, supabase }) => {
     const { searchParams } = new URL(request.url);
     const limit = parseLimit(searchParams, { fallback: 20, max: 50 });
 
-    // Search runs in Postgres. The list is capped at 50 rows, so searching in
-    // the page would only ever look at the rows that happened to load.
     const jobDescriptions = await listJobDescriptions(supabase, {
       limit,
       query: searchParams.get("query")?.slice(0, 200) ?? undefined,
     });
     return NextResponse.json({ jobDescriptions });
-  } catch (error) {
-    return handleRouteError("GET /api/job-descriptions", error);
-  }
-}
+  },
+);
 
 interface ParsedJobDescriptionPayload {
   rawText: string;
@@ -99,19 +79,13 @@ async function parsePayload(
   };
 }
 
-export async function POST(request: Request) {
-  try {
-    const { supabase, user } = await getCurrentUser();
-    if (!user) {
-      return unauthorized();
-    }
-
-    const limited = enforceRateLimit(
-      `jd-upload:${user.id}`,
-      RATE_LIMITS.documentUpload,
-    );
-    if (limited) return limited;
-
+export const POST = authenticatedRoute(
+  {
+    name: "POST /api/job-descriptions",
+    bucket: "jd-upload",
+    limit: "documentUpload",
+  },
+  async ({ request, supabase, user }) => {
     const { rawText, roleTitle, company, sourceUrl } =
       await parsePayload(request);
 
@@ -121,13 +95,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Over-length pastes are shortened by `createJobDescription`, not refused.
-    // Refusing capped the stored text in exactly the same place, so it
-    // prevented nothing and only blocked the user — and here the fix is usually
-    // one click of Tidy this up, which the notice says.
-
-    // Chunk embedding is the single most expensive one-off in the app; record
-    // it rather than leaving upload cost invisible.
     const usage = new UsageCollector();
     const jobDescription = await createJobDescription({
       supabase,
@@ -141,7 +108,5 @@ export async function POST(request: Request) {
     await usage.flush(supabase);
 
     return NextResponse.json({ jobDescription }, { status: 201 });
-  } catch (error) {
-    return handleRouteError("POST /api/job-descriptions", error);
-  }
-}
+  },
+);

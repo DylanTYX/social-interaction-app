@@ -1,27 +1,15 @@
--- ConvoTrainer database, part 1 of 3: tables, constraints, indexes, triggers.
+-- ConvoTrainer database, part 1 of 4: tables, constraints, indexes, triggers.
 --
--- Run the three files in this folder in order, in the Supabase SQL editor
+-- Run the four files in this folder in order, in the Supabase SQL editor
 -- (Dashboard → SQL Editor → New query), against a new project:
 --
 --   0001_schema.sql     tables, constraints, indexes, triggers
 --   0002_security.sql   row-level security and table privileges
 --   0003_functions.sql  the functions the app calls, and who may call them
---
--- These replace eighteen incremental migrations (`0001_init` through
--- `0018_session_management`, still in git history at df74b64). They build the
--- same end state, written directly (with two later changes: folders removed and
--- active time added),
--- so what only existed to move an older database forward is gone: duplicate-row
--- clean-ups, JSONB backfills, a vector index that was later replaced, superseded
--- function signatures, and privileges granted in one file and revoked in a later
--- one.
+--   0004_usage_rows_read_only.sql  usage rows can't be edited or deleted
 --
 -- Every statement is guarded (`if not exists`, `drop … if exists`, `create or
 -- replace`), so running a file twice is harmless.
---
--- Constraints are declared inline and so are validated. The eighteen added
--- most of them later as `not valid`, to avoid re-checking rows that predated
--- them; a new database has no such rows.
 
 create extension if not exists "pgcrypto";
 create extension if not exists vector;

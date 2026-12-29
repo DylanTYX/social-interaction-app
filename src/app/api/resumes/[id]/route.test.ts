@@ -1,41 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * PATCH on a resume, and the job description's twin at the HTTP layer.
- *
- * The resume route is cheaper than the job description's — there is nothing to
- * re-embed — so the ownership check is not about billable work here. It is
- * about the two answers a route can give that are worse than an error:
- *
- * **Reporting success for an edit that did not happen.** PostgREST does not
- * treat a zero-row update as a failure, so without the pre-check a PATCH naming
- * any UUID at all returns 200 with a body — and the client believes the edit
- * landed. It also stops the response revealing which ids exist.
- *
- * **Refusing with the wrong status.** A text edit under a running interview is
- * a well-formed request the state of the world says no to, and the count is the
- * actionable part: 409 with the number, not 500.
- */
-
 const getCurrentUser = vi.fn();
 const getResume = vi.fn();
 const updateResume = vi.fn();
 
-vi.mock("@/lib/supabase/server", () => ({
+vi.mock("@/shared/supabase/server", () => ({
   getCurrentUser: () => getCurrentUser(),
 }));
 
-vi.mock("@/lib/db/resumes", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/db/resumes")>();
-  return {
-    ...actual,
-    getResume: (...args: unknown[]) => getResume(...args),
-    updateResume: (...args: unknown[]) => updateResume(...args),
-  };
-});
+vi.mock(
+  "@/modules/documents/server/resume-repository",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/modules/documents/server/resume-repository")
+      >();
+    return {
+      ...actual,
+      getResume: (...args: unknown[]) => getResume(...args),
+      updateResume: (...args: unknown[]) => updateResume(...args),
+    };
+  },
+);
 
-const { PATCH } = await import("@/app/api/resumes/[id]/route");
-const { DocumentInUseError } = await import("@/lib/db/document-in-use");
+const { PATCH } = await import("./route");
+const { DocumentInUseError } =
+  await import("@/modules/documents/server/document-in-use");
 
 const RESUME_ID = "11111111-1111-4111-8111-111111111111";
 const SOMEONE_ELSES_ID = "22222222-2222-4222-8222-222222222222";
@@ -129,8 +119,7 @@ describe("PATCH /api/resumes/[id]", () => {
 
   it("passes an over-length rawText through rather than refusing it", async () => {
     // Shortened and said so, exactly as on upload — the db layer applies the
-    // cap and records the original length. Refusing here would cap the stored
-    // text at the same place and only add friction.
+    // cap and records the original length.
     const oversize = "x".repeat(60_000);
 
     const response = await patch(RESUME_ID, { rawText: oversize });

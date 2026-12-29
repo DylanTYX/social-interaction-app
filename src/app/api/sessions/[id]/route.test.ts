@@ -1,46 +1,35 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * The session DELETE endpoint.
- *
- * Worth testing at the HTTP layer rather than only the db helper, because the
- * two things that can go wrong here are both route-level: deleting without
- * authenticating, and passing the wrong id through.
- *
- * Ownership itself is enforced by the `sessions_owner_all` RLS policy inside
- * Postgres, not by this route — so there is deliberately no ownership assertion
- * to test here. A foreign id reaches the database and deletes nothing.
- */
-
 const getCurrentUser = vi.fn();
 const deleteSession = vi.fn();
 const updateSession = vi.fn();
 const getSession = vi.fn();
 const getSessionActiveSeconds = vi.fn();
 
-vi.mock("@/lib/supabase/server", () => ({
+vi.mock("@/shared/supabase/server", () => ({
   getCurrentUser: () => getCurrentUser(),
 }));
 
-vi.mock("@/lib/db/sessions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/db/sessions")>();
-  return {
-    ...actual,
-    deleteSession: (...args: unknown[]) => deleteSession(...args),
-    updateSession: (...args: unknown[]) => updateSession(...args),
-    getSession: (...args: unknown[]) => getSession(...args),
-    getSessionActiveSeconds: (...args: unknown[]) =>
-      getSessionActiveSeconds(...args),
-  };
-});
+vi.mock(
+  "@/modules/sessions/server/session-repository",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/modules/sessions/server/session-repository")
+      >();
+    return {
+      ...actual,
+      deleteSession: (...args: unknown[]) => deleteSession(...args),
+      updateSession: (...args: unknown[]) => updateSession(...args),
+      getSession: (...args: unknown[]) => getSession(...args),
+      getSessionActiveSeconds: (...args: unknown[]) =>
+        getSessionActiveSeconds(...args),
+    };
+  },
+);
 
-const { DELETE, PATCH } = await import("@/app/api/sessions/[id]/route");
+const { DELETE, PATCH } = await import("./route");
 
-/**
- * Real uuids, because the route now validates the shape before it reaches the
- * database. Postgres raises `22P02` on a malformed id, which surfaced as a 500
- * with a stack where 404 is the honest answer.
- */
 const SESSION_ID = "11111111-1111-4111-8111-111111111111";
 const MISSING_ID = "22222222-2222-4222-8222-222222222222";
 
@@ -83,8 +72,7 @@ describe("DELETE /api/sessions/[id]", () => {
   });
 
   it("reports ok for an id that does not exist", async () => {
-    // Matching the personas, job-description and resume deletes: no existence
-    // check, so a double-click or a stale row cannot produce a spurious error.
+    // So a double-click or a stale row cannot produce a spurious error.
     getCurrentUser.mockResolvedValue({ supabase: {}, user: { id: "u1" } });
 
     const response = await DELETE(
@@ -97,9 +85,7 @@ describe("DELETE /api/sessions/[id]", () => {
   });
 
   it("404s a malformed id instead of letting Postgres raise", async () => {
-    // `.eq("id", "not-a-uuid")` raises 22P02, which reached the client as a 500
-    // with a full stack in the logs. A wrong URL is a 404, and real 500s should
-    // be findable.
+    // Postgres raises an error for a malformed uuid.
     getCurrentUser.mockResolvedValue({ supabase: {}, user: { id: "u1" } });
 
     const response = await DELETE(new Request("http://localhost"), ctx("nope"));
@@ -122,12 +108,6 @@ describe("DELETE /api/sessions/[id]", () => {
 });
 
 describe("PATCH /api/sessions/[id] — organising a session", () => {
-  /**
-   * Rename, tags, pin, notes and archive arrived together (0018). The
-   * risk in adding them was to the fields already there: a rename is a PATCH
-   * that mentions nothing else, and the route used to turn a missing summary
-   * into null — which clears it.
-   */
   const patch = (body: unknown) =>
     PATCH(
       new Request("http://localhost", {
@@ -163,7 +143,9 @@ describe("PATCH /api/sessions/[id] — organising a session", () => {
     await patch({ tags: ["Acme", "acme", " #round 2 "] });
     expect(sent().tags).toEqual(["Acme", "round 2"]);
 
-    const tooMany = await patch({ tags: Array.from({ length: 13 }, (_, i) => `t${i}`) });
+    const tooMany = await patch({
+      tags: Array.from({ length: 13 }, (_, i) => `t${i}`),
+    });
     expect(tooMany.status).toBe(400);
     expect(updateSession).toHaveBeenCalledTimes(1);
   });
@@ -175,16 +157,9 @@ describe("PATCH /api/sessions/[id] — organising a session", () => {
     await patch({ archived: false });
     expect(sent(1).archivedAt).toBeNull();
   });
-
 });
 
 describe("PATCH /api/sessions/[id] — the duration of a completed session", () => {
-  /**
-   * Duration was the time since the session started, so leaving an interview
-   * for three hours and finishing it later recorded three hours of practice.
-   * It is the time the page was on screen now, with elapsed time only for a
-   * session that recorded none.
-   */
   const complete = () =>
     PATCH(
       new Request("http://localhost", {
@@ -204,7 +179,10 @@ describe("PATCH /api/sessions/[id] — the duration of a completed session", () 
 
   it("uses the time on screen, not the time since the session started", async () => {
     getSessionActiveSeconds.mockResolvedValue(12 * 60 + 20);
-    getSession.mockResolvedValue({ id: SESSION_ID, startedAt: minutesAgo(180) });
+    getSession.mockResolvedValue({
+      id: SESSION_ID,
+      startedAt: minutesAgo(180),
+    });
 
     await complete();
 
@@ -227,7 +205,10 @@ describe("PATCH /api/sessions/[id] — the duration of a completed session", () 
 
   it("still caps the fallback at a day", async () => {
     getSessionActiveSeconds.mockResolvedValue(null);
-    getSession.mockResolvedValue({ id: SESSION_ID, startedAt: minutesAgo(3 * 24 * 60) });
+    getSession.mockResolvedValue({
+      id: SESSION_ID,
+      startedAt: minutesAgo(3 * 24 * 60),
+    });
     await complete();
     expect(updateSession.mock.calls[0][2].durationMinutes).toBe(1440);
   });

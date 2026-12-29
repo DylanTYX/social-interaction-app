@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
-import { Toaster } from "@/components/ui/sonner";
+
+import { Toaster } from "@/shared/components/ui/sonner";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,10 +14,6 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-/**
- * The display face: headings and large numbers only. Geist stays the text
- * face everywhere.
- */
 const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
   subsets: ["latin"],

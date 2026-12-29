@@ -1,4 +1,4 @@
-import { AppShell } from "@/components/layout/app-shell";
+import { AppShell } from "@/modules/shell/components/app-shell";
 
 export default function DashboardLayout({
   children,

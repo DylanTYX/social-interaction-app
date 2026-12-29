@@ -1,53 +1,36 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * PATCH on a job description.
- *
- * Two classes of defect worth pinning at the HTTP layer, both of which shipped
- * and neither of which a db-layer test would have caught.
- *
- * **Doing expensive, billable work for an id the caller has no claim to.** RLS
- * means nothing here could ever corrupt someone else's row — but it does not
- * stop the route *trying*. Without an existence check the route ran a full
- * embedding pass, updated zero rows without error (PostgREST does not treat a
- * 0-row update as a failure), and then attempted a chunk insert carrying the
- * caller's `user_id` and the supplied `job_description_id`. Only a unique
- * constraint stood between that and injecting chunks into a job description
- * that happened to have none.
- *
- * **Reporting success for an edit that did not happen.** `rawText` was read
- * with a `typeof` check that quietly discarded anything non-string, so `null`,
- * a number and `""` all returned 200 with the document untouched — while every
- * neighbouring field 400s on exactly the same input.
- */
-
 const getCurrentUser = vi.fn();
 const getJobDescription = vi.fn();
 const updateJobDescription = vi.fn();
 const createEmbeddings = vi.fn();
 
-vi.mock("@/lib/supabase/server", () => ({
+vi.mock("@/shared/supabase/server", () => ({
   getCurrentUser: () => getCurrentUser(),
 }));
 
-vi.mock("@/lib/db/job-descriptions", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/lib/db/job-descriptions")>();
-  return {
-    ...actual,
-    getJobDescription: (...args: unknown[]) => getJobDescription(...args),
-    updateJobDescription: (...args: unknown[]) => updateJobDescription(...args),
-  };
-});
+vi.mock(
+  "@/modules/documents/server/job-description-repository",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/modules/documents/server/job-description-repository")
+      >();
+    return {
+      ...actual,
+      getJobDescription: (...args: unknown[]) => getJobDescription(...args),
+      updateJobDescription: (...args: unknown[]) =>
+        updateJobDescription(...args),
+    };
+  },
+);
 
-// Spied rather than stubbed away: "was this billable call made at all" is the
-// assertion, so it has to be observable.
-vi.mock("@/lib/embeddings", () => ({
+vi.mock("@/shared/llm/embeddings", () => ({
   createEmbedding: vi.fn(),
   createEmbeddings: (...args: unknown[]) => createEmbeddings(...args),
 }));
 
-const { PATCH } = await import("@/app/api/job-descriptions/[id]/route");
+const { PATCH } = await import("./route");
 
 const JD_ID = "11111111-1111-4111-8111-111111111111";
 const SOMEONE_ELSES_ID = "22222222-2222-4222-8222-222222222222";
@@ -99,7 +82,6 @@ describe("PATCH /api/job-descriptions/[id]", () => {
     const response = await patch(SOMEONE_ELSES_ID, { rawText: LONG_TEXT });
 
     expect(response.status).toBe(404);
-    // The point of the check: no embedding run, and no write attempted.
     expect(createEmbeddings).not.toHaveBeenCalled();
     expect(updateJobDescription).not.toHaveBeenCalled();
   });
@@ -113,8 +95,6 @@ describe("PATCH /api/job-descriptions/[id]", () => {
   });
 
   it("rejects an empty rawText", async () => {
-    // Blank used to reach the update as "key absent" and report 200, so a
-    // client that cleared the box was told the edit had landed.
     const response = await patch(JD_ID, { rawText: "   " });
 
     expect(response.status).toBe(400);

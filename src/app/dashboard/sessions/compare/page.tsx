@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 
-import { CompareSessions } from "./compare-sessions";
+import { CompareSessions } from "./_components/compare-sessions";
 
-/** `useSearchParams` needs a Suspense boundary to render. */
+/** `useSearchParams` needs a Suspense boundary. */
 export default function CompareSessionsPage() {
   return (
     <Suspense fallback={null}>

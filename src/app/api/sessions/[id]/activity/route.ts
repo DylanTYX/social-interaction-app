@@ -1,52 +1,19 @@
 import { NextResponse } from "next/server";
 
-import { ACTIVITY_CHUNK_SECONDS } from "@/lib/active-time";
-import {
-  ClientVisibleError,
-  handleRouteError,
-  unauthorized,
-} from "@/lib/api/errors";
-import { parseUuid } from "@/lib/api/query";
-import { enforceRateLimit, RATE_LIMITS } from "@/lib/api/rate-limit";
-import { readJsonBody } from "@/lib/api/read-json";
-import { recordSessionActivity } from "@/lib/db/sessions";
-import { getCurrentUser } from "@/lib/supabase/server";
+import { ACTIVITY_CHUNK_SECONDS } from "@/modules/interview/domain/active-time";
+import { recordSessionActivity } from "@/modules/sessions/server/session-repository";
+import { authenticatedRoute } from "@/shared/server/authenticated-route";
+import { ClientVisibleError } from "@/shared/server/errors";
+import { parseUuid } from "@/shared/server/query";
+import { readJsonBody } from "@/shared/server/read-json";
 
 export const runtime = "nodejs";
 
-interface RouteParams {
-  params: Promise<{ id: string }>;
-}
-
-/**
- * Seconds a session page was open and on screen, added to the session.
- *
- * Sent by `useActiveSessionTime` every half minute and when the page is hidden
- * or closed. The total becomes the session's duration when it completes (see
- * PATCH `/api/sessions/[id]`), so leaving an interview and coming back later
- * adds nothing.
- *
- * `record_session_activity` re-checks ownership, adds at most two minutes a
- * call and ignores a session no longer in progress, so this route only has to
- * turn a malformed body into a 400 rather than a database error.
- */
-export async function POST(request: Request, ctx: RouteParams) {
-  try {
-    const { supabase, user } = await getCurrentUser();
-    if (!user) {
-      return unauthorized();
-    }
-
-    // Its own bucket: an open session sends two of these a minute, and they
-    // must not use up the budget its real writes draw on.
-    const limited = enforceRateLimit(
-      `session-activity:${user.id}`,
-      RATE_LIMITS.standard,
-    );
-    if (limited) return limited;
-
-    const { id: rawId } = await ctx.params;
-    const id = parseUuid(rawId, "session id");
+/** Adds to the time a session page was open and on screen. */
+export const POST = authenticatedRoute<{ id: string }>(
+  { name: "POST /api/sessions/[id]/activity", bucket: "session-activity" },
+  async ({ request, params, supabase }) => {
+    const id = parseUuid(params.id, "session id");
     const body = await readJsonBody<{ seconds?: unknown }>(request);
     const seconds = body.seconds;
     if (
@@ -62,7 +29,5 @@ export async function POST(request: Request, ctx: RouteParams) {
 
     const activeSeconds = await recordSessionActivity(supabase, id, seconds);
     return NextResponse.json({ activeSeconds });
-  } catch (error) {
-    return handleRouteError("POST /api/sessions/[id]/activity", error);
-  }
-}
+  },
+);

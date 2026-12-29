@@ -1,0 +1,7 @@
+.next
+node_modules
+package-lock.json
+next-env.d.ts
+docs/artifacts
+docs/evaluation/results
+src/modules/speech/testing/azure-voice-catalogue.json

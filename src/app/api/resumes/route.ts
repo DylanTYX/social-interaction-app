@@ -1,27 +1,21 @@
-import { readJsonBody } from "@/lib/api/read-json";
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/supabase/server";
-import { parseLimit } from "@/lib/api/query";
-import { createResume, listResumes, MIN_RESUME_CHARS } from "@/lib/db/resumes";
-import { parsePdfUpload } from "@/lib/api/uploads";
-import { badRequest, handleRouteError, unauthorized } from "@/lib/api/errors";
-import { enforceRateLimit, RATE_LIMITS } from "@/lib/api/rate-limit";
+
+import {
+  createResume,
+  listResumes,
+} from "@/modules/documents/server/resume-repository";
+import { parsePdfUpload } from "@/modules/documents/server/uploads";
+import { MIN_RESUME_CHARS } from "@/shared/lib/input-limits";
+import { authenticatedRoute } from "@/shared/server/authenticated-route";
+import { badRequest } from "@/shared/server/errors";
+import { parseLimit } from "@/shared/server/query";
+import { readJsonBody } from "@/shared/server/read-json";
 
 export const runtime = "nodejs";
 
-export async function GET(request: Request) {
-  try {
-    const { supabase, user } = await getCurrentUser();
-    if (!user) {
-      return unauthorized();
-    }
-
-    // The library list was the one read with no limit, though it runs a
-    // search in Postgres. Same bucket as the single-document routes, so the
-    // library as a whole shares one budget.
-    const limited = enforceRateLimit(`resumeDoc:${user.id}`, RATE_LIMITS.standard);
-    if (limited) return limited;
-
+export const GET = authenticatedRoute(
+  { name: "GET /api/resumes", bucket: "resumeDoc" },
+  async ({ request, supabase }) => {
     const { searchParams } = new URL(request.url);
     const limit = parseLimit(searchParams, { fallback: 20, max: 50 });
 
@@ -30,10 +24,8 @@ export async function GET(request: Request) {
       query: searchParams.get("query")?.slice(0, 200) ?? undefined,
     });
     return NextResponse.json({ resumes });
-  } catch (error) {
-    return handleRouteError("GET /api/resumes", error);
-  }
-}
+  },
+);
 
 interface ParsedResumePayload {
   rawText: string;
@@ -69,19 +61,13 @@ async function parsePayload(request: Request): Promise<ParsedResumePayload> {
   return { rawText, title, variant };
 }
 
-export async function POST(request: Request) {
-  try {
-    const { supabase, user } = await getCurrentUser();
-    if (!user) {
-      return unauthorized();
-    }
-
-    const limited = enforceRateLimit(
-      `resume-upload:${user.id}`,
-      RATE_LIMITS.documentUpload,
-    );
-    if (limited) return limited;
-
+export const POST = authenticatedRoute(
+  {
+    name: "POST /api/resumes",
+    bucket: "resume-upload",
+    limit: "documentUpload",
+  },
+  async ({ request, supabase, user }) => {
     const { rawText, title, variant } = await parsePayload(request);
 
     if (rawText.trim().length < MIN_RESUME_CHARS) {
@@ -89,20 +75,6 @@ export async function POST(request: Request) {
         `Resume must contain at least ${MIN_RESUME_CHARS} characters of text.`,
       );
     }
-    /**
-     * Over-length uploads are shortened, not refused.
-     *
-     * Refusing capped the stored text at exactly the same place truncating
-     * does, so it prevented nothing extra — it only stopped the user, and the
-     * user it stopped was the one with a six-page resume who had done nothing
-     * wrong. `createResume` keeps the first `MAX_RESUME_CHARS` and records the
-     * original length on `truncated_from`, which the client turns into a
-     * notice naming exactly what was dropped and what to do about it.
-     *
-     * There is no longer a model call on this path: the resume used to be
-     * distilled into a summary here, and the interviewer read that summary
-     * instead of the document. It reads the document now.
-     */
     const resume = await createResume({
       supabase,
       userId: user.id,
@@ -112,7 +84,5 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ resume }, { status: 201 });
-  } catch (error) {
-    return handleRouteError("POST /api/resumes", error);
-  }
-}
+  },
+);

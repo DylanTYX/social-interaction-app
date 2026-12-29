@@ -1,27 +1,13 @@
-import { enforceRateLimit, RATE_LIMITS } from "@/lib/api/rate-limit";
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/supabase/server";
-import { unauthorized, handleRouteError } from "@/lib/api/errors";
+
+import { authenticatedRoute } from "@/shared/server/authenticated-route";
 
 export const runtime = "nodejs";
 
-/**
- * Wipes every interview session (and, via cascade, every message) for the
- * current user. Personas and job descriptions are kept.
- */
-export async function DELETE() {
-  try {
-    const { supabase, user } = await getCurrentUser();
-    if (!user) {
-      return unauthorized();
-    }
-
-    const limited = enforceRateLimit(
-      `meSessions:${user.id}`,
-      RATE_LIMITS.standard,
-    );
-    if (limited) return limited;
-
+/** Deletes every session of the current user, and by cascade its messages. */
+export const DELETE = authenticatedRoute(
+  { name: "DELETE /api/me/sessions", bucket: "meSessions" },
+  async ({ supabase, user }) => {
     const { error } = await supabase
       .from("interview_sessions")
       .delete()
@@ -32,7 +18,5 @@ export async function DELETE() {
     }
 
     return NextResponse.json({ ok: true });
-  } catch (error) {
-    return handleRouteError("DELETE /api/me/sessions", error);
-  }
-}
+  },
+);

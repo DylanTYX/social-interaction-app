@@ -1,176 +1,66 @@
-import { enforceRateLimit, RATE_LIMITS } from "@/lib/api/rate-limit";
-import { parseUuid, readOptionalString } from "@/lib/api/query";
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/supabase/server";
-import { deleteResume, getResume, updateResume } from "@/lib/db/resumes";
-import { DocumentInUseError } from "@/lib/db/document-in-use";
-import { readJsonBody } from "@/lib/api/read-json";
+
 import {
-  ClientVisibleError,
-  notFound,
-  unauthorized,
-  handleRouteError,
-} from "@/lib/api/errors";
+  deleteResume,
+  getResume,
+  updateResume,
+} from "@/modules/documents/server/resume-repository";
+import { authenticatedRoute } from "@/shared/server/authenticated-route";
+import { ClientVisibleError, notFound } from "@/shared/server/errors";
+import {
+  parseUuid,
+  readOptionalString,
+  readRequiredLabel,
+} from "@/shared/server/query";
+import { readJsonBody } from "@/shared/server/read-json";
 
 export const runtime = "nodejs";
 
-interface RouteParams {
-  params: Promise<{ id: string }>;
-}
-
-export async function GET(_request: Request, ctx: RouteParams) {
-  try {
-    const { supabase, user } = await getCurrentUser();
-    if (!user) {
-      return unauthorized();
-    }
-
-    const limited = enforceRateLimit(
-      `resumeDoc:${user.id}`,
-      RATE_LIMITS.standard,
-    );
-    if (limited) return limited;
-
-    const { id: rawId } = await ctx.params;
-    const id = parseUuid(rawId, "id");
+export const GET = authenticatedRoute<{ id: string }>(
+  { name: "GET /api/resumes/[id]", bucket: "resumeDoc" },
+  async ({ params, supabase }) => {
+    const id = parseUuid(params.id, "id");
     const resume = await getResume(supabase, id);
-    if (!resume) {
-      return notFound();
-    }
+    return resume ? NextResponse.json({ resume }) : notFound();
+  },
+);
 
-    return NextResponse.json({ resume });
-  } catch (error) {
-    return handleRouteError("GET /api/resumes/[id]", error);
+const MAX_LABEL_CHARS = 200;
+const MAX_NOTES_CHARS = 2000;
+
+/** Over-length text passes: `updateResume` shortens it and records by how much. */
+function parseResumeText(value: unknown): { rawText?: string } {
+  if (value === undefined) return {};
+  if (typeof value !== "string") {
+    throw new ClientVisibleError("rawText must be a string.");
   }
+  if (!value.trim()) throw new ClientVisibleError("rawText cannot be empty.");
+  return { rawText: value };
 }
 
-/** Generous, but bounded — these are labels, not documents. */
-const MAX_FIELD_CHARS = {
-  title: 200,
-  variant: 200,
-  notes: 2000,
-};
-
-export async function PATCH(request: Request, ctx: RouteParams) {
-  try {
-    const { supabase, user } = await getCurrentUser();
-    if (!user) {
-      return unauthorized();
-    }
-
-    const limited = enforceRateLimit(
-      `resumeDoc:${user.id}`,
-      RATE_LIMITS.standard,
-    );
-    if (limited) return limited;
-
-    const { id: rawId } = await ctx.params;
-    const id = parseUuid(rawId, "id");
+export const PATCH = authenticatedRoute<{ id: string }>(
+  { name: "PATCH /api/resumes/[id]", bucket: "resumeDoc" },
+  async ({ request, params, supabase }) => {
+    const id = parseUuid(params.id, "id");
     const body = await readJsonBody<Record<string, unknown>>(request);
 
-    /**
-     * Establish the row exists and is ours before writing anything.
-     *
-     * RLS scopes the update to the caller either way, but PostgREST does not
-     * treat a zero-row update as a failure — so without this a PATCH naming any
-     * UUID would answer 200 having changed nothing, and the difference between
-     * "not yours" and "saved" would be invisible to the client. It also stops
-     * the response from revealing which ids exist.
-     */
-    const existing = await getResume(supabase, id);
-    if (!existing) {
-      return notFound();
-    }
+    if (!(await getResume(supabase, id))) return notFound();
 
-    const title = readOptionalString(body, "title", MAX_FIELD_CHARS.title);
-    // The only field that cannot be cleared: every list and picker renders it,
-    // and `title` is `not null` in the schema.
-    if (title !== undefined && (title === null || title.trim().length === 0)) {
-      throw new ClientVisibleError("Title cannot be empty.", 400);
-    }
-
-    /**
-     * The one field that changes what a *running* interview reads.
-     *
-     * The title, variant and notes are library-only and never reach a prompt,
-     * so editing those mid-session is harmless. The resume text is read live on
-     * every turn, so replacing it underneath an unfinished interview changes
-     * what the candidate is being asked about halfway through. The db layer
-     * refuses that outright; this turns the refusal into a 409 carrying the
-     * count, so the user knows how many interviews to finish first.
-     */
-    let rawText: string | undefined;
-    if ("rawText" in body) {
-      if (typeof body.rawText !== "string") {
-        throw new ClientVisibleError("rawText must be a string.", 400);
-      }
-      /**
-       * No upper bound here on purpose, matching the upload path: an
-       * over-length resume is shortened and the user told, not refused, and
-       * `updateResume` records the original length so the notice can say what
-       * was dropped. `readJsonBody`'s 256 KB ceiling is the real backstop, and
-       * it rejects before anything is parsed.
-       */
-      if (!body.rawText.trim()) {
-        throw new ClientVisibleError("rawText cannot be empty.", 400);
-      }
-      rawText = body.rawText;
-    }
-
-    const updated = await updateResume(supabase, id, {
-      ...(rawText !== undefined ? { rawText } : {}),
-      ...(title !== undefined ? { title } : {}),
-      ...(body.variant !== undefined
-        ? {
-            variant: readOptionalString(
-              body,
-              "variant",
-              MAX_FIELD_CHARS.variant,
-            ),
-          }
-        : {}),
-      ...(body.notes !== undefined
-        ? { notes: readOptionalString(body, "notes", MAX_FIELD_CHARS.notes) }
-        : {}),
+    const resume = await updateResume(supabase, id, {
+      title: readRequiredLabel(body, "title", MAX_LABEL_CHARS),
+      ...parseResumeText(body.rawText),
+      variant: readOptionalString(body, "variant", MAX_LABEL_CHARS),
+      notes: readOptionalString(body, "notes", MAX_NOTES_CHARS),
     });
+    return resume ? NextResponse.json({ resume }) : notFound();
+  },
+);
 
-    if (!updated) {
-      return notFound();
-    }
-
-    return NextResponse.json({ resume: updated });
-  } catch (error) {
-    // 409 rather than 500: the request was well-formed and the server is fine.
-    // The state of the world simply says no, and the count is the actionable
-    // part of that.
-    if (error instanceof DocumentInUseError) {
-      return NextResponse.json(
-        { error: error.message, inProgress: error.inProgress },
-        { status: 409 },
-      );
-    }
-    return handleRouteError("PATCH /api/resumes/[id]", error);
-  }
-}
-
-export async function DELETE(_request: Request, ctx: RouteParams) {
-  try {
-    const { supabase, user } = await getCurrentUser();
-    if (!user) {
-      return unauthorized();
-    }
-
-    const limited = enforceRateLimit(
-      `resumeDoc:${user.id}`,
-      RATE_LIMITS.standard,
-    );
-    if (limited) return limited;
-
-    const { id: rawId } = await ctx.params;
-    const id = parseUuid(rawId, "id");
+export const DELETE = authenticatedRoute<{ id: string }>(
+  { name: "DELETE /api/resumes/[id]", bucket: "resumeDoc" },
+  async ({ params, supabase }) => {
+    const id = parseUuid(params.id, "id");
     await deleteResume(supabase, id);
     return NextResponse.json({ ok: true });
-  } catch (error) {
-    return handleRouteError("DELETE /api/resumes/[id]", error);
-  }
-}
+  },
+);

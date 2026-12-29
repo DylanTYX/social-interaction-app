@@ -1,28 +1,13 @@
 import { NextResponse } from "next/server";
 
-import { handleRouteError, unauthorized } from "@/lib/api/errors";
-import { enforceRateLimit, RATE_LIMITS } from "@/lib/api/rate-limit";
-import { listSessionTags } from "@/lib/db/sessions";
-import { getCurrentUser } from "@/lib/supabase/server";
+import { listSessionTags } from "@/modules/sessions/server/session-repository";
+import { authenticatedRoute } from "@/shared/server/authenticated-route";
 
 export const runtime = "nodejs";
 
-/** Every tag the user has put on a session, most used first. */
-export async function GET() {
-  try {
-    const { supabase, user } = await getCurrentUser();
-    if (!user) {
-      return unauthorized();
-    }
-
-    const limited = enforceRateLimit(
-      `sessions:${user.id}`,
-      RATE_LIMITS.standard,
-    );
-    if (limited) return limited;
-
+export const GET = authenticatedRoute(
+  { name: "GET /api/sessions/tags", bucket: "sessions" },
+  async ({ supabase }) => {
     return NextResponse.json({ tags: await listSessionTags(supabase) });
-  } catch (error) {
-    return handleRouteError("GET /api/sessions/tags", error);
-  }
-}
+  },
+);

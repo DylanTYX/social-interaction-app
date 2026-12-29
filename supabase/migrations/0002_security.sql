@@ -1,4 +1,4 @@
--- ConvoTrainer database, part 2 of 3: row-level security and table privileges.
+-- ConvoTrainer database, part 2 of 4: row-level security and table privileges.
 --
 -- Run after 0001_schema.sql.
 --
