@@ -11,7 +11,7 @@ import {
 export type UsageWindow = "7d" | "30d" | "all";
 
 /** The parts of `GET /api/me/usage` the pages read. */
-interface UsageSummary {
+export interface UsageSummary {
   calls: number;
   totalTokens: number;
   /** Null when nothing could be priced. */

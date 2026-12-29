@@ -18,7 +18,7 @@ export class ApiError extends UserFacingError {
   }
 }
 
-export const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
+export const GENERIC_ERROR_MESSAGE = "Something went wrong. Try again.";
 
 export const NETWORK_ERROR_MESSAGE =
   "Couldn't reach the server. Check your connection and try again.";

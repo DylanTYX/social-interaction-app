@@ -56,7 +56,7 @@ describe("POST /api/chat — refusing before anything is spent", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
-      error: expect.stringContaining("userMessage is too long"),
+      error: expect.stringContaining("Your answer is too long"),
     });
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(appendTurn).not.toHaveBeenCalled();
@@ -68,9 +68,9 @@ describe("POST /api/chat — refusing before anything is spent", () => {
     const response = await POST(chatRequest("{ not json"));
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({
-      error: "Request body is not valid JSON.",
-    });
+    const { error } = (await response.json()) as { error: string };
+    expect(error).toMatch(/didn't go through/);
+    expect(error).not.toMatch(/JSON/);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -201,8 +201,10 @@ describe("POST /api/chat — a scored turn", () => {
 
     const [analyzer] = callsOf("analyzer");
     const variable = analyzer.body.messages?.[1].content ?? "";
-    expect(variable).toContain(`QUESTION ASKED:\n${OPENING_QUESTION}`);
-    expect(variable).toContain(`ANSWER:\n${ANSWER}`);
+    expect(variable).toContain(`<<<BEGIN QUESTION>>>\n${OPENING_QUESTION}`);
+    expect(variable).toContain(
+      `<<<BEGIN ANSWER>>>\n${ANSWER}\n<<<END ANSWER>>>`,
+    );
   });
 
   it("sends the steering note as the very last message to the interviewer", async () => {

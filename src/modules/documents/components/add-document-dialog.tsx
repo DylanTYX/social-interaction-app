@@ -2,10 +2,6 @@
 
 import { type ComponentType, useState } from "react";
 
-import {
-  type DocumentAddFormProps,
-  DRAFT_WORTH_KEEPING_CHARS,
-} from "@/modules/documents/components/document-add-form";
 import { ConfirmDeleteDialog } from "@/shared/components/confirm-delete-dialog";
 import {
   Dialog,
@@ -14,6 +10,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+
+import {
+  type DocumentAddFormProps,
+  DRAFT_WORTH_KEEPING_CHARS,
+} from "./document-add-form";
 
 export interface AddDocumentDialogConfig<TDraft> {
   /** Lower case: "job description". */
@@ -32,11 +33,12 @@ export interface DocumentCreator<TItem, TDraft> {
   submitFile: (draft: TDraft, file: File) => Promise<TItem | null>;
 }
 
-/** Add a document without leaving the wizard. */
+/** Add a document to the library, from its page or from setup. */
 export function AddDocumentDialog<TItem, TDraft extends { text: string }>({
   config: { noun, emptyDraft, hasDetails, AddForm },
   creator,
   libraryError,
+  submitLabel = "Save",
   open,
   onOpenChange,
   onCreated,
@@ -45,9 +47,10 @@ export function AddDocumentDialog<TItem, TDraft extends { text: string }>({
   creator: DocumentCreator<TItem, TDraft>;
   /** Where a refused upload is reported. */
   libraryError: string | null;
+  submitLabel?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreated: (item: TItem) => void;
+  onCreated?: (item: TItem) => void;
 }) {
   const [draft, setDraft] = useState(emptyDraft);
   const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
@@ -68,7 +71,7 @@ export function AddDocumentDialog<TItem, TDraft extends { text: string }>({
 
   const finish = (created: TItem | null) => {
     if (!created) return;
-    onCreated(created);
+    onCreated?.(created);
     close();
   };
 
@@ -80,7 +83,7 @@ export function AddDocumentDialog<TItem, TDraft extends { text: string }>({
           if (!next) requestClose();
         }}
       >
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader className="text-left">
             <DialogTitle>Add a {noun}</DialogTitle>
             <DialogDescription>
@@ -95,7 +98,7 @@ export function AddDocumentDialog<TItem, TDraft extends { text: string }>({
             onDraftChange={setDraft}
             busy={creator.busy}
             error={creator.error ?? libraryError}
-            submitLabel="Save and use"
+            submitLabel={submitLabel}
             onSubmitText={async () => finish(await creator.submitText(draft))}
             onSubmitFile={async (file) =>
               finish(await creator.submitFile(draft, file))

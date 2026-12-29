@@ -1,4 +1,4 @@
-import { ClientVisibleError } from "./errors";
+import { ClientVisibleError, malformedRequest } from "./errors";
 
 export function parseLimit(
   searchParams: URLSearchParams,
@@ -36,18 +36,15 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** Validate an id before it reaches a `uuid` column. */
-export function parseUuid(value: unknown, field = "id"): string {
+export function parseUuid(value: unknown): string {
   if (typeof value === "string" && UUID_PATTERN.test(value)) return value;
-  throw new ClientVisibleError(`Invalid ${field}.`, 404);
+  throw new ClientVisibleError("We couldn't find that.", 404);
 }
 
 /** Optional variant: absent stays absent, present must be well-formed. */
-export function parseOptionalUuid(
-  value: unknown,
-  field = "id",
-): string | undefined {
+export function parseOptionalUuid(value: unknown): string | undefined {
   if (value === undefined || value === null) return undefined;
-  return parseUuid(value, field);
+  return parseUuid(value);
 }
 
 /**
@@ -56,6 +53,7 @@ export function parseOptionalUuid(
  */
 export function parseBoundedString(
   value: unknown,
+  /** `field` starts a sentence the user reads, such as "Your answer". */
   options: { field: string; max: number },
 ): string | null {
   if (typeof value !== "string") return null;
@@ -73,6 +71,12 @@ export function parseBoundedString(
   return trimmed;
 }
 
+/** "roleTitle" as "Role title". */
+function labelFor(key: string): string {
+  const words = key.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
+  return words[0].toUpperCase() + words.slice(1);
+}
+
 /** One field of a PATCH body, keeping "absent" and "cleared" distinct. */
 export function readOptionalString(
   body: Record<string, unknown>,
@@ -83,11 +87,11 @@ export function readOptionalString(
   const value = body[key];
   if (value === null || value === "") return null;
   if (typeof value !== "string") {
-    throw new ClientVisibleError(`${key} must be a string.`);
+    throw malformedRequest(`${key} must be a string.`);
   }
   if (value.length > maxChars) {
     throw new ClientVisibleError(
-      `${key} must be ${maxChars} characters or fewer.`,
+      `${labelFor(key)} must be ${maxChars.toLocaleString()} characters or fewer.`,
     );
   }
   return value;
@@ -102,8 +106,7 @@ export function readRequiredLabel(
   const value = readOptionalString(body, key, maxChars);
   if (value === undefined) return undefined;
   if (!value?.trim()) {
-    const label = key[0].toUpperCase() + key.slice(1);
-    throw new ClientVisibleError(`${label} cannot be empty.`);
+    throw new ClientVisibleError(`${labelFor(key)} cannot be empty.`);
   }
   return value;
 }

@@ -1,5 +1,5 @@
 import type { aggregateCoverage } from "@/modules/assessment/domain/competencies";
-import { SectionCard } from "@/shared/components/section-card";
+import { PageSection } from "@/shared/components/page-section";
 
 /** The competencies no interview has asked about yet. */
 export function UntouchedTopicsCard({
@@ -11,7 +11,7 @@ export function UntouchedTopicsCard({
   if (untouched.length === 0) return null;
 
   return (
-    <SectionCard
+    <PageSection
       title="Not asked about yet"
       description="Interviewers often ask about these too, and none of your practice interviews have."
     >
@@ -23,6 +23,6 @@ export function UntouchedTopicsCard({
           </li>
         ))}
       </ul>
-    </SectionCard>
+    </PageSection>
   );
 }

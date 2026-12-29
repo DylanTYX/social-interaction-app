@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { readJson } from "./fetch-json";
 import { ApiError } from "./user-facing-error";
@@ -28,19 +28,18 @@ describe("readJson", () => {
       readJson(
         new Response(
           JSON.stringify({
-            error: "Something went wrong. Please try again.",
+            error: "Something went wrong. Try again.",
             ref: "a1b2c3d4",
             code: "42501",
           }),
           { status: 500 },
         ),
       ),
-    ).rejects.toThrow(
-      /^Something went wrong\. Please try again\. \(ref a1b2c3d4\)$/,
-    );
+    ).rejects.toThrow(/^Something went wrong\. Try again\. \(ref a1b2c3d4\)$/);
   });
 
-  it("appends the operator hint a non-production server sends", async () => {
+  it("logs an operator hint and keeps it off the screen", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await expect(
       readJson(
         jsonResponse(
@@ -48,7 +47,9 @@ describe("readJson", () => {
           503,
         ),
       ),
-    ).rejects.toThrow("Unavailable. Set the key. (ref a1b2c3d4)");
+    ).rejects.toThrow(/^Unavailable\. \(ref a1b2c3d4\)$/);
+    expect(warn).toHaveBeenCalledWith("Set the key.");
+    warn.mockRestore();
   });
 
   it("throws an ApiError, the kind a screen is allowed to show", async () => {
@@ -68,6 +69,6 @@ describe("readJson", () => {
   it("keeps a proxy's HTML and its status code off the screen", async () => {
     await expect(
       readJson(new Response("<html>Bad Gateway</html>", { status: 502 })),
-    ).rejects.toThrow(/^Something went wrong\. Please try again\.$/);
+    ).rejects.toThrow(/^Something went wrong\. Try again\.$/);
   });
 });

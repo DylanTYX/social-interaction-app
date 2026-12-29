@@ -7,7 +7,7 @@ export interface PersonaConfig extends InterviewerDials {
   /** A demonym ("Japanese"), not a country. */
   nationality: string;
   industry: string;
-  /** A job title, such as "Senior Product Manager". */
+  /** A job title, such as "Engineering Manager". */
   seniority: string;
   /** Only affects the voice. */
   speakingSpeed?: DialLevel;
@@ -52,7 +52,7 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
     nationality: "Chinese",
     voiceGender: "female",
     industry: "Big Tech",
-    seniority: "Senior Product Manager",
+    seniority: "Engineering Manager",
     warmth: "medium",
     challenge: "medium",
     followUps: "medium",
@@ -66,9 +66,9 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
       "avoiding accountability",
     ],
     interestAreas: [
-      "user research",
-      "metrics definition",
-      "cross-functional alignment",
+      "measuring results",
+      "working across teams",
+      "planning a release",
     ],
   },
 
@@ -76,8 +76,8 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
     name: "Marcus Johnson",
     nationality: "American",
     voiceGender: "male",
-    industry: "Finance",
-    seniority: "VP of Operations",
+    industry: "Fintech",
+    seniority: "Director of Engineering",
     warmth: "medium",
     challenge: "low",
     followUps: "low",
@@ -85,14 +85,10 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
     speakingSpeed: "high",
     yearsExperience: 18,
     personalityTraits: ["big-picture", "relationship-focused", "pragmatic"],
-    boundaries: [
-      "ignored stakeholders",
-      "ignored risk management",
-      "shortcuts",
-    ],
+    boundaries: ["ignored stakeholders", "ignored risk", "shortcuts"],
     interestAreas: [
       "stakeholder management",
-      "operational efficiency",
+      "delivery planning",
       "process improvement",
     ],
   },
@@ -101,8 +97,8 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
     name: "Aisyah Rahman",
     nationality: "Singaporean",
     voiceGender: "female",
-    industry: "Manufacturing",
-    seniority: "Plant Director",
+    industry: "Cloud Infrastructure",
+    seniority: "Principal Engineer",
     warmth: "low",
     challenge: "high",
     followUps: "high",
@@ -112,18 +108,18 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
     personalityTraits: ["perfectionistic", "detail-oriented", "methodical"],
     boundaries: [
       "quality compromises",
-      "unclear procedures",
-      "lack of discipline",
+      "untested changes",
+      "vague explanations",
     ],
-    interestAreas: ["quality control", "process optimization", "lean systems"],
+    interestAreas: ["reliability", "testing", "performance"],
   },
 
   "priya sharma": {
     name: "Priya Sharma",
     nationality: "Indian",
     voiceGender: "female",
-    industry: "Consulting",
-    seniority: "Managing Partner",
+    industry: "Health Technology",
+    seniority: "Staff Engineer",
     warmth: "high",
     challenge: "high",
     followUps: "medium",
@@ -136,19 +132,15 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
       "unsupported opinions",
       "poor listening",
     ],
-    interestAreas: [
-      "team development",
-      "client relationships",
-      "strategic thinking",
-    ],
+    interestAreas: ["mentoring", "code review", "technical decisions"],
   },
 
   "lars petersen": {
     name: "Lars Petersen",
     nationality: "Swedish",
     voiceGender: "male",
-    industry: "Renewable Energy",
-    seniority: "CTO",
+    industry: "Climate Technology",
+    seniority: "Chief Technology Officer",
     warmth: "low",
     challenge: "high",
     followUps: "low",
@@ -172,8 +164,8 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
     name: "Isabella Rodriguez",
     nationality: "Spanish",
     voiceGender: "female",
-    industry: "Marketing",
-    seniority: "Chief Marketing Officer",
+    industry: "E-commerce",
+    seniority: "Senior Software Engineer",
     warmth: "high",
     challenge: "low",
     followUps: "low",
@@ -181,15 +173,7 @@ export const PRESET_PERSONAS: Record<string, PersonaConfig> = {
     speakingSpeed: "low",
     yearsExperience: 13,
     personalityTraits: ["creative", "persuasive", "people-focused"],
-    boundaries: [
-      "ignoring market research",
-      "dismissing data",
-      "lack of empathy",
-    ],
-    interestAreas: [
-      "brand strategy",
-      "consumer insights",
-      "campaign effectiveness",
-    ],
+    boundaries: ["ignoring the user", "dismissing data", "lack of empathy"],
+    interestAreas: ["user experience", "teamwork", "learning on the job"],
   },
 };

@@ -1,4 +1,4 @@
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { Ref } from "react";
 
 import { MIN_ANSWER_CHARS } from "@/app/dashboard/drills/_hooks/use-drill-coaching";
@@ -35,7 +35,7 @@ export function TypedAnswer({
         onChange={(event) => onChange(event.target.value)}
         placeholder="Write it the way you would say it in the room…"
         rows={8}
-        className="min-h-45 resize-none py-4 text-[15px] leading-relaxed sm:px-5 md:text-[15px]"
+        className="min-h-45 resize-none py-4 text-base leading-relaxed sm:px-5 md:text-base"
       />
       <TextComposerFooter>
         <span className="pl-1 text-xs text-muted-foreground tabular-nums sm:pl-2">
@@ -46,19 +46,12 @@ export function TypedAnswer({
         <Button
           size="sm"
           onClick={onSubmit}
-          disabled={isTooShort || isReviewing}
+          disabled={isTooShort}
+          isPending={isReviewing}
+          pendingLabel="Reviewing…"
         >
-          {isReviewing ? (
-            <>
-              <Loader2 className="animate-spin" />
-              Reviewing…
-            </>
-          ) : (
-            <>
-              Get feedback
-              <ArrowRight />
-            </>
-          )}
+          Get feedback
+          <ArrowRight />
         </Button>
       </TextComposerFooter>
     </TextComposer>

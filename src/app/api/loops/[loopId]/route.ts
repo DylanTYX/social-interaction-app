@@ -10,8 +10,10 @@ export const runtime = "nodejs";
 export const GET = authenticatedRoute<{ loopId: string }>(
   { name: "GET /api/loops/[loopId]", bucket: "loop", limit: "heavyRead" },
   async ({ params, supabase }) => {
-    const loopId = parseUuid(params.loopId, "loop id");
+    const loopId = parseUuid(params.loopId);
     const loop = await summariseLoop(supabase, loopId);
-    return loop ? NextResponse.json(loop) : notFound("Loop not found.");
+    return loop
+      ? NextResponse.json(loop)
+      : notFound("We couldn't find this full day.");
   },
 );

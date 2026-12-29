@@ -86,7 +86,7 @@ export function ReportHeader({
             title={jobDescription.title}
           >
             <FileText
-              className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70"
+              className="size-3.5 shrink-0 text-muted-foreground/70"
               aria-hidden
             />
             <span className="truncate">

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
-const GENERIC_500 = "Something went wrong. Please try again.";
+import { GENERIC_ERROR_MESSAGE } from "@/shared/lib/user-facing-error";
+
+const MALFORMED = "That didn't go through. Reload the page and try again.";
 
 /** Postgres and PostgREST codes for a missing column or table. */
 const SCHEMA_BEHIND_CODES = new Set(["42703", "42P01", "PGRST204", "PGRST205"]);
@@ -30,7 +32,7 @@ function serverError(scope: string, error: unknown): NextResponse {
   );
   return NextResponse.json(
     {
-      error: GENERIC_500,
+      error: GENERIC_ERROR_MESSAGE,
       ref,
       ...(showsOperatorDetail() && code ? { code } : {}),
       ...(showsOperatorDetail() && hint ? { hint } : {}),
@@ -64,7 +66,7 @@ export function unauthorized(): NextResponse {
 }
 
 /** 404 for a row that does not exist, or that RLS hides from this user. */
-export function notFound(message = "Not found"): NextResponse {
+export function notFound(message = "We couldn't find that."): NextResponse {
   return NextResponse.json({ error: message }, { status: 404 });
 }
 
@@ -81,6 +83,11 @@ export class ClientVisibleError extends Error {
     super(message);
     this.name = "ClientVisibleError";
   }
+}
+
+/** For a request no screen of ours sends. `detail` is logged, never shown. */
+export function malformedRequest(detail: string): ClientVisibleError {
+  return new ClientVisibleError(MALFORMED, 400, detail);
 }
 
 /** Return a `ClientVisibleError` as authored, and anything else as a 500. */

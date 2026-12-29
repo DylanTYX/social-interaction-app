@@ -7,7 +7,7 @@ import {
   MAX_SESSION_TITLE_CHARS,
   MAX_SUMMARY_CHARS,
 } from "@/shared/lib/input-limits";
-import { ClientVisibleError } from "@/shared/server/errors";
+import { ClientVisibleError, malformedRequest } from "@/shared/server/errors";
 import { parseBoundedString } from "@/shared/server/query";
 
 import type { SessionRecord, SessionStatus } from "./session-record";
@@ -43,8 +43,12 @@ export async function applySessionPatch(
   id: string,
   body: SessionPatchBody,
 ): Promise<SessionRecord> {
-  const title = parseText(body.title, "title", MAX_SESSION_TITLE_CHARS);
-  const notes = parseText(body.notes, "notes", MAX_SESSION_NOTES_CHARS);
+  const title = parseText(body.title, "The title", MAX_SESSION_TITLE_CHARS);
+  const notes = parseText(
+    body.notes,
+    "Your takeaways",
+    MAX_SESSION_NOTES_CHARS,
+  );
   const tags = parseTags(body.tags);
   const status = parseStatus(body.status);
 
@@ -60,7 +64,7 @@ export async function applySessionPatch(
 
   return updateSession(supabase, id, {
     status,
-    summary: parseText(body.summary, "summary", MAX_SUMMARY_CHARS),
+    summary: parseText(body.summary, "The summary", MAX_SUMMARY_CHARS),
     metrics: withoutServerOwnedKeys(body.metrics),
     averageScore: parseClamped(body.averageScore, 100),
     durationMinutes,
@@ -116,12 +120,12 @@ function parseText(
 function parseTags(value: unknown): string[] | undefined {
   if (value === undefined) return undefined;
   if (!Array.isArray(value)) {
-    throw new ClientVisibleError("tags must be a list of labels.");
+    throw malformedRequest("tags must be a list of labels.");
   }
   const tags = normalizeTags(value);
   if (tags.length > MAX_SESSION_TAGS) {
     throw new ClientVisibleError(
-      `A session can have up to ${MAX_SESSION_TAGS} tags.`,
+      `An interview can have up to ${MAX_SESSION_TAGS} tags.`,
     );
   }
   return tags;

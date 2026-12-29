@@ -68,7 +68,7 @@ in `src/modules`.
 | F19 | Report overall and per-answer scores, strengths and gaps | `reports`, `assessment`     | Tests for the calculations |
 | F20 | Give tips, a rewrite and a suggested answer on request   | `coaching`                  | Tests, coaching evaluation |
 | F21 | Show behavioural topics not yet practised                | `assessment`                | Tests                      |
-| F22 | Combine the rounds of a loop into one report             | `reports`                   | Not tested                 |
+| F22 | Combine the rounds of a loop into one report             | `reports`                   | Tests for the calculations |
 | F23 | Show progress and suggest what to practise               | `progress`                  | Tests                      |
 | F24 | Offer single-question drills, spoken or typed            | `question-bank`, `coaching` | Tests                      |
 
@@ -77,7 +77,7 @@ in `src/modules`.
 | ID  | Requirement                                   | Met in                     | Checked by     |
 | --- | --------------------------------------------- | -------------------------- | -------------- |
 | F25 | Sign in, and see only your own data           | `auth`, row-level security | Tests, in part |
-| F26 | Export your data as JSON                      | `src/app/api/me/export`    | Not tested     |
+| F26 | Export your data as JSON                      | `src/app/api/me/export`    | Tests          |
 | F27 | Delete all interview history                  | `src/app/api/me/sessions`  | Not tested     |
 | F28 | See your own token use and its estimated cost | `usage`                    | Tests          |
 

@@ -22,7 +22,7 @@ export default function GlobalError({
   return (
     <html lang="en">
       <body className="font-[system-ui]">
-        <main className="flex min-h-screen items-center justify-center bg-muted/50 p-8">
+        <main className="flex min-h-dvh items-center justify-center bg-muted/50 p-8">
           <div className="max-w-md text-center">
             <h1 className="text-xl font-semibold text-foreground">
               ConvoTrainer couldn&apos;t start

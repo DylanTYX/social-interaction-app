@@ -31,7 +31,7 @@ export function PersonaCard({
   return (
     <Card
       className={cn(
-        "group relative gap-4 p-5 transition-[box-shadow,border-color] duration-200 hover:border-primary/40 hover:shadow-soft-md",
+        "group relative gap-4 p-5 transition-colors duration-150 hover:border-primary/40",
         className,
       )}
       style={style}
@@ -49,10 +49,12 @@ export function PersonaCard({
         {config.seniority}, {config.industry}
         {kind === "user" && " · Yours"}
       </p>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-border pt-4 text-sm">
+      <dl className="grid grid-cols-2 gap-x-5 gap-y-2 border-t border-border pt-4 text-sm">
         {DIAL_KEYS.map((key) => (
           <div key={key} className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">{DIALS[key].label}</dt>
+            <dt className="whitespace-nowrap text-muted-foreground">
+              {DIALS[key].label}
+            </dt>
             <dd className="font-medium text-foreground">
               {DIAL_LEVEL_LABELS[config[key]]}
             </dd>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Keyboard, Mic } from "lucide-react";
+import { ArrowRight, ChevronDown, Keyboard, Mic } from "lucide-react";
 import { type ReactNode, useId } from "react";
 
 import { PersonaSummary } from "@/modules/personas/components/persona-summary";
@@ -12,6 +12,11 @@ import {
 import { setLoopQuestions } from "@/modules/sessions/domain/practice-level";
 import type { InterviewSetupState } from "@/modules/sessions/domain/setup-config";
 import { Button } from "@/shared/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/shared/components/ui/collapsible";
 import { SegmentedControl } from "@/shared/components/ui/segmented-control";
 import {
   Select,
@@ -87,16 +92,14 @@ function StartButton({ start }: { start: StartState }) {
     <div>
       <Button
         size="lg"
-        className="h-12 w-full text-base"
+        className="w-full"
         onClick={onStart}
-        disabled={blockedReason !== null || busyLabel !== null}
+        disabled={blockedReason !== null}
+        isPending={busyLabel !== null}
+        pendingLabel={busyLabel ?? undefined}
       >
-        {busyLabel ?? (
-          <>
-            Start interview
-            <ArrowRight />
-          </>
-        )}
+        Start interview
+        <ArrowRight />
       </Button>
       {(error ?? blockedReason) && (
         <p
@@ -165,7 +168,9 @@ export function SetupPanel({
         </Button>
       </div>
 
-      <div className="space-y-1.5 border-y border-border py-4">
+      <ModeControl setup={setup} onModeChange={onModeChange} />
+
+      <div className="space-y-1.5">
         <PanelRow label="Length" htmlFor={`${id}-length`}>
           <Select
             value={String(questions)}
@@ -190,44 +195,54 @@ export function SetupPanel({
           </Select>
         </PanelRow>
         <PanelRow label="Time">About {totalMinutes(setup)} minutes</PanelRow>
-        <PanelRow label="Tip after each answer" htmlFor={`${id}-tips`}>
-          <Switch
-            id={`${id}-tips`}
-            checked={setup.liveCoachingEnabled}
-            onCheckedChange={(liveCoachingEnabled) =>
-              onUpdate({ liveCoachingEnabled })
-            }
-          />
-        </PanelRow>
-        {setup.practiceMode === "voice" && (
-          <>
-            <PanelRow label="Hear the interviewer" htmlFor={`${id}-tts`}>
+        <Collapsible>
+          <CollapsibleTrigger className="group flex min-h-9 w-full items-center justify-between rounded-md text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            More options
+            <ChevronDown
+              className="size-4 transition-transform duration-200 group-data-[state=open]:rotate-180"
+              aria-hidden
+            />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="space-y-1.5 pt-1">
+            <PanelRow label="Tip after each answer" htmlFor={`${id}-tips`}>
               <Switch
-                id={`${id}-tts`}
-                checked={voiceConfig.ttsEnabled}
-                onCheckedChange={(ttsEnabled) =>
-                  onUpdate({ voiceConfig: { ...voiceConfig, ttsEnabled } })
+                id={`${id}-tips`}
+                checked={setup.liveCoachingEnabled}
+                onCheckedChange={(liveCoachingEnabled) =>
+                  onUpdate({ liveCoachingEnabled })
                 }
               />
             </PanelRow>
-            {voiceConfig.ttsEnabled && (
-              <PanelRow label="Regional accents" htmlFor={`${id}-accents`}>
-                <Switch
-                  id={`${id}-accents`}
-                  checked={voiceConfig.accentsEnabled}
-                  onCheckedChange={(accentsEnabled) =>
-                    onUpdate({
-                      voiceConfig: { ...voiceConfig, accentsEnabled },
-                    })
-                  }
-                />
-              </PanelRow>
+            {setup.practiceMode === "voice" && (
+              <>
+                <PanelRow label="Hear the interviewer" htmlFor={`${id}-tts`}>
+                  <Switch
+                    id={`${id}-tts`}
+                    checked={voiceConfig.ttsEnabled}
+                    onCheckedChange={(ttsEnabled) =>
+                      onUpdate({ voiceConfig: { ...voiceConfig, ttsEnabled } })
+                    }
+                  />
+                </PanelRow>
+                {voiceConfig.ttsEnabled && (
+                  <PanelRow label="Regional accents" htmlFor={`${id}-accents`}>
+                    <Switch
+                      id={`${id}-accents`}
+                      checked={voiceConfig.accentsEnabled}
+                      onCheckedChange={(accentsEnabled) =>
+                        onUpdate({
+                          voiceConfig: { ...voiceConfig, accentsEnabled },
+                        })
+                      }
+                    />
+                  </PanelRow>
+                )}
+              </>
             )}
-          </>
-        )}
+          </CollapsibleContent>
+        </Collapsible>
       </div>
 
-      <ModeControl setup={setup} onModeChange={onModeChange} />
       <StartButton start={start} />
     </div>
   );

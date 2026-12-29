@@ -48,9 +48,9 @@ changes" brings them back.
 
 ### Changing the details
 
-In the panel you can change the interviewer, the number of questions and the tips,
-and choose to speak or type. For a voice interview you can also turn off the
-spoken questions or the accents.
+In the panel you can choose to speak or type, and change the interviewer and the
+number of questions. "More options" holds the tips and, for a voice interview,
+the spoken questions and the accents.
 
 **Interviewers.** Choose one of six or one you have saved, and set four dials to
 low, medium or high: warmth, challenge, follow-ups and surprises. A sample
@@ -71,8 +71,9 @@ fails.
   part. A strong one gets a harder question or a new topic.
 - **You can see how far along you are.** The interview ends by itself after the
   last question.
-- **Speaking.** The app transcribes as you talk. Press "I'm done", or stop for four
-  seconds. The question is spoken and shown, and you can hide the words.
+- **Speaking.** The app transcribes as you talk. Press "I'm done", or stop for six
+  seconds. This is the same at every level, and an answer can last three minutes.
+  The question is spoken and shown, and you can hide the words.
 - **Typing.** A box with a five-minute limit for each answer.
 - **Coding.** The problem stays beside an editor for Python, JavaScript,
   TypeScript, Java and SQL. A code answer has 20 minutes, and you can switch
@@ -102,8 +103,11 @@ In this order:
 You can download it as a PDF. An answer of only a word or two is not marked and
 does not count.
 
-A full day also has a combined report, with a score for each round and the
-strengths and gaps that came up more than once.
+"Practise with one question" opens a drill on the part that was marked lowest.
+
+A full day also has a combined report. It starts with the one thing to work on,
+then gives a score for each round and the strengths and gaps that came up more
+than once. The scores are not averaged, because each type is marked differently.
 
 ## Coaching
 
@@ -123,6 +127,9 @@ suggested answer.
 Drills are single questions without an interview. You answer by speaking or
 typing and get coaching, not a score. Spoken answers also show pace, filler
 words and pauses.
+
+A drill opened from a report says which part it is working on, such as "Result",
+and the first tip is about that part.
 
 There are 15 topics with about 20 questions each:
 
@@ -151,7 +158,8 @@ and code without explanation is one of the things the rubric marks down.
   behavioural topics you have not been asked about. A chart appears after four
   scored interviews of a type, and a claim about improvement after eight.
 - **Past interviews** can be searched, filtered, renamed, tagged, pinned, archived,
-  deleted and compared two at a time.
+  deleted and compared two at a time. Two different types are compared only on the
+  parts they share.
 
 ## Library, help and settings
 
@@ -162,6 +170,13 @@ and code without explanation is one of the things the rubric marks down.
 - **Settings** has your profile, password, token usage and estimated cost, a JSON
   export, and deletion of all interviews. The export covers your profile,
   interviews, transcripts, interviewers, job descriptions and resumes.
+
+## Loading and errors
+
+- A page shows its own outline while it loads, and a button says what it is
+  doing.
+- An error says what happened and what to do next, with a way to try again. Your
+  answer is kept when it could not be sent.
 
 ## Limits
 

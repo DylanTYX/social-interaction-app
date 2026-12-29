@@ -20,12 +20,6 @@ export function formatRelativeDate(iso: string): string {
   return new Date(ts).toLocaleDateString();
 }
 
-export function formatDateTime(iso: string): string {
-  const ts = Date.parse(iso);
-  if (Number.isNaN(ts)) return "";
-  return new Date(ts).toLocaleString();
-}
-
 /** Up to two initials. */
 export function initialsFromName(name: string): string {
   const parts = (name ?? "")

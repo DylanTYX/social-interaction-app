@@ -21,7 +21,7 @@ export function SectionTabs() {
   return (
     <nav
       aria-label={section.name}
-      className="mx-auto w-full max-w-295 overflow-x-auto px-6 pt-4 lg:px-8 print:hidden"
+      className="mx-auto w-full max-w-270 overflow-x-auto px-5 pt-4 sm:px-6 lg:px-10 print:hidden"
     >
       <ul className="flex gap-6 border-b border-border whitespace-nowrap">
         {section.pages.map(({ name, href }) => {

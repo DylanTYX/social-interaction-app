@@ -59,7 +59,7 @@ async function resumeSession(
   };
 }
 
-/** Load the interview from `?session=`, or from the launch the wizard saved. */
+/** Load the interview from `?session=`, or from the launch that setup saved. */
 export function useInterviewSessionBootstrap(
   searchParams: ReadonlyURLSearchParams,
   expectedMode: PracticeMode,

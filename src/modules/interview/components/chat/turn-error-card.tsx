@@ -38,11 +38,12 @@ export function TurnErrorCard({
               variant="outline"
               size="sm"
               className="mt-1.5 border-destructive-border bg-card text-destructive-emphasis hover:bg-destructive-muted hover:text-destructive-emphasis"
-              disabled={isSending}
+              isPending={isSending}
+              pendingLabel="Sending…"
               onClick={onSendAgain}
             >
               <RotateCw />
-              {isSending ? "Sending…" : "Send again"}
+              Send again
             </Button>
           </>
         )}

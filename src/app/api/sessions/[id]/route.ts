@@ -19,7 +19,7 @@ export const maxDuration = 60;
 export const GET = authenticatedRoute<{ id: string }>(
   { name: "GET /api/sessions/[id]", bucket: "session" },
   async ({ params, supabase }) => {
-    const id = parseUuid(params.id, "session id");
+    const id = parseUuid(params.id);
     const session = await getSession(supabase, id);
     return session ? NextResponse.json({ session }) : notFound();
   },
@@ -28,7 +28,7 @@ export const GET = authenticatedRoute<{ id: string }>(
 export const PATCH = authenticatedRoute<{ id: string }>(
   { name: "PATCH /api/sessions/[id]", bucket: "session" },
   async ({ request, params, supabase }) => {
-    const id = parseUuid(params.id, "session id");
+    const id = parseUuid(params.id);
     const body = await readJsonBody<SessionPatchBody>(request);
     const session = await applySessionPatch(supabase, id, body);
     return NextResponse.json({ session });
@@ -38,7 +38,7 @@ export const PATCH = authenticatedRoute<{ id: string }>(
 export const DELETE = authenticatedRoute<{ id: string }>(
   { name: "DELETE /api/sessions/[id]", bucket: "session" },
   async ({ params, supabase }) => {
-    const id = parseUuid(params.id, "session id");
+    const id = parseUuid(params.id);
     await deleteSession(supabase, id);
     return NextResponse.json({ ok: true });
   },

@@ -6,7 +6,7 @@ import {
   removeTag,
 } from "@/modules/sessions/domain/session-organisation";
 import { MAX_SESSION_TAGS } from "@/shared/lib/input-limits";
-import { ClientVisibleError } from "@/shared/server/errors";
+import { ClientVisibleError, malformedRequest } from "@/shared/server/errors";
 
 import {
   deleteSession,
@@ -35,7 +35,7 @@ interface BulkResult {
 
 export function parseBulkAction(value: unknown): BulkAction {
   const action = BULK_ACTIONS.find((candidate) => candidate === value);
-  if (!action) throw new ClientVisibleError("Unknown bulk action.");
+  if (!action) throw malformedRequest("Unknown bulk action.");
   return action;
 }
 

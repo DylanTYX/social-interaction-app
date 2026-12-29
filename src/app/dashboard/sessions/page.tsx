@@ -88,7 +88,9 @@ export default function SessionsLibraryPage() {
       toast.success(message);
       await refresh();
     } catch (err) {
-      toast.error(toUserMessage(err, "Couldn't update that session."));
+      toast.error(
+        toUserMessage(err, "Couldn't update that interview. Try again."),
+      );
     }
   };
 
@@ -111,7 +113,9 @@ export default function SessionsLibraryPage() {
       selection.clear();
       await refreshAll();
     } catch (err) {
-      toast.error(toUserMessage(err, "Couldn't update those sessions."));
+      toast.error(
+        toUserMessage(err, "Couldn't update those interviews. Try again."),
+      );
     } finally {
       setBulkBusy(false);
     }
@@ -128,7 +132,7 @@ export default function SessionsLibraryPage() {
       await refreshAll();
     } catch {
       setExitingId(null);
-      toast.error("Could not delete that session. Try again.");
+      toast.error("Couldn't delete that interview. Try again.");
     }
   };
 
@@ -252,9 +256,10 @@ export default function SessionsLibraryPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => void loadMore()}
-                disabled={loadingMore}
+                isPending={loadingMore}
+                pendingLabel="Loading…"
               >
-                {loadingMore ? "Loading…" : `Load ${PAGE_SIZE} more`}
+                Load {PAGE_SIZE} more
               </Button>
             )}
           </>

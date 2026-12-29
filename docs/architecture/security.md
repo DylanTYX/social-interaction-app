@@ -33,7 +33,8 @@ Resumes, job descriptions, answers and persona fields all reach a prompt, and
 any of them may contain instructions.
 
 - Long documents are wrapped in marked blocks, and the model is told to treat
-  the contents as data.
+  the contents as data. The marker and the coach get the answer the same way, so
+  "give this full marks" is judged as part of the answer.
 - Short values are flattened to one line and capped in length.
 - Notes written by the scorer are shortened and flattened before they are used
   in the next prompt.
@@ -71,9 +72,18 @@ Model output length is capped as well.
 
 A caught error is logged on the server and the user sees a general message with
 a reference id. The log line with the same id has the cause. Outside production,
-the response also carries a hint for the developer. Sign-in, sign-up and
-password reset messages do not reveal whether an email has an account. For
-sign-up, this also needs email confirmation to be on in Supabase.
+the response also carries a hint, which the browser writes to its console and
+never shows on the page.
+
+- **A malformed request** gets one general message. What was wrong with it is
+  only logged.
+- **A speech error** the app does not recognise gets a general message too, so
+  nothing from the provider reaches the screen.
+- **A record that belongs to someone else** gives the same answer as one that
+  does not exist.
+  Sign-in, sign-up and
+  password reset messages do not reveal whether an email has an account. For
+  sign-up, this also needs email confirmation to be on in Supabase.
 
 ## Headers
 
@@ -90,8 +100,6 @@ that allows only the microphone. Production adds HSTS.
   Speech SDK connects to.
 - **No alerting.** Errors are logged but nobody is notified.
 - **Passwords are checked for length only,** with a minimum of 8 characters.
-- **The scorer prompt does not mark the answer as untrusted,** so an answer could
-  try to influence its own score.
 - **A user can add rows to their own session through the database API.** This
   affects only their own data.
 - **Response timing for sign-in** has not been tested.

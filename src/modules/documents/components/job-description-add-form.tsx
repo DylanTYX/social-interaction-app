@@ -9,13 +9,12 @@ import { Field } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
 import { MIN_JOB_DESCRIPTION_CHARS } from "@/shared/lib/input-limits";
 
+import type { AddDocumentDialogConfig } from "./add-document-dialog";
 import {
   DocumentAddForm,
   type DocumentAddFormProps,
 } from "./document-add-form";
 import { TidyJobDescription } from "./tidy-job-description";
-
-export { DRAFT_WORTH_KEEPING_CHARS } from "./document-add-form";
 
 export interface JobDescriptionDraft {
   company: string;
@@ -24,15 +23,14 @@ export interface JobDescriptionDraft {
   text: string;
 }
 
-export function emptyDraft(): JobDescriptionDraft {
+function emptyDraft(): JobDescriptionDraft {
   return { company: "", roleTitle: "", sourceUrl: "", text: "" };
 }
 
 /** Everything needed to create a job description. */
-export function JobDescriptionAddForm({
+function JobDescriptionAddForm({
   draft,
   onDraftChange,
-  submitLabel = "Save job description",
   ...props
 }: DocumentAddFormProps<JobDescriptionDraft>) {
   const patch = (part: Partial<JobDescriptionDraft>) =>
@@ -46,7 +44,6 @@ export function JobDescriptionAddForm({
       hint="Paste the posting, or upload it as a PDF. Scanned or image-only PDFs won't work; only PDFs with selectable text can be read."
       placeholder="Paste the responsibilities, requirements and context…"
       minChars={MIN_JOB_DESCRIPTION_CHARS}
-      submitLabel={submitLabel}
       text={draft.text}
       onTextChange={(text) => patch({ text })}
       fields={
@@ -60,13 +57,10 @@ export function JobDescriptionAddForm({
                 onChange={(event) => patch({ company: event.target.value })}
               />
             </Field>
-            <Field
-              label="Applied role title (optional)"
-              htmlFor="jd-role-title"
-            >
+            <Field label="Job title (optional)" htmlFor="jd-role-title">
               <Input
                 id="jd-role-title"
-                placeholder="e.g. Senior Product Manager"
+                placeholder="e.g. Backend engineer"
                 value={draft.roleTitle}
                 onChange={(event) => patch({ roleTitle: event.target.value })}
               />
@@ -116,3 +110,12 @@ export function useJobDescriptionCreator(
     }),
   });
 }
+
+export const ADD_JOB_DESCRIPTION: AddDocumentDialogConfig<JobDescriptionDraft> =
+  {
+    noun: "job description",
+    emptyDraft,
+    hasDetails: ({ company, roleTitle, sourceUrl }) =>
+      Boolean(company.trim() || roleTitle.trim() || sourceUrl.trim()),
+    AddForm: JobDescriptionAddForm,
+  };

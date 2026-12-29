@@ -7,16 +7,22 @@ import { Button } from "@/shared/components/ui/button";
 export function ReportLoadError({
   title,
   description,
+  onRetry,
 }: {
   title: string;
   description: string;
+  onRetry?: () => void;
 }) {
   return (
     <>
-      <ErrorStateCard title={title} description={description} />
+      <ErrorStateCard
+        title={title}
+        description={description}
+        onRetry={onRetry}
+      />
       <div className="flex justify-center">
         <Button variant="outline" asChild>
-          <Link href="/dashboard/sessions">Go to sessions</Link>
+          <Link href="/dashboard/sessions">Past interviews</Link>
         </Button>
       </div>
     </>

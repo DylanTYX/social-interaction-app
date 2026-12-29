@@ -67,7 +67,9 @@ function RenameForm({
       const session = await patchSessionRequest(target.id, { title: value });
       onDone(session.title);
     } catch (err) {
-      toast.error(toUserMessage(err, "Couldn't rename this session."));
+      toast.error(
+        toUserMessage(err, "Couldn't rename this interview. Try again."),
+      );
     } finally {
       setSaving(false);
     }
@@ -105,8 +107,8 @@ function RenameForm({
         >
           Use generated title
         </Button>
-        <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
+        <Button type="submit" isPending={saving} pendingLabel="Saving…">
+          Save
         </Button>
       </DialogFooter>
     </form>

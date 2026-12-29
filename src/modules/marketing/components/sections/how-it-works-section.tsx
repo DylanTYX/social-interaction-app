@@ -12,7 +12,7 @@ const STEPS = [
   },
   {
     title: "Get interviewed",
-    body: "Speak or type your answers to an interviewer who follows up on what you actually said.",
+    body: "Speak or type your answers to an interviewer who follows up on what you actually said. At the Guided level, a tip follows each one.",
   },
   {
     title: "Read the report",
@@ -32,14 +32,14 @@ export function HowItWorksSection() {
         {STEPS.map((step, index) => (
           <li key={step.title}>
             <Reveal delay={index * 80} className="h-full">
-              <LandingPanel className="flex h-full flex-col gap-2.5 p-5.5 shadow-soft">
-                <span className="text-xs font-semibold tracking-wide text-primary uppercase">
+              <LandingPanel className="flex h-full flex-col gap-2.5 p-5.5">
+                <span className="text-sm font-semibold text-primary">
                   Step {index + 1}
                 </span>
                 <h3 className="font-display text-lg font-semibold tracking-tight">
                   {step.title}
                 </h3>
-                <p className="text-[14.5px] leading-relaxed text-pretty text-muted-foreground">
+                <p className="text-base leading-relaxed text-pretty text-muted-foreground">
                   {step.body}
                 </p>
               </LandingPanel>

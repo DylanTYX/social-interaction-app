@@ -88,7 +88,7 @@ export function CodeInput({
           disabled={disabled}
         >
           <SelectTrigger
-            className="h-8 w-36 border-white/20 bg-white/5 text-white [&_svg]:text-white/70!"
+            className="w-40 border-white/20 bg-white/5 text-white [&_svg]:text-white/70!"
             aria-label="Programming language"
           >
             <SelectValue />
@@ -117,12 +117,13 @@ export function CodeInput({
         />
       </div>
 
-      <div className="min-h-60 flex-1 overflow-hidden border-y border-white/10">
+      <div className="min-h-60 flex-1 overflow-hidden border-y border-white/10 py-2">
         <CodeMirror
           value={code}
           height="100%"
           theme="dark"
-          className="h-full text-sm"
+          // The editor sits on the panel, instead of bringing a second dark.
+          className="h-full text-sm [&_.cm-activeLine]:bg-white/5! [&_.cm-activeLineGutter]:bg-white/5! [&_.cm-editor]:h-full [&_.cm-editor]:bg-transparent! [&_.cm-gutters]:bg-transparent! [&_.cm-gutters]:text-white/50!"
           extensions={extensions}
           editable={!disabled}
           onChange={onCodeChange}

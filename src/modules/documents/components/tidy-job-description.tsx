@@ -50,7 +50,7 @@ export function TidyJobDescription({
       setApplied(result.cleanedText);
       onApply(result);
     } catch (err) {
-      setError(toUserMessage(err, "Could not tidy that up. Save it as-is."));
+      setError(toUserMessage(err, "Couldn't tidy that up. Save it as-is."));
     } finally {
       setWorking(false);
     }
@@ -87,7 +87,7 @@ export function TidyJobDescription({
           onClick={handleUndo}
           className="h-7 gap-1.5 text-xs text-success-emphasis hover:bg-success-muted"
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="size-3.5" />
           Undo
         </Button>
       </Alert>
@@ -102,10 +102,12 @@ export function TidyJobDescription({
           variant="outline"
           size="sm"
           onClick={() => void handleTidy()}
-          disabled={trimmedLength < MIN_TIDY_CHARS || working}
+          disabled={trimmedLength < MIN_TIDY_CHARS}
+          isPending={working}
+          pendingLabel="Tidying up…"
         >
           <Eraser />
-          {working ? "Tidying up…" : "Tidy this up"}
+          Tidy this up
         </Button>
         <p className="text-xs text-muted-foreground">
           {trimmedLength < MIN_TIDY_CHARS

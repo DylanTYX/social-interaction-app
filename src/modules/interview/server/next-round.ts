@@ -49,17 +49,16 @@ export async function startNextRound(
   sessionId: string,
 ): Promise<NextRound> {
   const previous = await getSession(supabase, sessionId);
-  if (!previous) throw new ClientVisibleError("Session not found.", 404);
+  if (!previous)
+    throw new ClientVisibleError("We couldn't find that interview.", 404);
 
   const launch = readLaunchMeta(previous);
   if (!launch?.interviewLoop.enabled) {
-    throw new ClientVisibleError(
-      "This session is not part of a multi-round loop.",
-    );
+    throw new ClientVisibleError("This interview is not part of a full day.");
   }
   const nextLoop = getNextRoundLoop(launch.interviewLoop);
   if (!nextLoop) {
-    throw new ClientVisibleError("No more rounds remain in this loop.");
+    throw new ClientVisibleError("That was the last round of this full day.");
   }
 
   const progress = readLoopProgress(previous);

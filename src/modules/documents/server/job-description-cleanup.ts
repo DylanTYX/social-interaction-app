@@ -61,7 +61,7 @@ export async function cleanJobDescription(
       detail.slice(0, 500),
     );
     throw new ClientVisibleError(
-      "Could not tidy that up. Save it as-is and carry on.",
+      "Couldn't tidy that up. Save it as-is and carry on.",
       502,
     );
   }

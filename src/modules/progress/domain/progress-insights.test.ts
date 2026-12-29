@@ -3,13 +3,11 @@ import { describe, expect, it } from "vitest";
 import type { DialLevel } from "@/modules/personas/domain/dials";
 import type { AnswerScoreRow } from "@/modules/sessions/domain/answer-score";
 import type { DeliverySnapshot } from "@/modules/sessions/domain/delivery";
-import type { SessionLaunchMeta } from "@/modules/sessions/domain/session-launch-meta";
 
 import {
   compareRecent,
   MIN_ANSWERS_TO_COMPARE,
   MIN_ANSWERS_TO_NAME_WEAKEST,
-  sessionRoundType,
   summariseAnswers,
   summariseDelivery,
 } from "./progress-insights";
@@ -31,34 +29,6 @@ function answer(
 
 const times = <T>(count: number, make: () => T): T[] =>
   Array.from({ length: count }, make);
-
-function launch(type: string, currentRoundIndex = 0): SessionLaunchMeta {
-  return {
-    interviewLoop: {
-      enabled: false,
-      currentRoundIndex,
-      rounds: [{ type }, { type: "hr" }],
-    },
-  } as unknown as SessionLaunchMeta;
-}
-
-describe("sessionRoundType", () => {
-  it("reads the active round, as the chat route does", () => {
-    expect(sessionRoundType({ launchMeta: launch("system_design") })).toBe(
-      "system_design",
-    );
-    expect(sessionRoundType({ launchMeta: launch("system_design", 1) })).toBe(
-      "hr",
-    );
-  });
-
-  it("falls back to behavioural, as the analyzer does", () => {
-    expect(sessionRoundType({})).toBe("behavioral");
-    expect(sessionRoundType({ launchMeta: launch("not-a-type") })).toBe(
-      "behavioral",
-    );
-  });
-});
 
 describe("compareRecent", () => {
   const points = (scores: number[], challenge: DialLevel = "medium") =>

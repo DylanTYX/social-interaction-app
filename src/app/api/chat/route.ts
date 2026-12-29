@@ -4,7 +4,7 @@ import { prepareTurn } from "@/modules/interview/server/turn-service";
 import { streamTurn } from "@/modules/interview/server/turn-stream";
 import { MAX_USER_MESSAGE_CHARS } from "@/shared/lib/input-limits";
 import { authenticatedRoute } from "@/shared/server/authenticated-route";
-import { badRequest } from "@/shared/server/errors";
+import { malformedRequest } from "@/shared/server/errors";
 import { parseBoundedString } from "@/shared/server/query";
 import { readJsonBody } from "@/shared/server/read-json";
 
@@ -32,16 +32,16 @@ export const POST = authenticatedRoute(
       typeof body.sessionId === "string" ? body.sessionId.trim() : "";
     const userMessage =
       parseBoundedString(body.userMessage, {
-        field: "userMessage",
+        field: "Your answer",
         max: MAX_USER_MESSAGE_CHARS,
       }) ?? "";
     const isOpening = body.mode === "opening";
 
     if (!sessionId) {
-      return badRequest("Missing required field: sessionId.");
+      throw malformedRequest("Missing sessionId.");
     }
     if (!userMessage && !isOpening) {
-      return badRequest("Missing required field: userMessage.");
+      throw malformedRequest("Missing userMessage.");
     }
 
     const turn = await prepareTurn({

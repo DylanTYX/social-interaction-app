@@ -29,7 +29,7 @@ export function RoundProgressSection({
   if (!active) return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-10">
       <UnderlineToggle
         aria-label="Type of interview"
         value={active.type}

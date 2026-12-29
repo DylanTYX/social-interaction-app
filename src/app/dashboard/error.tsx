@@ -17,7 +17,7 @@ export default function DashboardError({
       title="This page hit an error"
       description="Nothing was lost. Try again, or go back to home."
       exit={{ label: "Back to home", href: "/dashboard" }}
-      className="min-h-[60vh]"
+      className="min-h-[60dvh]"
     />
   );
 }

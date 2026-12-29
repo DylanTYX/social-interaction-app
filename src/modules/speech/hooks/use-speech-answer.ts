@@ -233,9 +233,7 @@ export function useSpeechAnswer({
     if (isRecordingRef.current || isStoppingRef.current) return;
 
     if (!speechService.isInitialized()) {
-      setRecordingError(
-        "Your microphone session expired. Tap the microphone to reconnect.",
-      );
+      setRecordingError("The microphone disconnected. Try again to reconnect.");
       return;
     }
 

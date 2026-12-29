@@ -50,10 +50,10 @@ export async function parsePdfUpload(
   }
 
   if (!(file instanceof Blob)) {
-    throw new ClientVisibleError("Missing PDF file in upload payload.");
+    throw new ClientVisibleError("Choose a PDF to upload.");
   }
   if (file.size === 0) {
-    throw new ClientVisibleError("Uploaded file is empty.");
+    throw new ClientVisibleError("That file is empty. Choose another one.");
   }
   if (file.size > MAX_PDF_BYTES) {
     throw new ClientVisibleError(
@@ -68,7 +68,7 @@ export async function parsePdfUpload(
     (file.type || "") === "application/pdf" || /\.pdf$/i.test(fileName);
   if (!isPdf) {
     throw new ClientVisibleError(
-      "Only PDF uploads are supported in this version.",
+      "Only PDF files can be uploaded. You can also paste the text.",
     );
   }
 
@@ -79,7 +79,7 @@ export async function parsePdfUpload(
     rawText = await extractTextFromPdf(buffer);
   } catch {
     throw new ClientVisibleError(
-      "That file could not be read as a PDF. Try re-exporting it, or paste the text instead.",
+      "Couldn't read that file as a PDF. Try re-exporting it, or paste the text instead.",
     );
   }
 

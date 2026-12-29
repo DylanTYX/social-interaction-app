@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
+import { ROW_ENTER, staggerDelay } from "@/shared/lib/motion";
 import { cn } from "@/shared/lib/utils";
 
 import type { LoopRound } from "../_hooks/use-loop-report";
@@ -46,7 +47,7 @@ function ThemeList({
 /** One round of the day: its score, and what kept coming up in it. */
 export function LoopRoundReport({ round }: { round: LoopRound }) {
   return (
-    <Card>
+    <Card className={ROW_ENTER} style={staggerDelay(round.roundIndex)}>
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">

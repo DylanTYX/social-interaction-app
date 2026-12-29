@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 export const POST = authenticatedRoute<{ id: string }>(
   { name: "POST /api/sessions/[id]/activity", bucket: "session-activity" },
   async ({ request, params, supabase }) => {
-    const id = parseUuid(params.id, "session id");
+    const id = parseUuid(params.id);
     const body = await readJsonBody<{ seconds?: unknown }>(request);
     const seconds = body.seconds;
     if (

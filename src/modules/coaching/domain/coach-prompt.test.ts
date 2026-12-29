@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { rubricFor } from "@/modules/assessment/domain/rubrics";
+import { findCriterion, rubricFor } from "@/modules/assessment/domain/rubrics";
 import {
   type InterviewRoundType,
   ROUND_TYPES,
 } from "@/modules/rounds/domain/interview-rounds";
+import { UNTRUSTED_ANSWER_RULE } from "@/shared/llm/untrusted-content";
 
 import {
   buildCoachSystemPrompt,
@@ -124,8 +125,22 @@ describe("buildCoachUserPrompt", () => {
   it("keeps the question and the answer in labelled sections", () => {
     const prompt = buildCoachUserPrompt("Why this role?", "Because I like it.");
 
-    expect(prompt).toContain("QUESTION:\nWhy this role?");
-    expect(prompt).toContain("CANDIDATE ANSWER:\nBecause I like it.");
+    expect(prompt).toContain("<<<BEGIN QUESTION>>>\nWhy this role?");
+    expect(prompt).toContain(
+      "<<<BEGIN CANDIDATE ANSWER>>>\nBecause I like it.\n<<<END",
+    );
+    expect(buildCoachSystemPrompt("screening")).toContain(
+      UNTRUSTED_ANSWER_RULE,
+    );
+  });
+
+  it("asks for a tip on the part being practised, and only then", () => {
+    const result = findCriterion("behavioral", "result");
+    const practising = buildCoachUserPrompt("Q", "A", result);
+
+    expect(practising).toContain("practising one part of the answer: Result");
+    expect(practising).toContain(result?.anchors[4]);
+    expect(buildCoachUserPrompt("Q", "A")).not.toContain("practising");
   });
 });
 

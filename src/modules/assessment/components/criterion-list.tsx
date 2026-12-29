@@ -12,7 +12,7 @@ function LevelPips({ value, muted }: { value: number; muted?: boolean }) {
       {Array.from({ length: HIGHEST_LEVEL }, (_, index) => (
         <span
           key={index}
-          className="h-2 flex-1 overflow-hidden rounded-[3px] bg-border"
+          className="h-2 flex-1 overflow-hidden rounded-xs bg-border"
         >
           <span
             className={cn("block h-full", muted ? "bg-warning" : "bg-primary")}

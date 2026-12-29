@@ -1,5 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import {
+  type PracticeFocus,
+  readMarks,
+} from "@/modules/assessment/domain/practice-focus";
 import type { InterviewRoundType } from "@/modules/rounds/domain/interview-rounds";
 import type { PracticeMode } from "@/modules/rounds/domain/practice-mode";
 import {
@@ -27,13 +31,16 @@ interface LoopRoundSummary {
   averageScore: number | null;
   turnCount: number;
   durationMinutes: number | null;
-  createdAt: string;
-  turnScores: number[];
+  /** The part of this round that was marked lowest. */
+  focus: PracticeFocus | null;
   strengths: string[];
   gaps: string[];
 }
 
-/** Every round of an interview loop with its totals, or null when none exist. */
+/**
+ * Every round of an interview loop with its totals, or null when none exist.
+ * There is no average score: each type of round is marked on different things.
+ */
 export async function summariseLoop(supabase: SupabaseClient, loopId: string) {
   const sessions = await listSessionsInLoop(supabase, loopId);
   if (sessions.length === 0) return null;
@@ -60,33 +67,31 @@ function summariseRound(
   // A retried round shifts later positions, so the stored index wins.
   const roundIndex = loop?.currentRoundIndex ?? position;
   const round = loop?.rounds?.[roundIndex];
+  const roundType = round?.type ?? null;
 
   return {
     sessionId: session.id,
     roundIndex,
     title: round?.title ?? session.scenarioTitle,
-    roundType: round?.type ?? null,
+    roundType,
     practiceMode: session.practiceMode,
     status: session.status,
     averageScore: session.averageScore,
     turnCount: session.turnCount,
     durationMinutes: session.durationMinutes,
-    createdAt: session.createdAt,
-    turnScores: analyses.map((a) => a.overallScore).filter(isNumber),
+    focus: readMarks(
+      roundType,
+      analyses.map(({ analysis }) => analysis),
+    ).focus,
     strengths: mostRepeated(analyses, "strengths"),
     gaps: mostRepeated(analyses, "gaps"),
   };
 }
 
 function totalRounds(rounds: LoopRoundSummary[]) {
-  const scores = rounds.map((round) => round.averageScore).filter(isNumber);
-
   return {
     roundsCompleted: rounds.filter((r) => r.status === "completed").length,
     roundsTotal: rounds.length,
-    averageScore: scores.length
-      ? Math.round(sum(scores) / scores.length)
-      : null,
     totalTurns: sum(rounds.map((r) => r.turnCount)),
     totalMinutes: sum(rounds.map((r) => r.durationMinutes ?? 0)),
   };
@@ -112,10 +117,6 @@ function mostRepeated(
     .sort((a, b) => b[1] - a[1])
     .slice(0, MAX_POINTS)
     .map(([text]) => text);
-}
-
-function isNumber(value: number | null): value is number {
-  return typeof value === "number";
 }
 
 function sum(values: number[]): number {

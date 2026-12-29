@@ -20,7 +20,7 @@ export function SpotlightBanner({
     <section
       data-slot="spotlight-banner"
       className={cn(
-        "flex flex-col gap-5 rounded-2xl bg-navy p-6 text-white sm:p-8 md:flex-row md:items-center md:gap-10",
+        "flex flex-col gap-5 rounded-2xl stage p-6 text-white sm:p-10 md:flex-row md:items-center md:gap-12",
         className,
       )}
       {...props}

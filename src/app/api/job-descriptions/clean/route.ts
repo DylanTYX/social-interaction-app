@@ -24,7 +24,7 @@ export const POST = authenticatedRoute(
     const body = await readJsonBody<Record<string, unknown>>(request);
     const rawText =
       parseBoundedString(body.rawText, {
-        field: "rawText",
+        field: "The job description",
         max: MAX_JOB_DESCRIPTION_CHARS,
       }) ?? "";
 

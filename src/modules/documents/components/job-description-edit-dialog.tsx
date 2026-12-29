@@ -27,7 +27,7 @@ const CONFIG: DocumentEditConfig<JobDescriptionField> = {
       name: "roleTitle",
       id: "edit-jd-role",
       label: "Role title",
-      placeholder: "e.g. Senior Product Manager",
+      placeholder: "e.g. Backend engineer",
       half: true,
     },
     {

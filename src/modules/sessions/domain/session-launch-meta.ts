@@ -1,6 +1,8 @@
 import type { CompetencyCoverage } from "@/modules/assessment/domain/competencies";
 import {
   type InterviewLoopConfig,
+  type InterviewRoundType,
+  isRoundType,
   normalizeInterviewLoop,
 } from "@/modules/rounds/domain/interview-rounds";
 import type { PracticeMode } from "@/modules/rounds/domain/practice-mode";
@@ -76,6 +78,15 @@ function parseSessionMetrics(
     return {};
   }
   return metrics as SessionMetricsPayload;
+}
+
+/** The type of interview, or behavioural where an older session has none. */
+export function sessionRoundType(session: {
+  launchMeta?: SessionLaunchMeta | null;
+}): InterviewRoundType {
+  const loop = session.launchMeta?.interviewLoop;
+  const type = loop?.rounds?.[loop.currentRoundIndex ?? 0]?.type;
+  return isRoundType(type) ? type : "behavioral";
 }
 
 /** For the first round of a loop. */

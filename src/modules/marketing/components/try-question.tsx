@@ -8,6 +8,7 @@ import {
   type HeuristicFeedback,
   scoreAnswerHeuristically,
 } from "@/modules/assessment/domain/answer-heuristics";
+import { formatScore } from "@/modules/assessment/domain/score-display";
 import {
   LandingPanel,
   SquareListItem,
@@ -95,12 +96,12 @@ export function TryQuestion() {
           onChange={(event) => setAnswer(event.target.value)}
           placeholder="Type how you'd actually answer this…"
           rows={5}
-          className="min-h-33 flex-1 resize-y bg-muted/50 p-3.5 leading-relaxed focus-visible:bg-background md:text-[15px]"
+          className="min-h-33 flex-1 resize-y bg-muted/50 p-3.5 leading-relaxed focus-visible:bg-background md:text-base"
         />
 
         {!feedback ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[13px] text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               {ready
                 ? `${wordCount} ${wordCount === 1 ? "word" : "words"}`
                 : "Write a sentence or two to get a score"}
@@ -115,18 +116,18 @@ export function TryQuestion() {
             <div className="flex items-center gap-4">
               <div
                 className={cn(
-                  "flex h-15 w-15 shrink-0 items-center justify-center rounded-xl font-display text-2xl font-bold tabular-nums",
+                  "flex size-15 shrink-0 items-center justify-center rounded-xl font-display text-2xl font-semibold tabular-nums",
                   band.className,
                 )}
               >
-                {displayScore}
+                {formatScore(displayScore)}
               </div>
               <div>
-                <p className="text-[15px] font-semibold text-foreground">
+                <p className="text-base font-semibold text-foreground">
                   {band.label}
                 </p>
-                <p className="text-[13px] text-muted-foreground">
-                  Quick heuristic score · the full coach goes much deeper
+                <p className="text-sm text-muted-foreground">
+                  Out of 5. A quick check of your wording, not your full marks
                 </p>
               </div>
             </div>

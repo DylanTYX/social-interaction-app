@@ -35,14 +35,14 @@ export function FinishedScreen({
   };
 
   return (
-    <main className="flex min-h-dvh flex-col items-center bg-navy px-4 py-6 text-white">
+    <main className="flex min-h-dvh flex-col items-center stage px-4 py-6 text-white">
       <QuestionProgress progress={turn.progress} onDark />
-      <div className="flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-8 py-8 text-center">
+      <div className="flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-10 py-8 text-center">
         <InitialsAvatar
           name={personaConfig.name}
-          className="size-20 text-2xl"
+          className="size-24 text-3xl"
         />
-        <h1 className="font-display text-2xl leading-snug font-semibold text-balance sm:text-3xl">
+        <h1 className="font-display text-2xl leading-snug font-semibold tracking-tight text-balance sm:text-4xl">
           {closingLine
             ? splitProblemStatement(closingLine).spoken
             : `That is everything from ${personaConfig.name}.`}
@@ -62,12 +62,12 @@ export function FinishedScreen({
               <ChoiceCard
                 key={value}
                 value={String(value)}
-                className="border-white/20 bg-white/5 px-1 py-4 text-center text-white hover:border-white/50 data-[state=checked]:border-white data-[state=checked]:bg-white data-[state=checked]:text-navy data-[state=checked]:ring-0"
+                className="border-white/20 bg-white/5 px-1 py-5 text-center text-white hover:border-white/50 data-[state=checked]:border-white data-[state=checked]:bg-white data-[state=checked]:text-navy data-[state=checked]:ring-0"
               >
                 <span className="block font-display text-2xl font-semibold">
                   {value}
                 </span>
-                <span className="mt-1 block text-[11px] leading-tight sm:text-xs">
+                <span className="mt-1 block text-xs leading-tight">
                   {label}
                 </span>
               </ChoiceCard>
@@ -78,7 +78,7 @@ export function FinishedScreen({
         <Button
           size="lg"
           onClick={showReport}
-          className="h-12 rounded-full bg-white px-7 text-base text-navy hover:bg-white/90"
+          className="rounded-full bg-white px-7 text-navy hover:bg-white/90"
         >
           See your report
           <ArrowRight />

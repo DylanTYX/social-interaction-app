@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { formatScore } from "@/modules/assessment/domain/score-display";
+import { ROUND_TYPE_LABELS } from "@/modules/rounds/domain/interview-rounds";
 import { sessionHref } from "@/modules/sessions/components/session-href";
+import { SessionScore } from "@/modules/sessions/components/session-row";
+import { sessionRoundType } from "@/modules/sessions/domain/session-launch-meta";
 import { displayTitle } from "@/modules/sessions/domain/session-organisation";
 import type { InterviewSessionSummary } from "@/modules/sessions/domain/session-summary";
 import type { useInterviewHistory } from "@/modules/sessions/hooks/use-interview-history";
@@ -27,7 +29,7 @@ export function RecentInterviews({
     content = (
       <ErrorStateCard
         title="Couldn't load your interviews"
-        description={error ?? "Something went wrong."}
+        description={error}
         onRetry={refresh}
       />
     );
@@ -67,21 +69,14 @@ function RecentInterviewRow({ session }: { session: InterviewSessionSummary }) {
           {displayTitle(session)}
         </span>
         <span className="block truncate text-sm text-muted-foreground">
-          {session.personaName}, {formatRelativeDate(session.createdAt)}
+          {ROUND_TYPE_LABELS[sessionRoundType(session)]} with{" "}
+          {session.personaName},{" "}
+          {formatRelativeDate(session.createdAt).toLowerCase()}
         </span>
       </span>
-      {session.status === "in_progress" ? (
-        <span className="shrink-0 text-sm text-muted-foreground">
-          Not finished
-        </span>
-      ) : (
-        <span className="shrink-0 font-semibold text-foreground tabular-nums">
-          {formatScore(session.averageScore)}
-          {session.averageScore !== null && (
-            <span className="sr-only"> out of 5</span>
-          )}
-        </span>
-      )}
+      <span className="shrink-0">
+        <SessionScore session={session} compact />
+      </span>
     </Link>
   );
 }

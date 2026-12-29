@@ -80,7 +80,7 @@ export function ProfileCard({ user }: { user: User }) {
     event.preventDefault();
     if (!(await save.run())) return;
     setSavedName(trimmed);
-    toast.success("Profile saved.");
+    toast.success("Profile saved");
     router.refresh();
   };
 
@@ -148,8 +148,13 @@ export function ProfileCard({ user }: { user: User }) {
               </p>
             )
           )}
-          <Button type="submit" disabled={!hasChanged || save.isPending}>
-            {save.isPending ? "Saving…" : "Save changes"}
+          <Button
+            type="submit"
+            disabled={!hasChanged}
+            isPending={save.isPending}
+            pendingLabel="Saving…"
+          >
+            Save changes
           </Button>
         </div>
       </form>

@@ -181,7 +181,7 @@ export function buildDemoDataset({
       practice_mode: plan.voice ? "voice" : "text",
       scenario_value: "custom",
       scenario_title: plan.loop
-        ? buildRoundScenarioTitle(brief, loop)
+        ? buildRoundScenarioTitle(briefTitle(brief), loop)
         : briefTitle(brief),
       scenario_description: buildRoundScenarioDescription(brief, loop),
       persona_id: null,

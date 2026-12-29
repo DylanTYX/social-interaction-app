@@ -4,8 +4,10 @@ import { Mic, PenLine } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { findCriterion } from "@/modules/assessment/domain/rubrics";
 import {
   type DrillQuestion,
+  getCategoryMeta,
   getQuestionsForCategory,
   isDrillCategory,
 } from "@/modules/question-bank";
@@ -14,6 +16,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 
 import { CoachingCard } from "./coaching-card";
+import { DrillFocus } from "./drill-focus";
 import { DrillQuestionPrompt } from "./drill-question-prompt";
 import { DrillToolbar, type DrillTopic } from "./drill-toolbar";
 import { SpeakAnswer } from "./speak-answer";
@@ -38,9 +41,13 @@ function drawQuestion(topic: DrillTopic, previousId?: string): DrillQuestion {
   return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
-/** One question at a time. `?topic=` chooses what the first one is about. */
+/**
+ * One question at a time. `?topic=` chooses what the first one is about, and
+ * `?focus=` the part of the rubric to work on.
+ */
 export function DrillPractice() {
-  const linked = useSearchParams().get("topic");
+  const searchParams = useSearchParams();
+  const linked = searchParams.get("topic");
   const [topic, setTopic] = useState<DrillTopic>(
     isDrillCategory(linked) ? linked : "all",
   );
@@ -48,7 +55,13 @@ export function DrillPractice() {
   const [mode, setMode] = useState<InputMode>("speak");
   const [answer, setAnswer] = useState("");
   const [pendingSwitch, setPendingSwitch] = useState<Switch | null>(null);
-  const coaching = useDrillCoaching();
+  const [focusKey, setFocusKey] = useState(() => searchParams.get("focus"));
+  // Null once the topic moves to a round that is not marked on it.
+  const focus = findCriterion(
+    getCategoryMeta(question.category).roundType,
+    focusKey,
+  );
+  const coaching = useDrillCoaching(focus?.key);
 
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const focusAnswerOnMount = useRef(false);
@@ -104,6 +117,9 @@ export function DrillPractice() {
         />
 
         <div className="space-y-6 px-4 py-6 sm:px-6">
+          {focus && (
+            <DrillFocus criterion={focus} onClear={() => setFocusKey(null)} />
+          )}
           <DrillQuestionPrompt
             question={question}
             showTopic={topic === "all"}
@@ -141,7 +157,7 @@ export function DrillPractice() {
               <Button
                 variant="link"
                 size="inline"
-                className="gap-1.5 rounded-sm"
+                className="gap-1.5"
                 onClick={() =>
                   requestSwitch({ mode: mode === "speak" ? "type" : "speak" })
                 }

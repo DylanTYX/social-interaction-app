@@ -1,5 +1,6 @@
 "use client";
 
+import { SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { SessionFilters } from "@/app/dashboard/sessions/_hooks/use-session-filters";
@@ -7,8 +8,14 @@ import {
   SESSION_SORTS,
   type SessionSort,
 } from "@/modules/sessions/domain/session-organisation";
-import { SearchInput } from "@/shared/components/search-input";
+import { LibraryToolbar } from "@/shared/components/library-toolbar";
+import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/shared/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -17,10 +24,6 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { UnderlineToggle } from "@/shared/components/underline-toggle";
-import { cn } from "@/shared/lib/utils";
-
-/** Two to a row on a phone, sized to their content from `sm` up. */
-const TILE = "flex-1 basis-[calc(50%-0.25rem)] sm:flex-none sm:basis-auto";
 
 const MODES = [
   { value: "all", label: "All modes" },
@@ -40,17 +43,15 @@ function FilterSelect<TValue extends string>({
   value,
   onChange,
   options,
-  className,
 }: {
   label: string;
   value: TValue;
   onChange: (next: TValue) => void;
-  options: ReadonlyArray<{ value: TValue; label: ReactNode }>;
-  className: string;
+  options: ReadonlyArray<{ value: TValue; label: string }>;
 }) {
   return (
     <Select value={value} onValueChange={(next) => onChange(next as TValue)}>
-      <SelectTrigger className={cn("w-auto", className)} aria-label={label}>
+      <SelectTrigger className="w-full" aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -64,6 +65,23 @@ function FilterSelect<TValue extends string>({
   );
 }
 
+function LabelledFilter({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm font-medium" aria-hidden>
+        {label}
+      </p>
+      {children}
+    </div>
+  );
+}
+
 /** Which sessions to list, and in what order. */
 export function SessionFilterBar({
   filters,
@@ -72,7 +90,7 @@ export function SessionFilterBar({
   filters: SessionFilters;
   tags: Array<{ tag: string; count: number }>;
 }) {
-  const { values, update } = filters;
+  const { values, update, activeFilters } = filters;
 
   return (
     <div className="space-y-4">
@@ -86,63 +104,85 @@ export function SessionFilterBar({
         ]}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchInput
-          value={values.query}
-          onChange={(query) => update({ query })}
-          placeholder="Search title, scenario or interviewer…"
-          aria-label="Search interviews"
-          className="w-full sm:w-72"
-        />
-        <FilterSelect
-          label="Mode"
-          value={values.mode}
-          onChange={(mode) => update({ mode })}
-          options={MODES}
-          className={cn(TILE, "min-w-32")}
-        />
-        <FilterSelect
-          label="Status"
-          value={values.status}
-          onChange={(status) => update({ status })}
-          options={STATUSES}
-          className={cn(TILE, "min-w-36")}
-        />
-        {tags.length > 0 && (
-          <FilterSelect
-            label="Tag"
-            value={values.tag}
-            onChange={(tag) => update({ tag })}
-            options={[
-              { value: "all", label: "All tags" },
-              ...tags.map(({ tag, count }) => ({
-                value: tag,
-                label: `${tag} (${count})`,
-              })),
-            ]}
-            className={cn(TILE, "min-w-32")}
-          />
-        )}
-
-        {filters.isNarrowed && (
-          <Button variant="ghost" size="sm" onClick={filters.clearNarrowing}>
-            Clear
-          </Button>
-        )}
-
-        <div className={cn(TILE, "flex items-center gap-2 sm:ml-auto")}>
-          <span className="hidden text-sm text-muted-foreground sm:inline">
-            Sort
-          </span>
-          <FilterSelect<SessionSort>
-            label="Sort"
-            value={filters.sort}
-            onChange={filters.setSort}
-            options={SESSION_SORTS}
-            className="min-w-36 flex-1 sm:flex-none"
-          />
-        </div>
-      </div>
+      <LibraryToolbar
+        search={{
+          value: values.query,
+          onChange: (query) => update({ query }),
+          placeholder: "Search interviews…",
+          "aria-label": "Search interviews",
+        }}
+        filters={
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline">
+                <SlidersHorizontal />
+                Filters
+                {activeFilters > 0 && (
+                  <Badge className="tabular-nums">
+                    {activeFilters}
+                    <span className="sr-only"> on</span>
+                  </Badge>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              aria-label="Filters"
+              className="space-y-4"
+            >
+              <LabelledFilter label="Sort">
+                <FilterSelect<SessionSort>
+                  label="Sort"
+                  value={filters.sort}
+                  onChange={filters.setSort}
+                  options={SESSION_SORTS}
+                />
+              </LabelledFilter>
+              <LabelledFilter label="Mode">
+                <FilterSelect
+                  label="Mode"
+                  value={values.mode}
+                  onChange={(mode) => update({ mode })}
+                  options={MODES}
+                />
+              </LabelledFilter>
+              <LabelledFilter label="Status">
+                <FilterSelect
+                  label="Status"
+                  value={values.status}
+                  onChange={(status) => update({ status })}
+                  options={STATUSES}
+                />
+              </LabelledFilter>
+              {tags.length > 0 && (
+                <LabelledFilter label="Tag">
+                  <FilterSelect
+                    label="Tag"
+                    value={values.tag}
+                    onChange={(tag) => update({ tag })}
+                    options={[
+                      { value: "all", label: "All tags" },
+                      ...tags.map(({ tag, count }) => ({
+                        value: tag,
+                        label: `${tag} (${count})`,
+                      })),
+                    ]}
+                  />
+                </LabelledFilter>
+              )}
+              {activeFilters > 0 && (
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={filters.clearChoices}
+                >
+                  Clear filters
+                </Button>
+              )}
+            </PopoverContent>
+          </Popover>
+        }
+      />
     </div>
   );
 }

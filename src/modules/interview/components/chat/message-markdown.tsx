@@ -64,7 +64,7 @@ const COMPONENTS: Components = {
 
     if (isInline) {
       return (
-        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em] text-foreground">
+        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-sm text-foreground">
           {children}
         </code>
       );

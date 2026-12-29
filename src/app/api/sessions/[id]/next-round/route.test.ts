@@ -292,7 +292,7 @@ describe("POST /api/sessions/[id]/next-round — who may advance what", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
-      error: "This session is not part of a multi-round loop.",
+      error: "This interview is not part of a full day.",
     });
     expect(createSession).not.toHaveBeenCalled();
   });
@@ -306,7 +306,7 @@ describe("POST /api/sessions/[id]/next-round — who may advance what", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
-      error: "No more rounds remain in this loop.",
+      error: "That was the last round of this full day.",
     });
     expect(createSession).not.toHaveBeenCalled();
   });
@@ -337,7 +337,7 @@ describe("POST /api/sessions/[id]/next-round — creating the next round", () =>
       // The round decides the mode, not the session it follows.
       practiceMode: "text",
       scenarioValue: "custom",
-      scenarioTitle: "Round 2/3: Behavioural deep-dive",
+      scenarioTitle: "Senior engineer at a payments company, round 2 of 3",
       personaId: "persona-default",
       personaName: PERSONA.name,
       personaConfig: PERSONA,
@@ -419,7 +419,9 @@ describe("POST /api/sessions/[id]/next-round — creating the next round", () =>
       ROUND_1_ID,
       ROUND_2_ID,
     ]);
-    expect(created().scenarioTitle).toBe("Round 3/3: Hiring manager");
+    expect(created().scenarioTitle).toBe(
+      "Senior engineer at a payments company, round 3 of 3",
+    );
   });
 
   it("puts the round's own interviewer in front of the candidate when it names one", async () => {

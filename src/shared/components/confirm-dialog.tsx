@@ -55,11 +55,9 @@ export function ConfirmDialog({
         if (!isPending) onOpenChange(next);
       }}
     >
-      <AlertDialogContent className="rounded-xl shadow-soft-lg data-[size=default]:sm:max-w-md">
+      <AlertDialogContent className="data-[size=default]:sm:max-w-md">
         <AlertDialogHeader>
-          <AlertDialogTitle className="font-display leading-none tracking-tight">
-            {title}
-          </AlertDialogTitle>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -69,9 +67,10 @@ export function ConfirmDialog({
           <Button
             variant={variant}
             onClick={() => void handleConfirm()}
-            disabled={isPending}
+            isPending={isPending}
+            pendingLabel={pendingLabel}
           >
-            {isPending ? pendingLabel : confirmLabel}
+            {confirmLabel}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

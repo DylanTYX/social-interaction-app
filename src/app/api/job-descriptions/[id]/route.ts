@@ -8,7 +8,11 @@ import {
 import { MAX_JOB_DESCRIPTION_CHARS } from "@/shared/lib/input-limits";
 import { UsageCollector } from "@/shared/llm/token-usage";
 import { authenticatedRoute } from "@/shared/server/authenticated-route";
-import { ClientVisibleError, notFound } from "@/shared/server/errors";
+import {
+  ClientVisibleError,
+  malformedRequest,
+  notFound,
+} from "@/shared/server/errors";
 import {
   parseBoundedString,
   parseUuid,
@@ -22,7 +26,7 @@ export const runtime = "nodejs";
 export const GET = authenticatedRoute<{ id: string }>(
   { name: "GET /api/job-descriptions/[id]", bucket: "jobDescription" },
   async ({ params, supabase }) => {
-    const id = parseUuid(params.id, "id");
+    const id = parseUuid(params.id);
     const jobDescription = await getJobDescription(supabase, id);
     return jobDescription ? NextResponse.json({ jobDescription }) : notFound();
   },
@@ -44,12 +48,12 @@ function parseSourceUrl(
     ({ protocol } = new URL(sourceUrl));
   } catch {
     throw new ClientVisibleError(
-      "Source URL must be a valid link starting with http:// or https://.",
+      "The link to the job post must start with http:// or https://.",
     );
   }
   if (protocol !== "http:" && protocol !== "https:") {
     throw new ClientVisibleError(
-      "Source URL must start with http:// or https://.",
+      "The link to the job post must start with http:// or https://.",
     );
   }
   return sourceUrl;
@@ -58,20 +62,21 @@ function parseSourceUrl(
 function parseJobDescriptionText(value: unknown): { rawText?: string } {
   if (value === undefined) return {};
   if (typeof value !== "string") {
-    throw new ClientVisibleError("rawText must be a string.");
+    throw malformedRequest("rawText must be a string.");
   }
   const rawText = parseBoundedString(value, {
-    field: "rawText",
+    field: "The job description",
     max: MAX_JOB_DESCRIPTION_CHARS,
   });
-  if (!rawText) throw new ClientVisibleError("rawText cannot be empty.");
+  if (!rawText)
+    throw new ClientVisibleError("The job description cannot be empty.");
   return { rawText };
 }
 
 export const PATCH = authenticatedRoute<{ id: string }>(
   { name: "PATCH /api/job-descriptions/[id]", bucket: "jobDescription" },
   async ({ request, params, supabase, user }) => {
-    const id = parseUuid(params.id, "id");
+    const id = parseUuid(params.id);
     const body = await readJsonBody<Record<string, unknown>>(request);
 
     if (!(await getJobDescription(supabase, id))) return notFound();
@@ -104,7 +109,7 @@ export const PATCH = authenticatedRoute<{ id: string }>(
 export const DELETE = authenticatedRoute<{ id: string }>(
   { name: "DELETE /api/job-descriptions/[id]", bucket: "jobDescription" },
   async ({ params, supabase }) => {
-    const id = parseUuid(params.id, "id");
+    const id = parseUuid(params.id);
     await deleteJobDescription(supabase, id);
     return NextResponse.json({ ok: true });
   },

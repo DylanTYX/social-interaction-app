@@ -1,11 +1,11 @@
 import { initialsFromName } from "@/shared/lib/format";
-import { TILE_ACCENT, tileColorForKey } from "@/shared/lib/tile-colors";
+import { TILE_COLORS, tileColorForKey } from "@/shared/lib/tile-colors";
 import { cn } from "@/shared/lib/utils";
 
 const SIZES = {
-  sm: "h-9 w-9 text-xs",
-  md: "h-10 w-10 text-sm",
-  lg: "h-14 w-14 text-base",
+  sm: "size-9 text-xs",
+  md: "size-10 text-sm",
+  lg: "size-14 text-base",
 } as const;
 
 /** Someone's initials, in their identity colour. */
@@ -25,10 +25,12 @@ export function InitialsAvatar({
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center justify-center font-display font-semibold text-white",
+        "flex shrink-0 items-center justify-center font-display font-semibold",
         shape === "circle" ? "rounded-full" : "rounded-xl",
         SIZES[size],
-        tone === "you" ? "bg-navy" : TILE_ACCENT[tileColorForKey(name)],
+        tone === "you"
+          ? "bg-navy text-white"
+          : TILE_COLORS[tileColorForKey(name)],
         className,
       )}
       // The full name is always rendered beside the avatar.

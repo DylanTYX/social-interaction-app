@@ -34,7 +34,9 @@ export function SessionNotesCard({
       onSaved(session.notes);
       toast.success("Takeaways saved");
     } catch (err) {
-      toast.error(toUserMessage(err, "Couldn't save your takeaways."));
+      toast.error(
+        toUserMessage(err, "Couldn't save your takeaways. Try again."),
+      );
     } finally {
       setSaving(false);
     }
@@ -68,9 +70,11 @@ export function SessionNotesCard({
         <Button
           size="sm"
           onClick={() => void save()}
-          disabled={saving || unchanged}
+          disabled={unchanged}
+          isPending={saving}
+          pendingLabel="Saving…"
         >
-          {saving ? "Saving…" : unchanged && notes ? "Saved" : "Save"}
+          {unchanged && notes ? "Saved" : "Save"}
         </Button>
       </div>
     </SectionCard>

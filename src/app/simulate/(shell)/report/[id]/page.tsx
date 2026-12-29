@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { use } from "react";
 
-import { drillCategoryForRoundType } from "@/modules/question-bank";
+import { drillHref } from "@/modules/coaching/client/drill-link";
 import { DeliveryFacts } from "@/modules/reports/components/delivery-facts";
 import { ReportLoadError } from "@/modules/reports/components/report-load-error";
 import { ScoreBanner } from "@/modules/reports/components/score-banner";
@@ -17,8 +17,8 @@ import {
 } from "@/modules/sessions/domain/session-launch-meta";
 import { SessionUsageNote } from "@/modules/usage/components/session-usage-note";
 import { PageContainer } from "@/shared/components/page-header";
+import { ReportSkeleton } from "@/shared/components/page-skeletons";
 import { Button } from "@/shared/components/ui/button";
-import { Skeleton } from "@/shared/components/ui/skeleton";
 import { CONTENT_ENTER } from "@/shared/lib/motion";
 
 import { AnswerList } from "./_components/answer-list";
@@ -33,7 +33,7 @@ export default function SessionReportPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
-  const { report, error, patchSession } = useSessionReport(id);
+  const { report, error, retry, patchSession } = useSessionReport(id);
 
   if (error) {
     return (
@@ -41,6 +41,7 @@ export default function SessionReportPage({
         <ReportLoadError
           title="Couldn't load that report"
           description={error}
+          onRetry={retry}
         />
       </PageContainer>
     );
@@ -49,9 +50,7 @@ export default function SessionReportPage({
   if (!report) {
     return (
       <PageContainer>
-        <Skeleton className="h-9 w-72 max-w-full rounded-md" />
-        <Skeleton className="h-44 rounded-2xl" />
-        <Skeleton className="h-72 rounded-xl" />
+        <ReportSkeleton />
       </PageContainer>
     );
   }
@@ -77,7 +76,7 @@ export default function SessionReportPage({
         actions={
           <Button asChild size="lg">
             <Link
-              href={`/dashboard/drills?topic=${drillCategoryForRoundType(figures.roundType)}`}
+              href={drillHref(figures.roundType, figures.focus?.criterion.key)}
             >
               Practise with one question
             </Link>

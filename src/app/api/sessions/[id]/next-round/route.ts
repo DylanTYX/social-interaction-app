@@ -14,7 +14,7 @@ export const POST = authenticatedRoute<{ id: string }>(
     limit: "nextRound",
   },
   async ({ params, supabase, user }) => {
-    const id = parseUuid(params.id, "session id");
+    const id = parseUuid(params.id);
     const { session, launchMeta, created } = await startNextRound(
       supabase,
       user.id,

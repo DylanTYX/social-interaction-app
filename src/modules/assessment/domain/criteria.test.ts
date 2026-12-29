@@ -8,7 +8,7 @@ import {
   readCriteria,
   weakestCriterion,
 } from "./criteria";
-import { rubricFor } from "./rubrics";
+import { findCriterion, rubricFor } from "./rubrics";
 
 describe("rubricFor", () => {
   it.each(ROUND_TYPES)("describes all five levels of every %s part", (type) => {
@@ -37,6 +37,14 @@ describe("rubricFor", () => {
 
   it("falls back to the behavioural rubric", () => {
     expect(rubricFor(null)).toBe(rubricFor("behavioral"));
+  });
+});
+
+describe("findCriterion", () => {
+  it("finds a part only in the rounds marked on it", () => {
+    expect(findCriterion("behavioral", "result")?.label).toBe("Result");
+    expect(findCriterion("technical_swe", "result")).toBeNull();
+    expect(findCriterion("behavioral", null)).toBeNull();
   });
 });
 

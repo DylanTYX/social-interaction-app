@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  formatDateTime,
   formatRelativeDate,
   formatTokens,
   formatUsd,
@@ -37,18 +36,6 @@ describe("formatRelativeDate", () => {
     const old = formatRelativeDate(ago(120 * DAY));
     expect(old).not.toContain("ago");
     expect(old.length).toBeGreaterThan(0);
-  });
-});
-
-describe("formatDateTime", () => {
-  it("returns an empty string for an unparseable value", () => {
-    expect(formatDateTime("nope")).toBe("");
-  });
-
-  it("renders a parseable timestamp", () => {
-    expect(formatDateTime("2026-01-15T10:30:00.000Z").length).toBeGreaterThan(
-      0,
-    );
   });
 });
 

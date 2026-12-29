@@ -41,7 +41,7 @@ export const DRILL_CATEGORIES: DrillCategoryMeta[] = [
     label: "Behavioural",
     group: "behavioural",
     roundType: "behavioral",
-    blurb: "STAR stories, and the projects on your CV in depth.",
+    blurb: "Stories from your past work, and the projects on your resume.",
   },
   {
     id: "recruiter_screen",

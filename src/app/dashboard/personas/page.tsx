@@ -90,12 +90,10 @@ export default function PersonasPage() {
       id === null ? await createEntry(config) : await updateEntry(id, config);
     setIsSaving(false);
     if (saved) {
-      toast.success(
-        id === null ? "Interviewer created." : "Interviewer updated.",
-      );
+      toast.success(id === null ? "Interviewer added" : "Interviewer updated");
       setDraft(null);
     } else {
-      toast.error(error ?? "Could not save interviewer.");
+      toast.error(error ?? "Couldn't save the interviewer. Try again.");
     }
   };
 
@@ -103,9 +101,9 @@ export default function PersonasPage() {
     setIsAddingRandom(true);
     try {
       if (await createEntry(generateRandomPersonaConfig())) {
-        toast.success("Interviewer added.");
+        toast.success("Interviewer added");
       } else {
-        toast.error(error ?? "Could not add interviewer.");
+        toast.error(error ?? "Couldn't add the interviewer. Try again.");
       }
     } finally {
       setIsAddingRandom(false);
@@ -117,9 +115,9 @@ export default function PersonasPage() {
     try {
       const copy = await duplicateEntry(entry);
       if (copy) {
-        toast.success(`Duplicated as "${copy.config.name}".`);
+        toast.success(`Duplicated as "${copy.config.name}"`);
       } else {
-        toast.error(error ?? "Could not duplicate interviewer.");
+        toast.error(error ?? "Couldn't duplicate the interviewer. Try again.");
       }
     } finally {
       setDuplicatingId(null);
@@ -131,7 +129,7 @@ export default function PersonasPage() {
     setExitingId(id);
     if (!(await deleteEntry(id))) {
       setExitingId(null);
-      toast.error(error ?? "Could not delete interviewer.");
+      toast.error(error ?? "Couldn't delete the interviewer. Try again.");
     }
   };
 
@@ -142,7 +140,7 @@ export default function PersonasPage() {
     content = (
       <ErrorStateCard
         title="Couldn't load your interviewers"
-        description={error ?? "Something went wrong."}
+        description={error}
         onRetry={() => void refresh()}
       />
     );
@@ -249,7 +247,7 @@ export default function PersonasPage() {
         pendingLabel="Restoring…"
         onConfirm={async () => {
           await resetLibrary();
-          toast.success("Preset interviewers restored.");
+          toast.success("Preset interviewers restored");
         }}
       />
 

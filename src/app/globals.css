@@ -10,6 +10,7 @@
   --font-display: var(--font-bricolage);
   /* Headline numbers and dark bands, never body text. */
   --color-navy: var(--navy);
+  --color-navy-accent: var(--navy-accent);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-muted: var(--sidebar-muted);
@@ -55,16 +56,16 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
 }
 
 @theme {
-  /* Softer than Tailwind's defaults, which look heavy on white cards. */
-  --shadow-soft:
-    0 1px 3px 0 rgb(0 0 0 / 0.04), 0 1px 2px -1px rgb(0 0 0 / 0.04);
+  /* Tinted navy, and only for things that float over the page. */
+  --shadow-soft: 0 1px 2px 0 rgb(14 26 58 / 0.06);
   --shadow-soft-md:
-    0 4px 6px -1px rgb(0 0 0 / 0.06), 0 2px 4px -2px rgb(0 0 0 / 0.06);
+    0 1px 2px 0 rgb(14 26 58 / 0.05), 0 6px 16px -4px rgb(14 26 58 / 0.1);
   --shadow-soft-lg:
-    0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.08);
+    0 2px 6px -1px rgb(14 26 58 / 0.06), 0 20px 48px -12px rgb(14 26 58 / 0.2);
 
   --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -84,15 +85,17 @@
 }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.75rem;
   --navy: #0e1a3a;
-  --sidebar: var(--navy);
-  --sidebar-foreground: oklch(0.869 0.022 252.894);
-  --sidebar-muted: oklch(0.704 0.04 256.788);
-  --sidebar-accent: oklch(1 0 0 / 0.1);
-  --sidebar-accent-foreground: oklch(1 0 0);
-  --sidebar-primary: oklch(0.809 0.105 251.813);
-  --sidebar-border: oklch(1 0 0 / 0.1);
+  /* Accents on a navy surface. */
+  --navy-accent: oklch(0.809 0.105 251.813);
+  --sidebar: oklch(0.984 0.003 256);
+  --sidebar-foreground: oklch(0.42 0.035 260);
+  --sidebar-muted: oklch(0.51 0.044 257.35);
+  --sidebar-accent: oklch(0.945 0.009 256);
+  --sidebar-accent-foreground: var(--navy);
+  --sidebar-primary: var(--primary);
+  --sidebar-border: var(--border);
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
   --card: oklch(1 0 0);
@@ -127,8 +130,8 @@
   --warning-muted: oklch(0.962 0.059 95.617);
   --warning-border: oklch(0.924 0.12 95.746);
   --warning-emphasis: oklch(0.414 0.112 45.904);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
+  --border: oklch(0.935 0.008 256);
+  --input: oklch(0.885 0.013 256);
   --ring: oklch(0.704 0.04 256.788);
 }
 
@@ -143,6 +146,37 @@
   /* App pages scroll inside the shell, never as a document. */
   body:has(> [data-app-shell]) {
     overflow: hidden;
+  }
+}
+
+/* A bar that floats over scrolling content, light on the page or on navy. */
+@utility glass {
+  background-color: color-mix(in oklab, var(--background) 78%, transparent);
+  backdrop-filter: blur(20px) saturate(1.6);
+}
+@utility glass-dark {
+  background-color: rgb(255 255 255 / 0.08);
+  backdrop-filter: blur(20px);
+}
+
+/* The one dark surface: navy, lit from above. */
+@utility stage {
+  background-color: var(--navy);
+  background-image: radial-gradient(
+    120% 90% at 50% 0%,
+    #1c2d5f 0%,
+    var(--navy) 62%
+  );
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background-color: var(--background);
+    backdrop-filter: none;
+  }
+  .glass-dark {
+    background-color: #202c4d;
+    backdrop-filter: none;
   }
 }
 

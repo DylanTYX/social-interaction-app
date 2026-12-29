@@ -3,6 +3,8 @@ import { useSyncExternalStore } from "react";
 import { type DrillQuestion, getCategoryMeta } from "@/modules/question-bank";
 import { PANEL_LABEL } from "@/shared/components/page-header";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import { CONTENT_ENTER } from "@/shared/lib/motion";
+import { cn } from "@/shared/lib/utils";
 
 const subscribeToNothing = () => () => {};
 
@@ -37,7 +39,8 @@ export function DrillQuestionPrompt({
 
   const { label, blurb } = getCategoryMeta(question.category);
   return (
-    <div className="space-y-2">
+    // Keyed, so a new question is seen to replace the last one.
+    <div key={question.id} className={cn("space-y-2", CONTENT_ENTER)}>
       {showTopic && <p className={PANEL_LABEL}>{label}</p>}
       <h2 className="font-display text-2xl leading-snug font-semibold tracking-tight text-pretty text-foreground">
         {question.prompt}

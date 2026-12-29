@@ -15,8 +15,11 @@ import { toUserMessage } from "@/shared/lib/user-facing-error";
 /** The shortest answer worth coaching. */
 export const MIN_ANSWER_CHARS = 10;
 
-/** The coaching on one drill answer. */
-export function useDrillCoaching() {
+/**
+ * The coaching on one drill answer. `focusKey` is the part of the rubric being
+ * practised, if any.
+ */
+export function useDrillCoaching(focusKey?: string) {
   // Kept apart from the draft, which can be edited after it was coached: the
   // result must be compared with the words it is about.
   const [submittedAnswer, setSubmittedAnswer] = useState("");
@@ -61,13 +64,14 @@ export function useDrillCoaching() {
           answer: trimmed,
           roundType: getCategoryMeta(question.category).roundType,
           answerMode,
+          focus: focusKey,
         }),
       });
       const coached = await readJson<SuggestedAnswerResult>(response);
       if (isCurrent()) setResult(coached);
     } catch (err) {
       if (isCurrent())
-        setError(toUserMessage(err, "Could not generate feedback."));
+        setError(toUserMessage(err, "Couldn't write feedback. Try again."));
     } finally {
       if (isCurrent()) setLoading(false);
     }

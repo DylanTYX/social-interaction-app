@@ -1,7 +1,5 @@
-import { TILE_ACCENT, tileColorForKey } from "@/shared/lib/tile-colors";
+import { InitialsAvatar } from "@/shared/components/initials-avatar";
 import { cn } from "@/shared/lib/utils";
-
-const INTERVIEWER_COLOR = TILE_ACCENT[tileColorForKey("Maya Kim")];
 
 /** One message in the demo, with an optional note under it. */
 export function DemoBubble({
@@ -21,24 +19,16 @@ export function DemoBubble({
       <div
         className={cn(
           "flex max-w-[92%] items-start gap-2.5",
-          isUser && "flex-row-reverse",
+          isUser && "justify-end",
         )}
       >
-        <span
-          className={cn(
-            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-display text-[11px] font-semibold text-primary-foreground",
-            isUser ? "bg-primary" : INTERVIEWER_COLOR,
-          )}
-          aria-hidden="true"
-        >
-          {isUser ? "You" : "MK"}
-        </span>
+        {!isUser && <InitialsAvatar name="Maya Kim" size="sm" />}
         <div
           className={cn(
-            "rounded-xl px-3.5 py-2.5 text-sm leading-relaxed shadow-soft",
+            "text-sm leading-relaxed text-foreground",
             isUser
-              ? "rounded-tr-sm bg-primary text-primary-foreground"
-              : "rounded-tl-sm bg-muted/50 text-foreground",
+              ? "rounded-2xl rounded-br-md bg-secondary px-4 py-2.5"
+              : "pt-2",
           )}
         >
           <span
@@ -53,7 +43,7 @@ export function DemoBubble({
         </div>
       </div>
       {children && (
-        <div className={cn("flex max-w-[92%]", isUser ? "pr-9.5" : "pl-9.5")}>
+        <div className={cn("flex max-w-[92%]", isUser ? "" : "pl-11.5")}>
           {children}
         </div>
       )}

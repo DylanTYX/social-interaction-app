@@ -50,7 +50,7 @@ export function useAutoMicrophone({
           "The previous answer's stop had not settled after the interviewer finished; the microphone was not opened automatically.",
         ),
       );
-      speech.setRecordingError("Tap the microphone to answer.");
+      speech.setRecordingError("Press Answer when you are ready.");
       return;
     }
 

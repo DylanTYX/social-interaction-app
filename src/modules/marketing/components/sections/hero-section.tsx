@@ -20,37 +20,28 @@ export function HeroSection() {
       <LandingContainer>
         <div className="mx-auto flex max-w-225 flex-col items-center gap-5 text-center">
           <Eyebrow>Mock interviews, spoken or typed</Eyebrow>
-          <h1 className="max-w-[22ch] font-display text-[clamp(2.3rem,4.6vw,3.8rem)] font-bold leading-[1.06] tracking-[-0.03em] text-balance text-foreground">
+          <h1 className="max-w-[22ch] font-display text-4xl leading-[1.06] font-semibold sm:text-5xl lg:text-6xl tracking-[-0.03em] text-balance text-foreground">
             Practise with an interviewer who follows up.
           </h1>
-          <Lede className="max-w-[58ch] text-[clamp(1.05rem,1.3vw,1.2rem)]">
+          <Lede className="max-w-[58ch]">
             ConvoTrainer runs realistic mock interviews for the role you&apos;re
             going for. It listens to your answers, asks the follow-up a real
             interviewer would, and shows you the one thing to change.
           </Lede>
           <div className="mt-2 flex flex-wrap justify-center gap-3">
-            <Button
-              size="lg"
-              asChild
-              className="h-11 px-5 text-[15px] shadow-soft-md transition-all duration-200 hover:shadow-soft-lg"
-            >
+            <Button size="lg" asChild>
               <Link href="/auth/register">
                 Start a mock interview
                 <ArrowRight />
               </Link>
             </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              asChild
-              className="h-11 px-5 text-[15px]"
-            >
+            <Button size="lg" variant="outline" asChild>
               <Link href="#try">Try one question first</Link>
             </Button>
           </div>
         </div>
 
-        <div className="relative mx-auto mt-10 max-w-260 overflow-hidden rounded-[22px] bg-linear-to-br from-primary-subtle to-primary-muted/60 p-3.5 md:mt-13 md:p-7">
+        <div className="relative mx-auto mt-10 max-w-260 overflow-hidden rounded-3xl bg-linear-to-br from-primary-subtle to-primary-muted/60 p-3.5 md:mt-13 md:p-7">
           <div
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(15,23,42,0.07)_1px,transparent_1px)] bg-size-[18px_18px]"
             aria-hidden="true"

@@ -1,8 +1,7 @@
 "use client";
 
 import {
-  emptyResumeDraft,
-  ResumeAddForm,
+  ADD_RESUME,
   type ResumeDraft,
   useResumeCreator,
 } from "@/modules/documents/components/resume-add-form";
@@ -16,7 +15,7 @@ import type { ResumeSetupConfig } from "@/modules/sessions/domain/setup-config";
 import { DocumentPicker, type DocumentPickerConfig } from "./document-picker";
 
 const CONFIG: DocumentPickerConfig<ResumeField, ResumeDraft> = {
-  noun: "resume",
+  ...ADD_RESUME,
   title: "Resume",
   description:
     "Lets the interviewer ask about your actual experience and projects.",
@@ -24,9 +23,6 @@ const CONFIG: DocumentPickerConfig<ResumeField, ResumeDraft> = {
   libraryHref: "/dashboard/resumes",
   searchPlaceholder: "Search title or version…",
   details: (item) => [item.variant],
-  emptyDraft: emptyResumeDraft,
-  hasDetails: ({ label }) => Boolean(label.trim()),
-  AddForm: ResumeAddForm,
   PreviewDialog: ResumePreviewDialog,
 };
 

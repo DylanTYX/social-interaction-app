@@ -16,6 +16,7 @@ import {
 export function useSessionReport(id: string) {
   const [report, setReport] = useState<SessionReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,7 +41,12 @@ export function useSessionReport(id: string) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, attempt]);
+
+  const retry = () => {
+    setError(null);
+    setAttempt((count) => count + 1);
+  };
 
   const patchSession = (patch: Partial<ReportSession>) =>
     setReport((current) =>
@@ -49,5 +55,5 @@ export function useSessionReport(id: string) {
         : current,
     );
 
-  return { report, error, patchSession };
+  return { report, error, retry, patchSession };
 }

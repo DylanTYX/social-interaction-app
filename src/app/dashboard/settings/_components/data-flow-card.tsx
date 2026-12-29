@@ -36,7 +36,7 @@ export function DataFlowCard() {
         </DataFlowRow>
         <DataFlowRow term="This app">
           Keeps transcripts, scores and documents until you delete them.
-          Deleting a session removes its transcript and scores; deleting a
+          Deleting an interview removes its transcript and scores; deleting a
           document removes the document.
         </DataFlowRow>
       </dl>

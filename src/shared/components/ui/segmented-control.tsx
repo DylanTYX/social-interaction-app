@@ -32,7 +32,7 @@ export function SegmentedControl<T extends string>({
       onValueChange={(next) => onValueChange(next as T)}
       orientation="horizontal"
       className={cn(
-        "grid auto-cols-fr grid-flow-col gap-1 rounded-lg border border-border bg-card p-1",
+        "grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-secondary p-1",
         className,
       )}
       {...props}
@@ -44,7 +44,7 @@ export function SegmentedControl<T extends string>({
           className={cn(
             "inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none",
             "hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50",
-            "data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
+            "data-[state=checked]:bg-card data-[state=checked]:text-foreground data-[state=checked]:shadow-soft-md",
             "[&_svg]:size-4 [&_svg]:shrink-0",
           )}
         >

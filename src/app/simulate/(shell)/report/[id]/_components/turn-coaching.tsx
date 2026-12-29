@@ -1,10 +1,11 @@
 "use client";
 
-import { Lightbulb, Loader2 } from "lucide-react";
+import { Lightbulb } from "lucide-react";
 import { useState } from "react";
 
 import { CoachingResult } from "@/modules/coaching/components/coaching-result";
 import type { SuggestedAnswerResult } from "@/modules/coaching/domain/coach-contract";
+import { ActivityLine } from "@/modules/interview/components/chat/activity-line";
 import { parseCodeAnswer } from "@/modules/rounds/domain/code-answer";
 import type { InterviewRoundType } from "@/modules/rounds/domain/interview-rounds";
 import { InlineError } from "@/shared/components/inline-error";
@@ -61,7 +62,9 @@ export function TurnCoaching({
       });
       setResult(await readJson<SuggestedAnswerResult>(response));
     } catch (err) {
-      setError(toUserMessage(err, "Could not write a stronger version."));
+      setError(
+        toUserMessage(err, "Couldn't write a stronger version. Try again."),
+      );
     } finally {
       setLoading(false);
     }
@@ -84,15 +87,7 @@ export function TurnCoaching({
       </CollapsibleTrigger>
 
       <CollapsibleContent className="mt-4 space-y-3">
-        {loading && (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2
-              className="h-3.5 w-3.5 animate-spin text-primary"
-              aria-hidden
-            />
-            Rewriting your answer…
-          </p>
-        )}
+        {loading && <ActivityLine>Rewriting your answer…</ActivityLine>}
         {error && <InlineError>{error}</InlineError>}
         {result && <CoachingResult result={result} />}
       </CollapsibleContent>

@@ -76,7 +76,7 @@ function AnswerRow({
   return (
     <li>
       <Collapsible className="group/answer">
-        <CollapsibleTrigger className="flex w-full cursor-pointer items-start gap-4 rounded-sm py-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <CollapsibleTrigger className="flex w-full cursor-pointer items-start gap-4 rounded-md py-4 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <span className="line-clamp-2 min-w-0 flex-1 font-medium text-foreground group-data-[state=open]/answer:line-clamp-none print:line-clamp-none">
             {asked || "Your answer"}
           </span>

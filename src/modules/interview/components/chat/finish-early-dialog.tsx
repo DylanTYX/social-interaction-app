@@ -63,8 +63,13 @@ export function FinishEarlyDialog({
             >
               Keep going
             </Button>
-            <Button onClick={onFinish} disabled={isFinishing || !canFinish}>
-              {isFinishing ? "Finishing…" : "Finish and see report"}
+            <Button
+              onClick={onFinish}
+              disabled={!canFinish}
+              isPending={isFinishing}
+              pendingLabel="Finishing…"
+            >
+              Finish and see report
             </Button>
           </div>
         </DialogFooter>

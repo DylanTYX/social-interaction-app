@@ -30,7 +30,7 @@ export function DrillToolbar({
   onNewQuestion: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-6">
+    <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-6">
       <Select
         value={topic}
         onValueChange={(next) => onTopicChange(next as DrillTopic)}
@@ -38,7 +38,7 @@ export function DrillToolbar({
         <SelectTrigger
           size="sm"
           aria-label="Drill topic"
-          className="w-auto min-w-56 font-medium"
+          className="w-auto min-w-0 font-medium sm:min-w-56"
         >
           <SelectValue />
         </SelectTrigger>
@@ -63,7 +63,7 @@ export function DrillToolbar({
         variant="ghost"
         size="sm"
         onClick={onNewQuestion}
-        className="text-muted-foreground"
+        className="shrink-0 text-muted-foreground"
       >
         <Shuffle />
         New question

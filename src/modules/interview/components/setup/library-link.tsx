@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { Button } from "@/shared/components/ui/button";
 
-/** Out of the wizard, to the page where saved items are managed. */
+/** Out of setup, to the page where saved items are managed. */
 export function LibraryLink({ href }: { href: string }) {
   return (
     <Button asChild variant="link" size="inline" className="gap-1">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { type ComponentType, type ReactNode, useMemo, useState } from "react";
 
 import { describeTruncationBadge } from "@/modules/documents/domain/document-truncation";
@@ -14,22 +15,28 @@ import { EmptyStateCard } from "@/shared/components/empty-state-card";
 import { ErrorStateCard } from "@/shared/components/error-state-card";
 import { LibraryToolbar } from "@/shared/components/library-toolbar";
 import { DocumentListSkeleton } from "@/shared/components/page-skeletons";
-import { SectionCard } from "@/shared/components/section-card";
-import { formatDateTime } from "@/shared/lib/format";
+import { Button } from "@/shared/components/ui/button";
+import { formatRelativeDate } from "@/shared/lib/format";
 
+import {
+  AddDocumentDialog,
+  type AddDocumentDialogConfig,
+  type DocumentCreator,
+} from "./add-document-dialog";
 import type { DocumentEditDialogProps } from "./document-edit-dialog";
 import type { DocumentPreviewDialogProps } from "./document-preview-dialog";
 import { SavedDocumentRow } from "./saved-document-row";
 
 /** The wording and the dialogs of one kind of document. */
-export interface SavedDocumentsConfig<TField extends string> {
-  title: string;
+export interface DocumentLibraryConfig<TField extends string, TDraft> {
+  add: AddDocumentDialogConfig<TDraft>;
   searchPlaceholder: string;
   searchLabel: string;
   loadErrorTitle: string;
   noMatchTitle: string;
   clearLabel: string;
   emptyTitle: string;
+  emptyDescription: string;
   deleteLabel: string;
   deleteTitle: string;
   describeDelete: (usage: DocumentUsage | null | undefined) => string;
@@ -42,10 +49,14 @@ export interface SavedDocumentsConfig<TField extends string> {
   EditDialog: ComponentType<DocumentEditDialogProps<TField>>;
 }
 
-/** The saved half of a document library: search, list, preview, edit, delete. */
-export function SavedDocumentsCard<TField extends string>({
+/** A page of saved documents: search and add, then the list. */
+export function DocumentLibraryView<
+  TField extends string,
+  TDraft extends { text: string },
+>({
   config,
   library,
+  creator,
   items,
   query,
   onQueryChange,
@@ -53,8 +64,9 @@ export function SavedDocumentsCard<TField extends string>({
   hasFilters,
   onClearFilters,
 }: {
-  config: SavedDocumentsConfig<TField>;
+  config: DocumentLibraryConfig<TField, TDraft>;
   library: DocumentLibrary<TField>;
+  creator: DocumentCreator<StoredDocument<TField>, TDraft>;
   /** `library.items` after the page's own filters. */
   items: StoredDocument<TField>[];
   query: string;
@@ -70,6 +82,7 @@ export function SavedDocumentsCard<TField extends string>({
   const [previewing, setPreviewing] = useState<StoredDocument<TField> | null>(
     null,
   );
+  const [isAdding, setIsAdding] = useState(false);
   const [editing, setEditing] = useState<StoredDocument<TField> | null>(null);
 
   const sortedItems = useMemo(
@@ -80,6 +93,8 @@ export function SavedDocumentsCard<TField extends string>({
     [items],
   );
 
+  const addLabel = `Add a ${config.add.noun}`;
+
   const renderList = () => {
     if (status === "loading" && sortedItems.length === 0) {
       return <DocumentListSkeleton />;
@@ -88,7 +103,7 @@ export function SavedDocumentsCard<TField extends string>({
       return (
         <ErrorStateCard
           title={config.loadErrorTitle}
-          description={error ?? "Something went wrong."}
+          description={error}
           onRetry={() => void refresh()}
         />
       );
@@ -102,51 +117,66 @@ export function SavedDocumentsCard<TField extends string>({
       ) : (
         <EmptyStateCard
           title={config.emptyTitle}
-          description="Anything you add above is saved here, ready to reuse in any interview."
+          description={config.emptyDescription}
+          primaryAction={{ label: addLabel, onClick: () => setIsAdding(true) }}
         />
       );
     }
-    return sortedItems.map((item, index) => (
-      <SavedDocumentRow
-        key={item.id}
-        title={item.title}
-        details={[
-          ...config.describeItem(item),
-          formatDateTime(item.createdAt),
-          describeTruncationBadge(item.truncatedFrom),
-        ]}
-        sourceUrl={config.sourceUrl?.(item)}
-        deleteLabel={config.deleteLabel}
-        index={index}
-        exiting={deletion.exitingId === item.id}
-        onPreview={() => setPreviewing(item)}
-        onEdit={() => setEditing(item)}
-        onDelete={() => deletion.request(item.id)}
-      />
-    ));
+    return (
+      <div className="space-y-2">
+        {sortedItems.map((item, index) => (
+          <SavedDocumentRow
+            key={item.id}
+            title={item.title}
+            details={[
+              ...config.describeItem(item),
+              `Added ${formatRelativeDate(item.createdAt).toLowerCase()}`,
+              describeTruncationBadge(item.truncatedFrom),
+            ]}
+            sourceUrl={config.sourceUrl?.(item)}
+            deleteLabel={config.deleteLabel}
+            index={index}
+            exiting={deletion.exitingId === item.id}
+            onPreview={() => setPreviewing(item)}
+            onEdit={() => setEditing(item)}
+            onDelete={() => deletion.request(item.id)}
+          />
+        ))}
+      </div>
+    );
   };
 
   return (
     <>
-      <SectionCard
-        title={config.title}
-        description="Pick any of these inside the interview setup wizard."
-        contentClassName="space-y-4"
-      >
-        {(library.items.length > 0 || hasFilters) && (
-          <LibraryToolbar
-            search={{
-              value: query,
-              onChange: onQueryChange,
-              placeholder: config.searchPlaceholder,
-              "aria-label": config.searchLabel,
-            }}
-            filters={filters}
-          />
-        )}
-        {renderList()}
-      </SectionCard>
+      {(library.items.length > 0 || hasFilters) && (
+        <LibraryToolbar
+          search={{
+            value: query,
+            onChange: onQueryChange,
+            placeholder: config.searchPlaceholder,
+            "aria-label": config.searchLabel,
+          }}
+          filters={filters}
+          actions={
+            <Button aria-label={addLabel} onClick={() => setIsAdding(true)}>
+              <Plus />
+              <span>
+                Add
+                <span className="hidden sm:inline"> a {config.add.noun}</span>
+              </span>
+            </Button>
+          }
+        />
+      )}
+      {renderList()}
 
+      <AddDocumentDialog
+        config={config.add}
+        creator={creator}
+        libraryError={error}
+        open={isAdding}
+        onOpenChange={setIsAdding}
+      />
       <PreviewDialog
         item={previewing}
         onOpenChange={(open) => {

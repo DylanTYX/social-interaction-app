@@ -15,7 +15,7 @@ const MODULE_DEPENDENCIES = {
   "question-bank": ["rounds"],
   speech: [],
   assessment: ["rounds"],
-  personas: ["assessment", "speech"],
+  personas: ["speech"],
   sessions: ["assessment", "personas", "rounds", "speech"],
   documents: ["sessions"],
   coaching: ["assessment", "question-bank", "rounds", "speech"],
@@ -23,14 +23,13 @@ const MODULE_DEPENDENCIES = {
     "assessment",
     "documents",
     "personas",
-    "question-bank",
     "rounds",
     "sessions",
     "speech",
   ],
-  progress: ["assessment", "personas", "rounds", "sessions", "speech"],
+  progress: ["assessment", "personas", "rounds", "sessions"],
   reports: ["assessment", "personas", "rounds", "sessions"],
-  onboarding: ["assessment", "interview", "rounds", "sessions"],
+  onboarding: ["assessment", "rounds"],
   marketing: ["assessment", "interview", "reports", "rounds"],
   shell: ["auth", "onboarding"],
 };
@@ -103,6 +102,23 @@ const forbiddenModules = (name) => {
   };
 };
 
+/** Styles that bypass the shared scale. See docs/architecture/ui-design-system.md. */
+const ONE_OFF_STYLES = [
+  ["text-\\[(\\d|clamp)", "Use a text size from the scale, such as text-sm."],
+  [
+    "rounded(-[a-z]+)?-\\[",
+    "Use a corner size from the scale, such as rounded-xl.",
+  ],
+  [
+    "(bg|text|border|ring|fill|stroke|from|to)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|green|emerald|teal|blue|indigo|purple|pink|rose)-\\d",
+    "Use a colour token, such as text-muted-foreground.",
+  ],
+  ["\\d(vh|vw)\\]|h-screen", "Use dvh, so phone browser bars are allowed for."],
+].flatMap(([pattern, message]) => [
+  { selector: `Literal[value=/${pattern}/]`, message },
+  { selector: `TemplateElement[value.raw=/${pattern}/]`, message },
+]);
+
 const TESTS = ["**/*.test.{ts,tsx}"];
 
 export default defineConfig([
@@ -129,6 +145,11 @@ export default defineConfig([
     },
   },
 
+  {
+    files: ["src/**/*.tsx"],
+    ignores: ["src/shared/components/ui/**", ...TESTS],
+    rules: { "no-restricted-syntax": ["error", ...ONE_OFF_STYLES] },
+  },
   {
     files: ["src/app/**/*.{ts,tsx}"],
     ignores: ["src/app/api/**", ...TESTS],

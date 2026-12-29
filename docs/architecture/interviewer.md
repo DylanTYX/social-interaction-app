@@ -169,6 +169,8 @@ Saved interviewers from the old version are converted when they are read.
 
 ### Presets
 
+All six work in software, so any of them can run any type of interview.
+
 | Interviewer        | Warmth | Challenge | Follow-ups | Surprises | Speaks |
 | ------------------ | ------ | --------- | ---------- | --------- | ------ |
 | Isabella Rodriguez | High   | Low       | Low        | Low       | Slowly |
@@ -207,10 +209,10 @@ HR interviewer nothing useful.
 
 ## Voice
 
-Azure transcribes speech in the browser. Four seconds of silence submits the
-answer. Pace, filler words and pauses longer than 2.5 seconds are worked out from
-the recogniser's timings and shown as information. They are never sent to the
-marker.
+Azure transcribes speech in the browser. Six seconds of silence sends the
+answer, at every level. Pace, filler words and pauses longer than 2.5 seconds are
+worked out from the recogniser's timings and shown as information. They are never
+sent to the marker.
 
 The interviewer's words are shown while they are spoken, and one button hides
 them for practice closer to the real thing. Coding problems stay on screen.

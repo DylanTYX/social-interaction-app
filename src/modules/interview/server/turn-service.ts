@@ -274,7 +274,8 @@ async function loadOpenSession({
   isOpening,
 }: TurnRequest): Promise<SessionRecord> {
   const session = await getSession(supabase, sessionId);
-  if (!session) throw new ClientVisibleError("Session not found.", 404);
+  if (!session)
+    throw new ClientVisibleError("We couldn't find that interview.", 404);
   if (session.status === "completed") {
     throw new ClientVisibleError("This interview has already ended.");
   }

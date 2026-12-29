@@ -13,7 +13,6 @@ import { InterviewTopBar } from "@/modules/interview/components/chat/interview-t
 import { TurnErrorCard } from "@/modules/interview/components/chat/turn-error-card";
 import { useInterviewScreen } from "@/modules/interview/hooks/use-interview-screen";
 import { supportsCodeEditor } from "@/modules/rounds/domain/round-types";
-import { describeSpeechError } from "@/modules/speech/domain/speech-errors";
 import { Button } from "@/shared/components/ui/button";
 
 import { VoiceLoading } from "./voice-loading";
@@ -47,7 +46,10 @@ function VoiceInterview() {
     return (
       <InterviewLoadError
         title="Couldn't open this interview"
-        description={bootstrap.error ?? "This interview could not be resumed."}
+        description={
+          bootstrap.error ??
+          "We couldn't pick this interview up again. Start a new one."
+        }
         returnTo={RETURN_TO_SETUP}
       />
     );
@@ -70,7 +72,7 @@ function VoiceInterview() {
     return (
       <InterviewLoadError
         title="Couldn't set up voice"
-        description={describeSpeechError(tokenError)}
+        description={tokenError}
         onRetry={() => {
           bootstrap.retry();
           retryToken();
@@ -84,7 +86,7 @@ function VoiceInterview() {
 
   if (interview.isWritingCode) {
     return (
-      <div className="flex h-dvh flex-col bg-muted/40">
+      <div className="flex h-dvh flex-col bg-background">
         <h1 className="sr-only">Interview with {personaName}</h1>
         <InterviewTopBar
           screen={screen}
@@ -138,7 +140,7 @@ function VoiceInterview() {
 
   const canHideQuestion = bootstrap.voiceConfig.ttsEnabled;
   return (
-    <div className="flex h-dvh flex-col bg-navy text-white">
+    <div className="flex h-dvh flex-col stage text-white">
       <InterviewTopBar
         screen={screen}
         isSending={isSending}

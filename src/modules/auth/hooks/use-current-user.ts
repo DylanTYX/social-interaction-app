@@ -39,7 +39,7 @@ export function useCurrentUser(): CurrentUserState {
         if (cancelled) return;
         console.warn("Could not read the current user:", err);
         setUser(null);
-        setError(toUserMessage(err, "Could not verify your session."));
+        setError(toUserMessage(err, "Couldn't check that you are signed in."));
         setStatus("ready");
       });
 

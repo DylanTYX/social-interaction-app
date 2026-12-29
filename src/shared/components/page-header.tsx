@@ -14,7 +14,10 @@ export function PageContainer({
 }) {
   return (
     <div
-      className={cn("mx-auto w-full max-w-295 space-y-8 p-6 lg:p-8", className)}
+      className={cn(
+        "mx-auto w-full max-w-270 space-y-10 px-5 py-8 sm:px-6 lg:px-10 lg:py-12",
+        className,
+      )}
     >
       {children}
     </div>
@@ -34,7 +37,7 @@ export function PageHeader({
   return (
     <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
       <div className="min-w-0 max-w-2xl">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-balance text-foreground">
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-balance sm:text-4xl text-foreground">
           {title}
         </h1>
         {description && (
@@ -57,28 +60,37 @@ export function PageHeader({
 export function SectionHeader({
   id,
   title,
+  description,
   link,
 }: {
   /** For the section's `aria-labelledby`. */
   id?: string;
   title: string;
+  description?: string;
   link?: { label: string; href: string };
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <h2
-        id={id}
-        className="font-display text-xl font-semibold tracking-tight text-foreground"
-      >
-        {title}
-      </h2>
+      <div className="min-w-0">
+        <h2
+          id={id}
+          className="font-display text-xl font-semibold tracking-tight text-foreground"
+        >
+          {title}
+        </h2>
+        {description && (
+          <p className="mt-1.5 max-w-2xl text-pretty text-muted-foreground">
+            {description}
+          </p>
+        )}
+      </div>
       {link && (
         <Link
           href={link.href}
-          className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+          className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
           {link.label}
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          <ArrowRight className="size-3.5" aria-hidden />
         </Link>
       )}
     </div>

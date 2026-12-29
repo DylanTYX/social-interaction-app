@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   sanitizeLaunchMeta,
   type SessionLaunchMeta,
+  sessionRoundType,
   withoutDeletedAttachments,
 } from "./session-launch-meta";
 import {
@@ -155,5 +156,33 @@ describe("withoutDeletedAttachments", () => {
     });
 
     expect(result.resume.enabled).toBe(false);
+  });
+});
+
+function launch(type: string, currentRoundIndex = 0): SessionLaunchMeta {
+  return {
+    interviewLoop: {
+      enabled: false,
+      currentRoundIndex,
+      rounds: [{ type }, { type: "hr" }],
+    },
+  } as unknown as SessionLaunchMeta;
+}
+
+describe("sessionRoundType", () => {
+  it("reads the active round, as the chat route does", () => {
+    expect(sessionRoundType({ launchMeta: launch("system_design") })).toBe(
+      "system_design",
+    );
+    expect(sessionRoundType({ launchMeta: launch("system_design", 1) })).toBe(
+      "hr",
+    );
+  });
+
+  it("falls back to behavioural, as the analyzer does", () => {
+    expect(sessionRoundType({})).toBe("behavioral");
+    expect(sessionRoundType({ launchMeta: launch("not-a-type") })).toBe(
+      "behavioral",
+    );
   });
 });

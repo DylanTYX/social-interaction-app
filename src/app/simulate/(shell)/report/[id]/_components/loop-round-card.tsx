@@ -62,7 +62,7 @@ function useStartNextRound(sessionId: string) {
       });
       router.push(`/simulate/${session.practiceMode}?session=${session.id}`);
     } catch (err) {
-      setError(toUserMessage(err, "Could not start the next round."));
+      setError(toUserMessage(err, "Couldn't start the next round. Try again."));
     } finally {
       setStarting(false);
     }
@@ -110,8 +110,12 @@ export function LoopRoundCard({
           </Button>
         )}
         {nextRound && (
-          <Button onClick={() => void start()} disabled={starting}>
-            {starting ? "Starting…" : "Start the next round"}
+          <Button
+            onClick={() => void start()}
+            isPending={starting}
+            pendingLabel="Starting…"
+          >
+            Start the next round
           </Button>
         )}
       </div>

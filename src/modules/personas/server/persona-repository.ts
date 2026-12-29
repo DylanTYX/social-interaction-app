@@ -5,6 +5,7 @@ import {
   PRESET_PERSONAS,
 } from "@/modules/personas/domain/persona-engine";
 import { readStoredPersona } from "@/modules/personas/domain/persona-schema";
+import { withCurrentBackground } from "@/modules/personas/domain/preset-history";
 
 type PersonaKind = "preset" | "user";
 
@@ -166,9 +167,16 @@ export function planPresetMaintenance(
     const shipped = shippedByName.get(name);
     if (!shipped) continue;
     const unedited = isUneditedLegacyPreset(row);
-    if (!unedited && row.config.voiceGender !== undefined) continue;
+    const stored = readStoredPersona(row.config);
+    const config = withCurrentBackground(stored);
+    if (
+      !unedited &&
+      config === stored &&
+      row.config.voiceGender !== undefined
+    ) {
+      continue;
+    }
 
-    const config = readStoredPersona(row.config);
     plan.update.push({
       id,
       name,

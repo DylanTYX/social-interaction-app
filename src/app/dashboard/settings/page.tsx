@@ -69,7 +69,7 @@ function Settings() {
       <SettingsSection
         id="usage"
         title="Usage"
-        description="What your practice has cost to run."
+        description="The AI your practice has used."
       >
         <TokenUsageCard />
       </SettingsSection>

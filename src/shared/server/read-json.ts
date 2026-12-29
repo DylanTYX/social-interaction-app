@@ -1,4 +1,4 @@
-import { ClientVisibleError } from "./errors";
+import { malformedRequest } from "./errors";
 import { readCappedBody } from "./read-body";
 
 /** Room for a 10k-character answer plus its delivery notes. */
@@ -11,13 +11,13 @@ export async function readJsonBody<T>(
   const body = await readCappedBody(
     request,
     maxBytes,
-    "Request body is too large.",
+    "That is too long to send. Shorten it and try again.",
   );
   if (!body) return (await request.json()) as T;
 
   try {
     return JSON.parse(new TextDecoder().decode(body)) as T;
   } catch {
-    throw new ClientVisibleError("Request body is not valid JSON.");
+    throw malformedRequest("Request body is not valid JSON.");
   }
 }

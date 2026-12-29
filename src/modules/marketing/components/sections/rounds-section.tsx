@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
 import {
+  LandingPanel,
   LandingSection,
   SectionHead,
 } from "@/modules/marketing/components/landing-layout";
@@ -49,7 +50,7 @@ export function RoundsSection() {
     <LandingSection id="rounds" tinted>
       <SectionHead
         eyebrow={`${ROUND_COUNT} kinds of round`}
-        title="Each round is scored the way that round is actually judged."
+        title="Each kind of round has its own marking."
         lede="Practise one on its own, or run several as a full day with a different interviewer each time."
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -57,7 +58,7 @@ export function RoundsSection() {
           const spec = ROUND_TYPE_SPECS[type];
           return (
             <Reveal key={type} delay={(index % 3) * 80}>
-              <article className="relative flex h-full flex-col gap-2.5 overflow-hidden rounded-[14px] border border-border bg-card px-4.5 pt-4.5 pb-4 shadow-soft transition-[transform,box-shadow] duration-200 ease-soft hover:-translate-y-0.5 hover:shadow-soft-md motion-reduce:hover:translate-y-0">
+              <LandingPanel className="relative flex h-full flex-col gap-2.5 overflow-hidden p-5">
                 <span
                   className={cn(
                     "absolute inset-y-0 left-0 w-1",
@@ -65,18 +66,18 @@ export function RoundsSection() {
                   )}
                   aria-hidden="true"
                 />
-                <h3 className="font-display text-[1.1rem] font-semibold tracking-tight">
+                <h3 className="font-display text-lg font-semibold tracking-tight">
                   {spec.label}
                 </h3>
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   {spec.hint}.
                 </p>
-              </article>
+              </LandingPanel>
             </Reveal>
           );
         })}
       </div>
-      <Reveal className="mt-8 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2.5 text-[15px] text-muted-foreground">
+      <Reveal className="mt-8 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2.5 text-base text-muted-foreground">
         <span>A full day looks like</span>
         <span className="inline-flex items-center gap-1.5">
           {LOOP_EXAMPLE.map((type, index) => (

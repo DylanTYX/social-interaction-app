@@ -134,7 +134,7 @@ export function useVoiceOpening({
         setError(
           willRetry
             ? null
-            : toUserMessage(error, "Could not start the interview."),
+            : toUserMessage(error, "Couldn't start the interview. Try again."),
         );
         if (willRetry) {
           setTimeout(

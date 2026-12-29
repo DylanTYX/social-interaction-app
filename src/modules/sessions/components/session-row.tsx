@@ -4,6 +4,8 @@ import { Pin } from "lucide-react";
 import Link from "next/link";
 
 import { formatScore } from "@/modules/assessment/domain/score-display";
+import { ROUND_TYPE_LABELS } from "@/modules/rounds/domain/interview-rounds";
+import { sessionRoundType } from "@/modules/sessions/domain/session-launch-meta";
 import { displayTitle } from "@/modules/sessions/domain/session-organisation";
 import { Figure } from "@/shared/components/figure";
 import { InitialsAvatar } from "@/shared/components/initials-avatar";
@@ -31,7 +33,8 @@ export const SESSION_GRID =
 /** Tags shown on a row before the rest collapse into "+N". */
 const VISIBLE_TAGS = 3;
 
-function ScoreCell({
+/** An interview's score, or why it has none. */
+export function SessionScore({
   session,
   compact = false,
 }: {
@@ -52,7 +55,8 @@ function ScoreCell({
   if (compact) {
     return (
       <span className="font-semibold text-foreground tabular-nums">
-        {formatScore(session.averageScore)} out of 5
+        {formatScore(session.averageScore)}
+        <span className="sr-only"> out of 5</span>
       </span>
     );
   }
@@ -117,7 +121,7 @@ export function SessionRow({
             <p className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
               {session.pinned && (
                 <Pin
-                  className="h-3.5 w-3.5 shrink-0 fill-current text-primary"
+                  className="size-3.5 shrink-0 fill-current text-primary"
                   aria-label="Pinned"
                 />
               )}
@@ -126,20 +130,17 @@ export function SessionRow({
               </span>
             </p>
             <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-              {/* There is no score column on a phone. */}
+              {/* On a phone there are no columns for the score and the date. */}
               <span className="sm:hidden">
-                <ScoreCell session={session} compact />
+                <SessionScore session={session} compact />
               </span>
-              <span className="truncate">{session.personaName}</span>
-              <span className="md:hidden" aria-hidden>
-                ·
-              </span>
-              <span className="md:hidden">{date}</span>
-              <span className="md:hidden" aria-hidden>
-                ·
-              </span>
-              <span className="md:hidden">
-                {session.practiceMode === "voice" ? "Spoken" : "Typed"}
+              <span className="truncate">
+                {ROUND_TYPE_LABELS[sessionRoundType(session)]}
+                <span className="hidden md:inline">
+                  {" "}
+                  with {session.personaName}
+                </span>
+                <span className="md:hidden">, {date.toLowerCase()}</span>
               </span>
               {tags.slice(0, VISIBLE_TAGS).map((tag) => (
                 <Badge
@@ -168,7 +169,7 @@ export function SessionRow({
           {date}
         </span>
         <span className="hidden justify-end sm:flex">
-          <ScoreCell session={session} />
+          <SessionScore session={session} />
         </span>
       </Link>
 

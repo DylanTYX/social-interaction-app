@@ -66,7 +66,7 @@ export function DocumentEditDialog<TField extends string>({
 }: DocumentEditFormProps<TField>) {
   return (
     <Dialog open={item !== null} onOpenChange={props.onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
         {/* Keyed so that another document starts from its own values. */}
         {item && <DocumentEditForm key={item.id} item={item} {...props} />}
       </DialogContent>
@@ -121,7 +121,7 @@ function DocumentEditForm<TField extends string>({
       });
       onOpenChange(false);
     } catch (err) {
-      setError(toUserMessage(err, "Could not save those changes. Try again."));
+      setError(toUserMessage(err, "Couldn't save those changes. Try again."));
     } finally {
       setSaving(false);
     }
@@ -214,8 +214,12 @@ function DocumentEditForm<TField extends string>({
         >
           Cancel
         </Button>
-        <Button onClick={() => void handleSave()} disabled={saving}>
-          {saving ? "Saving…" : "Save changes"}
+        <Button
+          onClick={() => void handleSave()}
+          isPending={saving}
+          pendingLabel="Saving…"
+        >
+          Save changes
         </Button>
       </DialogFooter>
     </>

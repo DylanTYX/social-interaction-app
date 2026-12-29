@@ -6,6 +6,7 @@ import {
   listPersonas,
 } from "@/modules/personas/server/persona-repository";
 import { authenticatedRoute } from "@/shared/server/authenticated-route";
+import { malformedRequest } from "@/shared/server/errors";
 import { readJsonBody } from "@/shared/server/read-json";
 
 export const runtime = "nodejs";
@@ -23,10 +24,7 @@ export const POST = authenticatedRoute(
   async ({ request, supabase, user }) => {
     const input = parseNamedPersona(await readJsonBody<unknown>(request));
     if (!input) {
-      return NextResponse.json(
-        { error: "Missing required fields. Expected `name` and `config`." },
-        { status: 400 },
-      );
+      throw malformedRequest("Expected a name and a config.");
     }
 
     const persona = await createPersona(supabase, user.id, input);

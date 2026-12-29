@@ -1,6 +1,7 @@
+import { SectionHeader } from "@/shared/components/page-header";
 import { Card } from "@/shared/components/ui/card";
 
-import { GuideLink, GuideSection } from "./guide-layout";
+import { GuideLink } from "./guide-layout";
 
 const PRACTICE_STEPS: {
   title: string;
@@ -29,10 +30,8 @@ const PRACTICE_STEPS: {
 
 export function HowPracticeWorks() {
   return (
-    <GuideSection
-      title="How practice works"
-      description="Four steps, from the job post to your next attempt."
-    >
+    <section className="space-y-3">
+      <SectionHeader title="How practice works" />
       <Card className="gap-0 overflow-hidden py-0">
         <ol className="grid grid-cols-1 gap-px bg-muted md:grid-cols-2 xl:grid-cols-4">
           {PRACTICE_STEPS.map((step, index) => (
@@ -55,6 +54,6 @@ export function HowPracticeWorks() {
           ))}
         </ol>
       </Card>
-    </GuideSection>
+    </section>
   );
 }

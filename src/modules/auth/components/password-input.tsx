@@ -19,7 +19,7 @@ export function PasswordInput({
       <Input
         {...props}
         type={visible ? "text" : "password"}
-        className={cn("h-11 pr-10", className)}
+        className={cn("h-12 pr-10", className)}
       />
       <Button
         type="button"

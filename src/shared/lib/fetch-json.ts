@@ -1,4 +1,4 @@
-import { ApiError } from "./user-facing-error";
+import { ApiError, GENERIC_ERROR_MESSAGE } from "./user-facing-error";
 
 /**
  * Throws an `ApiError` with the server's own message when the request failed.
@@ -14,7 +14,7 @@ export async function apiErrorFrom(response: Response): Promise<ApiError> {
   let message =
     response.status === 401
       ? "Your session has expired. Sign in again."
-      : "Something went wrong. Please try again.";
+      : GENERIC_ERROR_MESSAGE;
   let ref: string | undefined;
   try {
     const parsed = JSON.parse(text) as {
@@ -25,8 +25,8 @@ export async function apiErrorFrom(response: Response): Promise<ApiError> {
     if (typeof parsed?.error === "string" && parsed.error) {
       message = parsed.error;
     }
-    // The server only sends `hint` outside production.
-    if (typeof parsed?.hint === "string") message = `${message} ${parsed.hint}`;
+    // For the developer. The server only sends `hint` outside production.
+    if (typeof parsed?.hint === "string") console.warn(parsed.hint);
     if (typeof parsed?.ref === "string") {
       ref = parsed.ref;
       message = `${message} (ref ${ref})`;

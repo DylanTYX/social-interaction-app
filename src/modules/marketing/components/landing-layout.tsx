@@ -27,7 +27,7 @@ export function LandingSection({
   return (
     <section
       className={cn(
-        "py-16 md:py-24 lg:py-28",
+        "scroll-mt-6 py-16 md:scroll-mt-0 md:py-24 lg:py-28",
         tinted && "bg-muted/50",
         className,
       )}
@@ -51,7 +51,7 @@ export function SplitSection(props: LandingSectionProps) {
 }
 
 export function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <p className="text-[13.5px] font-semibold text-primary">{children}</p>;
+  return <p className="text-sm font-semibold text-primary">{children}</p>;
 }
 
 export function SectionTitle({
@@ -61,7 +61,7 @@ export function SectionTitle({
   return (
     <h2
       className={cn(
-        "font-display text-[clamp(1.85rem,3.1vw,2.6rem)] leading-[1.1] font-bold tracking-tight text-balance text-foreground",
+        "font-display text-3xl leading-[1.1] lg:text-4xl font-semibold tracking-tight text-balance text-foreground",
         className,
       )}
       {...props}
@@ -107,10 +107,7 @@ export function LandingPanel({
 }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn(
-        "rounded-[14px] border border-border bg-card shadow-soft-md",
-        className,
-      )}
+      className={cn("rounded-2xl border border-border bg-card", className)}
       {...props}
     />
   );
@@ -129,12 +126,12 @@ export function SquareListItem({
   return (
     <li
       className={cn(
-        "grid grid-cols-[8px_1fr] items-start gap-3 text-[15px] leading-relaxed text-muted-foreground",
+        "grid grid-cols-[8px_1fr] items-start gap-3 text-base leading-relaxed text-muted-foreground",
         className,
       )}
     >
       <span
-        className={cn("mt-1.75 size-2 rounded-[2px]", markClassName)}
+        className={cn("mt-2 size-2 rounded-xs", markClassName)}
         aria-hidden
       />
       <span>{children}</span>

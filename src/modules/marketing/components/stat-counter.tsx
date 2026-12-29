@@ -22,10 +22,10 @@ export function StatCounter({ value, label }: StatCounterProps) {
 
   return (
     <div ref={ref} className="flex flex-col items-center gap-1.5 text-center">
-      <p className="font-display text-[clamp(1.9rem,2.6vw,2.4rem)] leading-none font-bold tracking-[-0.03em] text-navy tabular-nums">
+      <p className="font-display text-3xl lg:text-4xl leading-none font-semibold tracking-[-0.03em] text-navy tabular-nums">
         {display}
       </p>
-      <p className="text-[14.5px] text-muted-foreground">{label}</p>
+      <p className="text-sm text-muted-foreground">{label}</p>
     </div>
   );
 }

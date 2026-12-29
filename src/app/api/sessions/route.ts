@@ -20,6 +20,7 @@ import {
   MAX_SCENARIO_TITLE_CHARS,
 } from "@/shared/lib/input-limits";
 import { authenticatedRoute } from "@/shared/server/authenticated-route";
+import { malformedRequest } from "@/shared/server/errors";
 import {
   parseBoundedString,
   parseLimit,
@@ -92,13 +93,7 @@ export const POST = authenticatedRoute(
     const personaConfig = parsePersonaConfig(body.personaConfig);
 
     if (!scenarioValue || !personaConfig) {
-      return NextResponse.json(
-        {
-          error:
-            "Missing required fields. Expected `scenarioValue` and `personaConfig`.",
-        },
-        { status: 400 },
-      );
+      throw malformedRequest("Expected scenarioValue and personaConfig.");
     }
 
     const launchMeta = sanitizeLaunchMeta(body.launchMeta, practiceMode);
@@ -108,18 +103,17 @@ export const POST = authenticatedRoute(
       practiceMode,
       scenarioValue,
       scenarioTitle: parseBoundedString(body.scenarioTitle, {
-        field: "scenarioTitle",
+        field: "The role",
         max: MAX_SCENARIO_TITLE_CHARS,
       }),
       // Bounded because it is sent to the interviewer on every turn.
       scenarioDescription: parseBoundedString(body.scenarioDescription, {
-        field: "scenarioDescription",
+        field: "The role",
         max: MAX_SCENARIO_DESCRIPTION_CHARS,
       }),
-      personaId: parseOptionalUuid(body.personaId, "personaId") ?? null,
-      jobDescriptionId:
-        parseOptionalUuid(body.jobDescriptionId, "jobDescriptionId") ?? null,
-      resumeId: parseOptionalUuid(body.resumeId, "resumeId") ?? null,
+      personaId: parseOptionalUuid(body.personaId) ?? null,
+      jobDescriptionId: parseOptionalUuid(body.jobDescriptionId) ?? null,
+      resumeId: parseOptionalUuid(body.resumeId) ?? null,
       personaName: personaConfig.name,
       personaConfig,
       launchMeta,

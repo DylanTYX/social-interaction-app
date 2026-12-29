@@ -32,13 +32,13 @@ export function SidebarNavItem({
         "flex items-center overflow-hidden rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-150",
         isCollapsed ? "justify-center gap-0 px-2" : "gap-3",
         isActive
-          ? "bg-sidebar-accent text-sidebar-accent-foreground"
+          ? "bg-primary-muted text-primary-emphasis"
           : "text-sidebar-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground",
       )}
     >
       <Icon
         className={cn(
-          "h-5 w-5 shrink-0 transition-colors duration-150",
+          "size-5 shrink-0 transition-colors duration-150",
           isActive ? "text-sidebar-primary" : "text-sidebar-muted",
         )}
         strokeWidth={isActive ? 2.25 : 1.75}
